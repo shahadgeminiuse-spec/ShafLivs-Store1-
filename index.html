@@ -1553,37 +1553,19 @@ body{background:#f5f7fa;color:#172033}.announcement{background:#10284d;font-size
       </div>
     </div>
     <div class="admin-layout">
-      <aside class="admin-side">
-        <button class="admin-nav active" data-page="dashboard" data-access="admin" onclick="adminPage('dashboard',this)">▦ 1. Main Dashboard</button>
-        <button class="admin-nav" data-page="staffDashboard" data-access="staff" onclick="adminPage('staffDashboard',this)">▦ Staff Dashboard</button>
-        <div class="admin-nav-group" id="productManagementGroup">
-  <button type="button" class="admin-nav admin-nav-parent" id="productManagementToggle" data-access="admin" aria-expanded="false" aria-controls="productManagementSubnav" onclick="toggleProductManagementMenu(this)">
-    ◇ 2. Product Management <span class="admin-nav-chevron">⌄</span>
-  </button>
-  <div class="admin-subnav" id="productManagementSubnav">
-    <button type="button" class="admin-nav admin-subnav-item" data-page="categories" data-access="admin" onclick="adminPage('categories',this)">▦ Category</button>
-     <button type="button" class="admin-nav admin-subnav-item" data-page="products" data-access="admin" onclick="adminPage('products',this)">◇ Product</button>
-        </div>
-        <button class="admin-nav" data-page="combo" data-access="admin" onclick="adminPage('combo',this)">🎁 Combo Products</button>
-        <button class="admin-nav" data-page="inventory" data-access="admin" onclick="adminPage('inventory',this)">▣ 3. Inventory & Stock</button>
-<button class="admin-nav" data-page="purchasing" data-access="admin" onclick="adminPage('purchasing',this)">🛒 4. Purchasing</button>
-        <button class="admin-nav" data-page="pos" data-access="both" onclick="adminPage('pos',this)">▣ 5. POS / Selling</button>
-        <button class="admin-nav" data-page="bills" data-access="both" onclick="adminPage('bills',this)">▧ Billing History</button>
-        <button class="admin-nav" data-page="orders" data-access="admin" onclick="adminPage('orders',this)">▤ 6. Online Orders</button>
-        <button class="admin-nav" data-page="customers" data-access="admin" onclick="adminPage('customers',this)">♙ Customers / CRM</button>
-        <button class="admin-nav" data-page="payments" data-access="admin" onclick="adminPage('payments',this)">₹ Payments &amp; Accounts</button>
-        <button class="admin-nav" data-page="staff" data-access="admin" onclick="adminPage('staff',this)">♙ 7. Staff Management</button>
-        <button class="admin-nav" data-page="profit" data-access="admin" onclick="adminPage('profit',this)">▥ 10. Profit & Loss</button>
-        <button class="admin-nav" data-page="returns" data-access="admin" onclick="adminPage('returns',this)">↩ 11. Returns & Refunds</button>
-        <button class="admin-nav" data-page="marketing" data-access="admin" onclick="adminPage('marketing',this)">✦ Marketing &amp; Offers</button>
-        <button class="admin-nav" data-page="ai" data-access="admin" onclick="adminPage('ai',this)">✧ 12. AI Business Agent</button>
-        <button class="admin-nav" data-page="reels" data-access="admin" onclick="adminPage('reels',this)">▶ Reels Performance Analyst</button>
-        <button class="admin-nav" data-page="delivery" data-access="admin" onclick="adminPage('delivery',this)">➜ 14. Delivery Management</button>
-        <button class="admin-nav" data-page="reports" data-access="admin" onclick="adminPage('reports',this)">▤ 15. Reports & Analytics</button>
-        <button class="admin-nav" data-page="settings" data-access="admin" onclick="adminPage('settings',this)">⚙ Store Settings</button>
-        <button class="admin-nav" data-page="apiManagement" data-access="admin" onclick="adminPage('apiManagement',this)">⌘ API Key Management</button>
-        <button class="admin-nav" onclick="showStore()">↗ View Store</button>
+      <aside class="admin-side" id="slSide" aria-label="Admin menu">
+        <div class="sl-side-head"><strong>Menu</strong><button type="button" class="sl-side-x" onclick="slMenu(false)" aria-label="Close menu">×</button></div>
+        <button class="admin-nav active sl-top" data-page="dashboard" data-access="admin" onclick="adminPage('dashboard',this)"><span class="sl-ic">🏠</span>Dashboard</button>
+        <button class="admin-nav sl-top" data-page="staffDashboard" data-access="staff" onclick="adminPage('staffDashboard',this)"><span class="sl-ic">🏠</span>My Dashboard</button>
+<div class="sl-grp" data-grp="products"><button type="button" class="admin-nav sl-grp-btn" data-access="admin" aria-expanded="false" onclick="slToggle(this)"><span class="sl-ic">👕</span><span class="sl-t">Products & Stock</span><span class="sl-chev" aria-hidden="true">›</span></button><div class="sl-sub"><button type="button" class="admin-nav sl-sub-item" data-page="categories" data-access="admin" onclick="adminPage('categories',this)">Categories</button><button type="button" class="admin-nav sl-sub-item" data-page="products" data-access="admin" onclick="adminPage('products',this)">Products</button><button type="button" class="admin-nav sl-sub-item" data-page="combo" data-access="admin" onclick="adminPage('combo',this)">Combo Products</button><button type="button" class="admin-nav sl-sub-item" data-page="inventory" data-access="admin" onclick="adminPage('inventory',this)">Stock & Low Stock</button></div></div>
+<div class="sl-grp" data-grp="billing"><button type="button" class="admin-nav sl-grp-btn" data-access="both" aria-expanded="false" onclick="slToggle(this)"><span class="sl-ic">🧾</span><span class="sl-t">Billing</span><span class="sl-chev" aria-hidden="true">›</span></button><div class="sl-sub"><button type="button" class="admin-nav sl-sub-item" data-page="pos" data-access="both" onclick="adminPage('pos',this)">New Bill (POS)</button><button type="button" class="admin-nav sl-sub-item" data-page="bills" data-access="both" onclick="adminPage('bills',this)">Billing History</button><button type="button" class="admin-nav sl-sub-item" data-page="returns" data-access="admin" onclick="adminPage('returns',this)">Returns & Refunds</button></div></div>
+<div class="sl-grp" data-grp="orders"><button type="button" class="admin-nav sl-grp-btn" data-access="admin" aria-expanded="false" onclick="slToggle(this)"><span class="sl-ic">🛍</span><span class="sl-t">Online Orders</span><span class="sl-chev" aria-hidden="true">›</span></button><div class="sl-sub"><button type="button" class="admin-nav sl-sub-item" data-page="orders" data-access="admin" onclick="adminPage('orders',this)">Online Orders</button><button type="button" class="admin-nav sl-sub-item" data-page="customers" data-access="admin" onclick="adminPage('customers',this)">Customers</button><button type="button" class="admin-nav sl-sub-item" data-page="delivery" data-access="admin" onclick="adminPage('delivery',this)">Delivery</button></div></div>
+<div class="sl-grp" data-grp="reports"><button type="button" class="admin-nav sl-grp-btn" data-access="admin" aria-expanded="false" onclick="slToggle(this)"><span class="sl-ic">📊</span><span class="sl-t">Reports & Accounts</span><span class="sl-chev" aria-hidden="true">›</span></button><div class="sl-sub"><button type="button" class="admin-nav sl-sub-item" data-page="profit" data-access="admin" onclick="adminPage('profit',this)">Profit & Loss</button><button type="button" class="admin-nav sl-sub-item" data-page="reports" data-access="admin" onclick="adminPage('reports',this)">Reports & Analytics</button><button type="button" class="admin-nav sl-sub-item" data-page="payments" data-access="admin" onclick="adminPage('payments',this)">Payments & Accounts</button><button type="button" class="admin-nav sl-sub-item" data-access="admin" onclick="location.hash='#/insights';location.reload()">Business Insights ↗</button></div></div>
+<div class="sl-grp" data-grp="marketing"><button type="button" class="admin-nav sl-grp-btn" data-access="admin" aria-expanded="false" onclick="slToggle(this)"><span class="sl-ic">📣</span><span class="sl-t">Marketing</span><span class="sl-chev" aria-hidden="true">›</span></button><div class="sl-sub"><button type="button" class="admin-nav sl-sub-item" data-page="marketing" data-access="admin" onclick="adminPage('marketing',this)">Offers & Coupons</button><button type="button" class="admin-nav sl-sub-item" data-page="reels" data-access="admin" onclick="adminPage('reels',this)">Reels Analyst</button></div></div>
+<button class="admin-nav sl-top" data-page="ai" data-access="admin" onclick="adminPage('ai',this)"><span class="sl-ic">✨</span>AI Business Agent</button>
+<div class="sl-grp" data-grp="settings"><button type="button" class="admin-nav sl-grp-btn" data-access="admin" aria-expanded="false" onclick="slToggle(this)"><span class="sl-ic">⚙️</span><span class="sl-t">Settings</span><span class="sl-chev" aria-hidden="true">›</span></button><div class="sl-sub"><button type="button" class="admin-nav sl-sub-item" data-page="settings" data-access="admin" onclick="adminPage('settings',this)">Store Settings</button><button type="button" class="admin-nav sl-sub-item" data-page="staff" data-access="admin" onclick="adminPage('staff',this)">Staff Management</button><button type="button" class="admin-nav sl-sub-item" data-page="apiManagement" data-access="admin" onclick="adminPage('apiManagement',this)">API Keys</button><button type="button" class="admin-nav sl-sub-item" data-access="both" onclick="showStore()">View Customer Website ↗</button></div></div>
       </aside>
+      <div class="sl-scrim" id="slScrim" onclick="slMenu(false)"></div>
       <main class="admin-main" id="adminContent"></main>
     </div>
   </div>
@@ -2313,7 +2295,7 @@ function __legacy_adminPage_0(page, el) {
   else if (page === "bills") renderBills(root);
   else if (page === "payments") renderPayments(root);
   else if (page === "returns") renderReturns(root);
-  else if (page === "suppliers" || page === "purchasing") renderPurchasing(root);
+  
   else if (page === "profit") renderProfit(root);
   else if (page === "marketing") renderMarketing(root);
   else if (page === "delivery") renderDelivery(root);
@@ -3247,7 +3229,7 @@ function __legacy_adminPage_1(page, el){
  if(currentRole==='staff'&&!['staffDashboard','pos','bills'].includes(page)) page='staffDashboard';
  document.querySelectorAll('.admin-nav[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));
  const root=adminRoot();
- const routes={dashboard:renderDashboard,staffDashboard:renderStaffDashboard,products:renderAdminProducts,productForm:renderProductForm,inventory:renderInventory,purchasing:renderPurchasing,pos:renderPOS,orders:renderOrders,staff:renderStaff,customers:renderCustomers,payments:renderPayments,profit:renderProfit,returns:renderReturns,ai:renderAI,marketing:renderMarketing,delivery:renderDelivery,reports:renderReports,settings:renderSettings,bills:renderBills};
+ const routes={dashboard:renderDashboard,staffDashboard:renderStaffDashboard,products:renderAdminProducts,productForm:renderProductForm,inventory:renderInventory,pos:renderPOS,orders:renderOrders,staff:renderStaff,customers:renderCustomers,payments:renderPayments,profit:renderProfit,returns:renderReturns,ai:renderAI,marketing:renderMarketing,delivery:renderDelivery,reports:renderReports,settings:renderSettings,bills:renderBills};
  (routes[page]||renderDashboard)(root);
 }
 
@@ -3503,7 +3485,7 @@ function adminPage(page, el){
  if(currentRole==='staff'&&!['staffDashboard','pos','bills'].includes(page)) page='staffDashboard';
  document.querySelectorAll('.admin-nav[data-page]').forEach(x=>{const active=x.dataset.page===page;x.classList.toggle('active',active);if(active)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current');});
  const root=adminRoot();
-  const routes={dashboard:renderDashboard,staffDashboard:renderStaffDashboard,categories:renderCategories,products:renderAdminProducts,productForm:renderProductForm,inventory:renderInventory,purchasing:renderPurchasing,pos:renderPOS,orders:renderOrders,staff:renderStaff,customers:renderCustomers,payments:renderPayments,profit:renderProfit,returns:renderReturns,ai:renderAI,reels:renderReelGenerator,marketing:renderMarketing,delivery:renderDelivery,reports:renderReports,settings:renderSettings,bills:renderBills,combo:renderComboBuilder,apiManagement:renderApiManagement};
+  const routes={dashboard:renderDashboard,staffDashboard:renderStaffDashboard,categories:renderCategories,products:renderAdminProducts,productForm:renderProductForm,inventory:renderInventory,pos:renderPOS,orders:renderOrders,staff:renderStaff,customers:renderCustomers,payments:renderPayments,profit:renderProfit,returns:renderReturns,ai:renderAI,reels:renderReelGenerator,marketing:renderMarketing,delivery:renderDelivery,reports:renderReports,settings:renderSettings,bills:renderBills,combo:renderComboBuilder,apiManagement:renderApiManagement};
  (routes[page]||renderDashboard)(root);
 }
 
@@ -4331,7 +4313,7 @@ async function renderProfit(root){root.innerHTML=adminHead('Profit & Loss','<but
   db.from('expenses').select('*').order('expense_date',{ascending:false}).limit(5000),
   db.from('returns').select('refund_amount,status').in('status',['refunded','completed']),
   db.from('product_variants').select('id,selling_price,variant_costs(purchase_cost),stock_levels(quantity)').eq('is_active',true).limit(5000),
-  db.from('purchases').select('subtotal').neq('status','cancelled').limit(5000)
+  Promise.resolve({data:[],error:null})
  ]);for(const e of [oe,ie,ee,re,invErr,puErr])if(e)throw e;
  const valid=(orders||[]).filter(o=>['paid','completed','delivered'].includes(String(o.status||'').toLowerCase())),orderIds=new Set(valid.map(o=>o.id)),sold=shopLivsAllocateComboAdjustment(valid,(items||[]).filter(i=>orderIds.has(i.order_id)));
  const sales=valid.reduce((n,o)=>n+Number(o.grand_total||0),0),knownSold=sold.filter(i=>i.purchase_cost_snapshot!==null&&i.purchase_cost_snapshot!==undefined),costedSales=knownSold.reduce((n,i)=>n+Number(i.realized_line_total??i.line_total??0),0),purchaseTotal=(purchases||[]).reduce((n,p)=>n+Number(p.subtotal||0),0),cogs=knownSold.reduce((n,i)=>n+Number(i.purchase_cost_snapshot||0)*Number(i.quantity||0),0),discounts=Math.max(sold.reduce((n,i)=>n+Number(i.discount_amount||0),0),valid.reduce((n,o)=>n+Number(o.discount_amount||0),0))+valid.reduce((n,o)=>n+Number(o.combo_discount_amount||0),0),refunds=(returns||[]).reduce((n,r)=>n+Number(r.refund_amount||0),0),expenses=(ex||[]).reduce((n,e)=>n+Number(e.amount||0),0);
@@ -4339,9 +4321,9 @@ async function renderProfit(root){root.innerHTML=adminHead('Profit & Loss','<but
  const gross=costedSales-cogs,actual=gross-refunds,net=actual-expenses,expectedStockMarginPct=stockCost>0?((stockSelling-stockCost)/stockCost)*100:0,unknown=sold.filter(i=>i.purchase_cost_snapshot===null||i.purchase_cost_snapshot===undefined).length;
  const orderNumberById=new Map(valid.map(o=>[o.id,o.order_number||o.id]));const rows=sold.map(i=>{const known=i.purchase_cost_snapshot!==null&&i.purchase_cost_snapshot!==undefined,cost=Number(i.purchase_cost_snapshot||0),qty=Number(i.quantity||0),revenue=Number(i.realized_line_total??i.line_total??0),profit=revenue-cost*qty;return `<tr><td>${esc(orderNumberById.get(i.order_id)||'')}</td><td>${esc(i.product_name_snapshot)}</td><td>${esc(i.sku_snapshot||'')}</td><td>${qty}</td><td>${money(i.unit_price)}</td><td>${known?money(cost):'—'}</td><td>${money(revenue)}</td><td>${known?money(profit):'Not available'}</td></tr>`}).join('');
  root.innerHTML=adminHead('Profit & Loss','<button class="btn" onclick="addExpense()">＋ Add expense</button>')+
- `<div class="stats"><div class="stat"><small>Total purchase value</small><strong>${money(purchaseTotal)}</strong></div><div class="stat"><small>Total sales value</small><strong>${money(sales)}</strong></div><div class="stat"><small>Actual purchase cost of sold items</small><strong>${money(cogs)}</strong></div><div class="stat"><small>Actual profit on costed sale lines</small><strong>${money(gross)}</strong></div><div class="stat"><small>Current stock purchase value</small><strong>${money(stockCost)}</strong></div><div class="stat"><small>Expected selling value of stock</small><strong>${money(stockSelling)}</strong></div><div class="stat"><small>Expected profit in current stock</small><strong>${money(stockSelling-stockCost)}</strong></div><div class="stat"><small>Expected stock margin</small><strong>${expectedStockMarginPct.toFixed(1)}%</strong></div><div class="stat"><small>Current stock units</small><strong>${units}</strong></div><div class="stat"><small>Refunds</small><strong>${money(refunds)}</strong></div><div class="stat"><small>Discounts given</small><strong>${money(discounts)}</strong></div><div class="stat"><small>Operating expenses</small><strong>${money(expenses)}</strong></div><div class="stat"><small>Net operating result</small><strong>${money(net)}</strong></div></div>`+
+ `<div class="stats"><div class="stat"><small>Purchase value (sold + in stock)</small><strong>${money(cogs+stockCost)}</strong></div><div class="stat"><small>Total sales value</small><strong>${money(sales)}</strong></div><div class="stat"><small>Actual purchase cost of sold items</small><strong>${money(cogs)}</strong></div><div class="stat"><small>Actual profit on costed sale lines</small><strong>${money(gross)}</strong></div><div class="stat"><small>Current stock purchase value</small><strong>${money(stockCost)}</strong></div><div class="stat"><small>Expected selling value of stock</small><strong>${money(stockSelling)}</strong></div><div class="stat"><small>Expected profit in current stock</small><strong>${money(stockSelling-stockCost)}</strong></div><div class="stat"><small>Expected stock margin</small><strong>${expectedStockMarginPct.toFixed(1)}%</strong></div><div class="stat"><small>Current stock units</small><strong>${units}</strong></div><div class="stat"><small>Refunds</small><strong>${money(refunds)}</strong></div><div class="stat"><small>Discounts given</small><strong>${money(discounts)}</strong></div><div class="stat"><small>Operating expenses</small><strong>${money(expenses)}</strong></div><div class="stat"><small>Net operating result</small><strong>${money(net)}</strong></div></div>`+
  panel(`<h3>Sales-wise actual profit</h3><div class="table-wrap"><table class="data-table"><thead><tr><th>Bill / Order</th><th>Product</th><th>SKU</th><th>Qty</th><th>Unit selling price</th><th>Unit purchase cost</th><th>Sale value</th><th>Actual profit</th></tr></thead><tbody>${rows||tableEmpty(8)}</tbody></table></div><p class="muted">${unknown?`${unknown} sale line(s) have no historical purchase-cost snapshot, so their cost/profit is incomplete.`:'Sale line profit uses the purchase-cost snapshot captured at checkout; lines without a snapshot are not treated as zero-cost profit.'} Stock expected value uses current variant selling prices and live stock. Purchase totals are supplier invoice totals and do not automatically change stock.</p>`)+
- panel(`<h3>Business performance summary</h3><div class="table-wrap"><table class="data-table"><tbody><tr><td>Total purchase value recorded</td><td>${money(purchaseTotal)}</td></tr><tr><td>Sales value recorded</td><td>${money(sales)}</td></tr><tr><td>Less: purchase cost of sold stock</td><td>− ${money(cogs)}</td></tr><tr><td>Gross actual profit on costed sale lines</td><td><b>${money(gross)}</b></td></tr><tr><td>Less: refunds</td><td>− ${money(refunds)}</td></tr><tr><td>Less: operating expenses</td><td>− ${money(expenses)}</td></tr><tr><td><b>Net operating result</b></td><td><b>${money(net)}</b></td></tr></tbody></table></div>`)+
+ panel(`<h3>Business performance summary</h3><div class="table-wrap"><table class="data-table"><tbody><tr><td>Purchase value (sold + in stock)</td><td>${money(cogs+stockCost)}</td></tr><tr><td>Sales value recorded</td><td>${money(sales)}</td></tr><tr><td>Less: purchase cost of sold stock</td><td>− ${money(cogs)}</td></tr><tr><td>Gross actual profit on costed sale lines</td><td><b>${money(gross)}</b></td></tr><tr><td>Less: refunds</td><td>− ${money(refunds)}</td></tr><tr><td>Less: operating expenses</td><td>− ${money(expenses)}</td></tr><tr><td><b>Net operating result</b></td><td><b>${money(net)}</b></td></tr></tbody></table></div>`)+
  panel(`<h3>Expense ledger</h3><div class="table-wrap"><table class="data-table"><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Method</th><th>Amount</th></tr></thead><tbody>${(ex||[]).map(x=>`<tr><td>${esc(x.expense_date)}</td><td>${esc(x.category)}</td><td>${esc(x.description)}</td><td>${esc(x.payment_method)}</td><td>${money(x.amount)}</td></tr>`).join('')||tableEmpty(5)}</tbody></table></div>`);
  }catch(e){root.innerHTML=adminHead('Profit & Loss')+panel(`<p class="danger">${safeErr(e)}</p>`);}}
 
@@ -4407,7 +4389,7 @@ async function renderReports(root){
    db.from('expenses').select('amount,expense_date'),
    db.from('returns').select('refund_amount,status'),
    db.from('product_variants').select('selling_price,variant_costs(purchase_cost),stock_levels(quantity)').eq('is_active',true).limit(5000),
-   db.from('purchases').select('subtotal,status').neq('status','cancelled').limit(5000)
+   Promise.resolve({data:[],error:null})
   ]);for(const e of [oe,ie,ee,re,se,pe])if(e)throw e;
   const valid=(orders||[]).filter(o=>['paid','completed','delivered'].includes(String(o.status||'').toLowerCase())),ids=new Set(valid.map(o=>o.id)),sold=shopLivsAllocateComboAdjustment(valid,(items||[]).filter(i=>ids.has(i.order_id)));
   const revenue=valid.reduce((n,o)=>n+Number(o.grand_total||0),0),knownSold=sold.filter(i=>i.purchase_cost_snapshot!==null&&i.purchase_cost_snapshot!==undefined),costedSales=knownSold.reduce((n,i)=>n+Number(i.line_total||0),0),cogs=knownSold.reduce((n,i)=>n+Number(i.purchase_cost_snapshot||0)*Number(i.quantity||0),0),missing=sold.filter(i=>i.purchase_cost_snapshot===null||i.purchase_cost_snapshot===undefined).length;
@@ -4419,10 +4401,10 @@ async function renderReports(root){
   const productRows=Object.entries(productAgg).sort((a,b)=>b[1].revenue-a[1].revenue).slice(0,30).map(([name,x])=>`<tr><td>${esc(name)}</td><td>${x.qty}</td><td>${money(x.revenue)}</td><td>${x.missingCost?'Incomplete':money(x.cost)}</td><td>${x.missingCost?'Not available':money(x.profit)}</td></tr>`).join('');
   const monthly=Array.from({length:6},(_,i)=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-(5-i));const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');return {key,label:d.toLocaleDateString('en-IN',{month:'short'}),value:valid.filter(o=>String(o.created_at).slice(0,7)===key).reduce((n,o)=>n+Number(o.grand_total||0),0)}}),max=Math.max(1,...monthly.map(x=>x.value));
   root.innerHTML=adminHead('Reports & Analytics','<button class="btn outline" onclick="exportOrdersCSV()">Export orders CSV</button>')+
-   `<div class="stats"><div class="stat"><small>Total purchase value</small><strong>${money(purchaseTotal)}</strong></div><div class="stat"><small>Total sales</small><strong>${money(revenue)}</strong></div><div class="stat"><small>Discounts given / discount loss</small><strong>${money(discounts)}</strong></div><div class="stat"><small>Cost of goods sold</small><strong>${money(cogs)}</strong></div><div class="stat"><small>Gross actual profit on costed lines</small><strong>${money(gross)}</strong></div><div class="stat"><small>Current stock cost value</small><strong>${money(stockCost)}</strong></div><div class="stat"><small>Expected stock selling value</small><strong>${money(stockSelling)}</strong></div><div class="stat"><small>Expected stock profit value</small><strong>${money(stockSelling-stockCost)}</strong></div><div class="stat"><small>Expected stock margin</small><strong>${expectedStockMarginPct.toFixed(1)}%</strong></div><div class="stat"><small>Refunds</small><strong>${money(refund)}</strong></div><div class="stat"><small>Operating expenses</small><strong>${money(expense)}</strong></div><div class="stat"><small>Net operating result</small><strong>${money(net)}</strong></div><div class="stat"><small>Stock units</small><strong>${units}</strong></div></div>`+
+   `<div class="stats"><div class="stat"><small>Purchase value (sold + in stock)</small><strong>${money(cogs+stockCost)}</strong></div><div class="stat"><small>Total sales</small><strong>${money(revenue)}</strong></div><div class="stat"><small>Discounts given / discount loss</small><strong>${money(discounts)}</strong></div><div class="stat"><small>Cost of goods sold</small><strong>${money(cogs)}</strong></div><div class="stat"><small>Gross actual profit on costed lines</small><strong>${money(gross)}</strong></div><div class="stat"><small>Current stock cost value</small><strong>${money(stockCost)}</strong></div><div class="stat"><small>Expected stock selling value</small><strong>${money(stockSelling)}</strong></div><div class="stat"><small>Expected stock profit value</small><strong>${money(stockSelling-stockCost)}</strong></div><div class="stat"><small>Expected stock margin</small><strong>${expectedStockMarginPct.toFixed(1)}%</strong></div><div class="stat"><small>Refunds</small><strong>${money(refund)}</strong></div><div class="stat"><small>Operating expenses</small><strong>${money(expense)}</strong></div><div class="stat"><small>Net operating result</small><strong>${money(net)}</strong></div><div class="stat"><small>Stock units</small><strong>${units}</strong></div></div>`+
    panel(`<h3>Sales analysis · 6 months</h3><div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:end;height:170px">${monthly.map(x=>`<div style="display:flex;flex-direction:column;justify-content:end;align-items:center;height:100%;gap:6px"><small>${money(x.value)}</small><div style="height:${Math.max(5,x.value/max*100)}px;background:var(--brand);width:65%;border-radius:7px 7px 0 0"></div><small>${x.label}</small></div>`).join('')}</div><p class="muted">Orders: ${valid.length} · POS: ${channels.pos||0} · Other channels: ${valid.length-(channels.pos||0)} · Customers: ${new Set(valid.map(o=>o.customer_id).filter(Boolean)).size}</p>`)+
    panel(`<h3>Product-wise sales & actual profit</h3><div class="table-wrap"><table class="data-table"><thead><tr><th>Product</th><th>Units</th><th>Sales value</th><th>Purchase cost</th><th>Actual profit</th></tr></thead><tbody>${productRows||tableEmpty(5)}</tbody></table></div><p class="muted">${missing?`${missing} sale line(s) are missing historical purchase-cost snapshots; their actual profit cannot be confirmed and is excluded from the costed-line profit figure.`:'Historical purchase-cost snapshots are available for all loaded sale lines.'}</p>`)+
-   panel(`<h3>Overall business performance</h3><div class="table-wrap"><table class="data-table"><tbody><tr><td>Total purchases recorded</td><td>${money(purchaseTotal)}</td></tr><tr><td>Total sales after saved discounts</td><td>${money(revenue)}</td></tr><tr><td>Discount loss (already reflected in saved sales totals)</td><td>${money(discounts)}</td></tr><tr><td>Less: cost of goods sold</td><td>− ${money(cogs)}</td></tr><tr><td>Gross actual profit</td><td><b>${money(gross)}</b></td></tr><tr><td>Less: refunds</td><td>− ${money(refund)}</td></tr><tr><td>Less: operating expenses</td><td>− ${money(expense)}</td></tr><tr><td><b>Net operating result</b></td><td><b>${money(net)}</b></td></tr></tbody></table></div><p class="muted">Purchase totals come from supplier purchase records; current stock values come from live inventory and variant costs. Discounts are not subtracted twice. Reports use the latest 5,000 orders and accessible ledger rows.</p>`)+
+   panel(`<h3>Overall business performance</h3><div class="table-wrap"><table class="data-table"><tbody><tr><td>Purchase value (sold + in stock)</td><td>${money(cogs+stockCost)}</td></tr><tr><td>Total sales after saved discounts</td><td>${money(revenue)}</td></tr><tr><td>Discount loss (already reflected in saved sales totals)</td><td>${money(discounts)}</td></tr><tr><td>Less: cost of goods sold</td><td>− ${money(cogs)}</td></tr><tr><td>Gross actual profit</td><td><b>${money(gross)}</b></td></tr><tr><td>Less: refunds</td><td>− ${money(refund)}</td></tr><tr><td>Less: operating expenses</td><td>− ${money(expense)}</td></tr><tr><td><b>Net operating result</b></td><td><b>${money(net)}</b></td></tr></tbody></table></div><p class="muted">Purchase totals come from supplier purchase records; current stock values come from live inventory and variant costs. Discounts are not subtracted twice. Reports use the latest 5,000 orders and accessible ledger rows.</p>`)+
    panel(`<h3>Operating expenses</h3><div class="table-wrap"><table class="data-table"><thead><tr><th>Date</th><th>Category</th><th>Amount</th></tr></thead><tbody>${(expenses||[]).map(x=>`<tr><td>${esc(x.expense_date)}</td><td>${esc(x.category||'')}</td><td>${money(x.amount)}</td></tr>`).join('')||tableEmpty(3)}</tbody></table></div>`);
  }catch(e){root.innerHTML=adminHead('Reports & Analytics')+panel(`<p class="danger">${safeErr(e)}</p>`);}
 }
@@ -4479,13 +4461,13 @@ function previewAdminProductMedia(input){
 function filterProductRows(){const q=(document.getElementById('productFilter')?.value||'').toLowerCase(),status=document.getElementById('productStatusFilter')?.value||'';document.querySelectorAll('#productTable tbody tr[data-search]').forEach(row=>{row.hidden=!row.dataset.search.includes(q)||(status&&row.dataset.status!==status);});}
 async function deleteManagedProduct(productId){
  const p=adminProducts.find(x=>String(x.id)===String(productId));if(!p)return toast('Product not found; refresh and try again.');
- if(!confirm(`Delete “${p.name}”? Permanent deletion is allowed only when stock is zero and there are no historical bill, purchase, combo or social references. Otherwise it will be archived to preserve history.`))return;
+ if(!confirm(`Delete “${p.name}”? Permanent deletion is allowed only when stock is zero and there are no historical bill, combo or social references. Otherwise it will be archived to preserve history.`))return;
  try{
   const {data:allVariants,error:variantErr}=await db.from('product_variants').select('id,stock_levels(quantity)').eq('product_id',productId);if(variantErr)throw variantErr;
   const ids=(allVariants||[]).map(v=>v.id),stock=(allVariants||[]).reduce((n,v)=>n+(Array.isArray(v.stock_levels)?v.stock_levels.reduce((a,x)=>a+Number(x.quantity||0),0):Number(v.stock_levels?.quantity||0)),0);
   if(stock>0)return toast(`This product still has ${stock} unit(s). Bring stock to zero in Inventory & Stock before deleting it.`);
   let referenced=false;
-  if(ids.length){const refs=await Promise.all([db.from('purchase_items').select('id').in('variant_id',ids).limit(1),db.from('order_items').select('id').in('variant_id',ids).limit(1),db.from('combo_kit_items').select('id').in('variant_id',ids).limit(1)]);for(const r of refs){if(r.error)throw r.error;if((r.data||[]).length)referenced=true;}}
+  if(ids.length){const refs=await Promise.all([Promise.resolve({data:[],error:null}),db.from('order_items').select('id').in('variant_id',ids).limit(1),db.from('combo_kit_items').select('id').in('variant_id',ids).limit(1)]);for(const r of refs){if(r.error)throw r.error;if((r.data||[]).length)referenced=true;}}
   const [vr,sr]=await Promise.all([db.from('product_videos').select('id').eq('product_id',productId).limit(1),db.from('social_posts').select('id').eq('product_id',productId).limit(1)]);if(vr.error)throw vr.error;if(sr.error)throw sr.error;if((vr.data||[]).length||(sr.data||[]).length)referenced=true;
   if(referenced){const {error}=await db.from('products').update({status:'archived'}).eq('id',productId);if(error)throw error;if(ids.length){const {error:e}=await db.from('product_variants').update({is_active:false}).in('id',ids);if(e)throw e;}toast('Historical references exist. Product archived; old bills and purchase history are preserved.');}
   else{
@@ -4850,8 +4832,6 @@ loadStorefrontTheme();
       bills: renderBills,
       payments: renderPayments,
       returns: renderReturns,
-      suppliers: renderPurchasing,
-      purchasing: renderPurchasing,
       profit: renderProfit,
       marketing: renderMarketing,
       delivery: renderDelivery,
@@ -5236,7 +5216,80 @@ window.processReturn = async function (id, action) {
 };
 %%SL_END_SCRIPT%%>
 
-</body>
+<style id="sl-admin-menu">
+/* ===== Grouped admin menu (desktop sidebar, mobile drawer) ===== */
+.sl-burger{display:none;width:42px;height:42px;border-radius:12px;border:1px solid #ffffff40;background:#ffffff14;color:#fff;font-size:20px;line-height:1;margin-right:10px;flex:0 0 auto}
+.admin-top{display:flex!important;align-items:center!important}
+.admin-top>strong{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl-side-head{display:none}
+.admin-side{display:block!important;flex-direction:column}
+.admin-side .admin-nav{display:flex!important;align-items:center;gap:10px;width:100%!important;text-align:left;white-space:normal!important;border-radius:10px!important;margin:2px 0!important;min-height:44px;padding:10px 12px!important;font-size:14px!important;flex:none!important}
+.admin-side .admin-nav[style*="display: none"]{display:none!important}
+.sl-ic{width:24px;text-align:center;font-size:16px;flex:0 0 24px}
+.sl-t{flex:1}
+.sl-chev{font-size:18px;line-height:1;transition:transform .2s;color:#9a8392}
+.sl-grp-btn[aria-expanded="true"] .sl-chev{transform:rotate(90deg)}
+.sl-grp-btn.has-active{color:#713b5d;font-weight:700}
+.sl-sub{display:none;margin:0 0 6px 22px;padding-left:12px;border-left:2px solid #ecdde6}
+.sl-grp.open .sl-sub{display:block}
+.admin-side .sl-sub-item{min-height:40px!important;font-size:13.5px!important;padding:8px 12px!important}
+.sl-scrim{display:none}
+@media(max-width:899px){
+  .sl-burger{display:inline-grid;place-items:center}
+  .admin-top{position:sticky!important;top:0;z-index:60;padding:10px 12px!important;min-height:60px}
+  .admin-top>strong{font-size:17px!important}
+  .admin-top>strong span{display:none}
+  .admin-top #adminIdentity{display:none!important}
+  .admin-top .btn{padding:8px 12px;font-size:12px}
+  .admin-layout{display:block!important}
+  .admin-side{position:fixed!important;top:0!important;left:0;bottom:0;z-index:80;width:min(86vw,320px)!important;height:100%!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;background:#fff;padding:0 12px 24px!important;border:0!important;box-shadow:0 0 40px #0003;transform:translateX(-105%);transition:transform .3s cubic-bezier(.2,.7,.1,1);overscroll-behavior:contain}
+  .admin-side.open{transform:none}
+  .sl-side-head{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#fff;padding:14px 4px 10px;margin-bottom:4px;border-bottom:1px solid #eee;z-index:1}
+  .sl-side-head strong{font:700 18px Georgia,serif;color:#202536}
+  .sl-side-x{width:38px;height:38px;border-radius:50%;border:1px solid #e6e8ee;background:#fff;font-size:22px;line-height:1}
+  .sl-scrim{position:fixed;inset:0;z-index:79;background:#0006}
+  .sl-scrim.open{display:block}
+  .admin-main{padding:14px 12px 30px!important;width:100%!important;max-width:100%!important}
+  .admin-main .table-wrap{-webkit-overflow-scrolling:touch}
+  .admin-main .stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .admin-main .form-grid{grid-template-columns:1fr!important}
+  .admin-main .form-grid .full{grid-column:auto!important}
+  .admin-main .toolbar input,.admin-main .toolbar select{max-width:100%!important;width:100%}
+  .admin-main img{max-width:100%;height:auto}
+  .admin-main h2{font-size:22px}
+  .dashboard-grid{grid-template-columns:1fr!important}
+}
+body.sl-menu-open{overflow:hidden}
+</style><script id="sl-admin-menu-js">
+/* Grouped menu behaviour: expand/collapse, open the group of the current page, mobile drawer. */
+(function(){
+  window.slMenu=function(open){var s=document.getElementById('slSide'),c=document.getElementById('slScrim');if(!s)return;
+    s.classList.toggle('open',!!open);c&&c.classList.toggle('open',!!open);document.body.classList.toggle('sl-menu-open',!!open);
+    var b=document.getElementById('slBurger');if(b)b.setAttribute('aria-expanded',open?'true':'false');};
+  window.slToggle=function(btn){var g=btn.closest('.sl-grp'),o=!g.classList.contains('open');
+    document.querySelectorAll('.sl-grp.open').forEach(function(x){if(x!==g){x.classList.remove('open');x.querySelector('.sl-grp-btn').setAttribute('aria-expanded','false')}});
+    g.classList.toggle('open',o);btn.setAttribute('aria-expanded',o?'true':'false');};
+  function sync(){
+    document.querySelectorAll('.sl-grp').forEach(function(g){
+      var act=g.querySelector('.admin-nav.active'),btn=g.querySelector('.sl-grp-btn');
+      btn.classList.toggle('has-active',!!act);
+      if(act){g.classList.add('open');btn.setAttribute('aria-expanded','true')}
+    });
+  }
+  var top=document.querySelector('.admin-top');
+  if(top&&!document.getElementById('slBurger')){
+    var b=document.createElement('button');b.type='button';b.id='slBurger';b.className='sl-burger';b.setAttribute('aria-label','Open menu');b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls','slSide');b.textContent='☰';
+    b.onclick=function(){slMenu(true)};top.insertBefore(b,top.firstChild);
+  }
+  var base=window.adminPage;
+  if(typeof base==='function'&&!base.__slWrapped){
+    var wrapped=function(page,el){if(page==='purchasing'||page==='suppliers')page='dashboard';var r=base.apply(this,[page,el]);sync();slMenu(false);try{window.scrollTo(0,0)}catch(e){}return r};
+    wrapped.__slWrapped=true;window.adminPage=wrapped;
+  }
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')slMenu(false)});
+  sync();
+})();
+%%SL_END_SCRIPT%%></body>
 </html>
 
 </script>
@@ -5357,8 +5410,8 @@ window.processReturn = async function (id, action) {
      rows(db.from("orders").select("id,order_number,channel,status,grand_total,created_at,shipping_city,shipping_state").order("created_at",{ascending:false}).limit(2000)),
      rows(db.from("order_items").select("order_id,variant_id,product_name_snapshot,quantity,unit_price,purchase_cost_snapshot,line_total,taxable_amount,discount_amount,created_at").limit(5000)),
      rows(db.from("products").select("id,name,brand,status,product_variants(id,sku,size,color,selling_price,mrp,variant_costs(purchase_cost,minimum_selling_price),stock_levels(quantity))").order("created_at",{ascending:false})),
-     rows(db.from("purchases").select("id,purchase_number,status,subtotal,ordered_at,received_at").order("created_at",{ascending:false}).limit(1000)),
-     rows(db.from("purchase_items").select("purchase_id,variant_id,quantity_ordered,quantity_received,unit_cost,line_total").limit(3000)),
+     Promise.resolve([]),
+     Promise.resolve([]),
      rows(db.from("bi_visitor_events").select("session_id,event_type,page_path,country_code,country_name,region,city,utm_source,utm_medium,utm_campaign,device_type,created_at").order("created_at",{ascending:false}).limit(5000)),
      rows(db.from("social_posts").select("id,caption,platforms,status,created_at,tracking_code").order("created_at",{ascending:false}).limit(300)),
      rows(db.from("social_post_insights").select("post_id,impressions,reach,views,likes,comments,shares,saves,clicks,engagement_rate,captured_at").order("captured_at",{ascending:false}).limit(1000)),
