@@ -488,7 +488,8 @@ function heroSlides(){
   state.products.forEach(function(p){pool=pool.concat(p.images.slice(0,2))});
   state.categories.forEach(function(c){pool.push(c.image_url)});
   var vids=(state.heroVideos||[]).slice(0,2).map(function(u){return {t:"v",u:u}});
-  return vids.concat(uniq(pool).slice(0,vids.length?4:6).map(function(u){return {t:"i",u:u}}));
+  if(vids.length)return vids; // videos only — product photos appear only when there is no video
+  return uniq(pool).slice(0,6).map(function(u){return {t:"i",u:u}});
 }
 function home(){
   var slides=heroSlides(),cs=state.combos,ps=state.products,cats=state.categories;
