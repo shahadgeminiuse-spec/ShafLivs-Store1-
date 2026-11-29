@@ -390,7 +390,7 @@ function load(){
     optional(rpc("storefront_whatsapp_contact",{}),null),
     optional(api("app_settings?select=value&key=eq.storefront_theme"),[])
   ]).then(function(r){
-    var th=r[11]&&r[11][0]&&r[11][0].value;startThemes(th);state.heroVideos=((th&&th.hero_videos)||[]).map(safeUrl).filter(function(u){return u&&/\.(mp4|webm)(\?|$)/i.test(u)});
+    var th=r[11]&&r[11][0]&&r[11][0].value;startThemes(th);state.heroVideos=((th&&th.hero_videos)||[]).map(safeUrl).filter(function(u){return u&&/\.(mp4|webm)(\?|$)/i.test(u)});if(!state.heroVideos.length){var hv=window.matchMedia&&matchMedia("(min-width:700px)").matches?"d":"m";state.heroVideos=[1,2].map(function(n){return safeUrl("/media/shaflivs-unboxing-"+n+"-"+hv+".mp4")})}
     var cats=r[0]||[],products=r[1]||[],variants=r[2]||[],images=r[3]||[],stock=r[4]||[],details=r[5]||[],combos=r[6]||[],citems=r[7]||[],cmedia=r[8]||[],videos=r[9]||[],wa=r[10];
     var group=function(list,key){var m={};list.forEach(function(x){(m[x[key]]=m[x[key]]||[]).push(x)});return m};
     var stockMap={};stock.forEach(function(s){stockMap[s.variant_id]=Number(s.quantity)||0});
@@ -492,7 +492,7 @@ function heroSlides(){
 }
 function home(){
   var slides=heroSlides(),cs=state.combos,ps=state.products,cats=state.categories;
-  var hero='<section class="hero" aria-label="ShafLivs">'+slides.map(function(sl,i){return '<div class="hs'+(i===0?' on':'')+'" data-kind="'+sl.t+'">'+(sl.t==="v"?'<video src="'+esc(sl.u)+'" muted playsinline preload="'+(i===0?'auto':'metadata')+'"'+(i===0?' autoplay':'')+'></video>':'<img src="'+esc(sl.u)+'" alt="" decoding="async" '+(i===0?'fetchpriority="high"':'loading="lazy"')+' draggable="false">')+'</div>'}).join("")+
+  var hero='<section class="hero" aria-label="ShafLivs">'+slides.map(function(sl,i){return '<div class="hs'+(i===0?' on':'')+'" data-kind="'+sl.t+'">'+(sl.t==="v"?'<video src="'+esc(sl.u)+'"'+(/\/media\/shaflivs-unboxing-/.test(sl.u)?' poster="'+esc(sl.u.replace(/\.mp4$/,".jpg"))+'"':'')+' muted playsinline preload="'+(i===0?'auto':'metadata')+'"'+(i===0?' autoplay':'')+'></video>':'<img src="'+esc(sl.u)+'" alt="" decoding="async" '+(i===0?'fetchpriority="high"':'loading="lazy"')+' draggable="false">')+'</div>'}).join("")+
     (slides.length>1?'<div class="dots" role="tablist" aria-label="Hero slides">'+slides.map(function(u,i){return '<i class="'+(i===0?'on':'')+'"></i>'}).join("")+'</div>':'')+
     '<div class="hero-copy"><p class="eyebrow">ShafLivs Store</p><h1>The complete look, <em>made easy.</em></h1><div class="hero-btns"><a class="btn light sm" href="#/combos">Shop combos</a><a class="btn sm" href="#/shop" style="background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.6)">All products</a></div></div></section>';
   // 1) Combos — 3 per row, 2 rows (6)
