@@ -5563,7 +5563,7 @@ window.slAIApprove=async function(i,j){
 window.slAINew=function(){AI.msgs=[];saveAI();drawAI()};
 window.renderAI=function(rootEl){
   rootEl=rootEl||root();
-  var sugg=['இந்த மாதம் லாபம் எவ்வளவு?','Today sales?','Which products are low in stock?','Best selling products this month','Slow moving stock','How are my combos doing?','Expenses this month'];
+  var sugg=['இந்த மாதம் லாபம் எவ்வளவு?','How many people visited the website this month?','Today sales?','Which products are low in stock?','Best selling products this month','Slow moving stock','How are my combos doing?','Expenses this month'];
   rootEl.innerHTML=head('AI Business Agent','<button class="btn outline" onclick="slAINew()">New chat</button>')+
     '<div class="slx-chat"><div class="slx-msgs" id="slxMsgs"></div><div class="slx-sugg">'+sugg.map(function(s){return '<button type="button" onclick="slAIAsk(this.textContent)">'+H(s)+'</button>'}).join('')+'</div>'+
     '<form class="slx-in" onsubmit="event.preventDefault();slAIAsk()"><textarea id="slxIn" rows="1" placeholder="Ask in Tamil or English…" onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();slAIAsk()}"></textarea><button type="submit" aria-label="Send">➤</button></form></div>';
