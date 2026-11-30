@@ -2414,28 +2414,60 @@ async function loadApiCredentials(){
     <p>Last validation: ${c.last_validated_at?new Date(c.last_validated_at).toLocaleString('en-IN'):'Not validated'}</p>
     ${c.last_error?'<p class="muted">Last error: '+esc(c.last_error)+'</p>':''}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-     <button class="btn secondary" type="button" onclick="editApiCredential('${esc(c.provider)}',${Number(c.monthly_budget||0)})">Edit / Replace key</button>
+     <button class="btn secondary" type="button" onclick="toggleCredentialEditor('${esc(c.provider)}')">Edit key / budget</button>
      <button class="btn secondary" type="button" onclick="testApiCredential('${esc(c.provider)}')">Test connection</button>
      <button class="btn secondary" type="button" onclick="toggleApiCredential('${esc(c.provider)}',${!c.is_enabled})">${c.is_enabled?'Disable':'Enable'}</button>
     </div>
     <p class="muted" id="api-test-${esc(c.provider)}" aria-live="polite"></p>
+    <div id="credential-editor-${esc(c.provider)}" style="display:none;margin-top:12px;padding:12px;border:1px solid var(--line,#ddd);border-radius:10px;background:var(--surface,#fff)">
+     <h4 style="margin:0 0 8px">Edit ${esc(c.display_name)}</h4>
+     <label style="display:block;font-size:12px;margin:8px 0 4px">New API key (leave blank to keep current key)</label>
+     <input id="credential-key-${esc(c.provider)}" type="password" autocomplete="new-password" placeholder="Current key is protected ••••••••; paste replacement here" style="width:100%">
+     <label style="display:block;font-size:12px;margin:10px 0 4px">Monthly budget (₹)</label>
+     <input id="credential-budget-${esc(c.provider)}" type="number" min="0" step="1" value="${Number(c.monthly_budget||0)}" style="width:100%">
+     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <button class="btn" type="button" onclick="saveCredentialEditor('${esc(c.provider)}')">Save changes</button>
+      <button class="btn secondary" type="button" onclick="toggleCredentialEditor('${esc(c.provider)}')">Cancel</button>
+     </div>
+     <p class="muted" id="credential-editor-status-${esc(c.provider)}" aria-live="polite"></p>
+    </div>
    </div>`;
   }).join('');
  }catch(e){target.innerHTML='<div class="api-provider-card"><p>Could not load API credentials: '+esc(e.message||String(e))+'</p></div>';}
 }
-function editApiCredential(provider,budget){
- const form=document.querySelector('#adminContent form[onsubmit="saveApiCredential(event)"]');
- if(!form)return;
- form.elements.provider.value=provider;
- form.elements.monthly_budget_inr.value=Number(budget||0);
- form.elements.secret.value='';
- form.elements.secret.placeholder='Paste the NEW key to replace the stored key';
- const status=document.getElementById('apiSaveStatus');
- status.textContent='Editing '+provider+'. Enter a new key and save; the old encrypted key will be replaced. The existing key is never displayed.';
- const submit=form.querySelector('button[type="submit"]');
- if(submit)submit.textContent='Validate & replace stored key';
- form.scrollIntoView({behavior:'smooth',block:'center'});
- form.elements.secret.focus({preventScroll:true});
+function toggleCredentialEditor(provider){
+ const panel=document.getElementById('credential-editor-'+provider);
+ if(!panel)return;
+ const opening=panel.style.display==='none';
+ panel.style.display=opening?'block':'none';
+ if(opening)panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+async function saveCredentialEditor(provider){
+ const keyInput=document.getElementById('credential-key-'+provider);
+ const budgetInput=document.getElementById('credential-budget-'+provider);
+ const status=document.getElementById('credential-editor-status-'+provider);
+ const panel=document.getElementById('credential-editor-'+provider);
+ const buttons=panel?panel.querySelectorAll('button'):[];const saveButton=buttons[0];
+ const key=String(keyInput?.value||'').trim();
+ const budget=Number(budgetInput?.value||0);
+ if(!Number.isFinite(budget)||budget<0){status.textContent='Enter a valid budget (0 means no budget limit).';return;}
+ if(saveButton){saveButton.disabled=true;saveButton.textContent='Saving…';}
+ status.textContent=key?'Validating replacement key securely…':'Updating monthly budget…';
+ try{
+  if(key){
+   if(key.length<12){status.textContent='The new key looks too short. Check it and try again.';return;}
+   await callApiCredentialManager({action:'save',provider,api_key:key,monthly_budget:budget});
+  }else{
+   await callApiCredentialManager({action:'update_budget',provider,monthly_budget:budget});
+  }
+  if(keyInput)keyInput.value='';
+  status.textContent=key?'✓ New key validated and securely saved.':'✓ Monthly budget updated. Existing API key kept unchanged.';
+  await loadApiCredentials();
+ }catch(e){
+  status.textContent='Not saved: '+(e.message||String(e))+'. Existing saved key remains unchanged.';
+ }finally{
+  if(saveButton){saveButton.disabled=false;saveButton.textContent='Save changes';}
+ }
 }
 async function saveApiCredential(event){
  event.preventDefault();const form=event.currentTarget;const status=document.getElementById('apiSaveStatus');const fd=new FormData(form);
