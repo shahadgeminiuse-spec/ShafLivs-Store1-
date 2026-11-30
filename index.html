@@ -2417,6 +2417,7 @@ async function loadApiCredentials(){
      <button class="btn secondary" type="button" onclick="toggleCredentialEditor('${esc(c.provider)}')">Edit key / budget</button>
      <button class="btn secondary" type="button" onclick="testApiCredential('${esc(c.provider)}')">Test connection</button>
      <button class="btn secondary" type="button" onclick="toggleApiCredential('${esc(c.provider)}',${!c.is_enabled})">${c.is_enabled?'Disable':'Enable'}</button>
+     <button class="btn secondary" type="button" style="border-color:#c44;color:#b42318" onclick="deleteApiCredential('${esc(c.provider)}','${esc(c.display_name)}')">Delete</button>
     </div>
     <p class="muted" id="api-test-${esc(c.provider)}" aria-live="polite"></p>
     <div id="credential-editor-${esc(c.provider)}" style="display:none;margin-top:12px;padding:12px;border:1px solid var(--line,#ddd);border-radius:10px;background:var(--surface,#fff)">
@@ -2484,6 +2485,20 @@ async function saveApiCredential(event){
   await loadApiCredentials();
  }catch(e){status.textContent='Not saved: '+(e.message||String(e))+'. The previous saved key has not been replaced.';}
  finally{payload.api_key='';if(submit)submit.disabled=false;}
+}
+async function deleteApiCredential(provider,displayName){
+ const label=displayName||provider;
+ if(!confirm('Delete '+label+' API credential? The encrypted key will be permanently removed from Vault. Usage history will remain.'))return;
+ const cardButton=Array.from(document.querySelectorAll('#apiCredentialsList button')).find(b=>b.getAttribute('onclick')==="deleteApiCredential('"+provider+"','"+label+"')");
+ if(cardButton){cardButton.disabled=true;cardButton.textContent='Deleting…';}
+ try{
+  const result=await callApiCredentialManager({action:'delete',provider});
+  toast(result.message||'API credential deleted.');
+  await loadApiCredentials();
+ }catch(e){
+  if(cardButton){cardButton.disabled=false;cardButton.textContent='Delete';}
+  toast('Delete failed: '+(e.message||String(e)));
+ }
 }
 async function testApiCredential(provider){
  const status=document.getElementById('api-test-'+provider);
