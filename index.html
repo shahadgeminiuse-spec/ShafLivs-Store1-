@@ -2365,7 +2365,18 @@ function __legacy_adminPage_0(page, el) {
    Provider secrets are never stored in browser storage or returned to the page. */
 async function callApiCredentialManager(body){
  const {data,error}=await db.functions.invoke('manage-api-credentials',{body});
- if(error)throw new Error(error.message||'API credential request failed');
+ if(error){
+  let message=error.message||'API credential request failed';
+  try{
+   const response=error.context instanceof Response?error.context.clone():null;
+   if(response){
+    const payload=await response.json().catch(()=>null);
+    if(payload?.error)message=String(payload.error);
+    else if(payload?.message)message=String(payload.message);
+   }
+  }catch(_){}
+  throw new Error(message);
+ }
  if(data?.error)throw new Error(data.error);
  return data;
 }
@@ -2374,7 +2385,7 @@ async function renderApiManagement(root){
   <div class="api-note"><b>Secure backend connected:</b> Keys are validated with the provider and stored encrypted in Supabase Vault. The browser receives status and usage metadata only; the secret is never returned.</div>
   <h3 style="margin:20px 0 6px">Connect an API provider</h3><p class="muted">Save a provider key once. The backend validates it before saving. Supported providers: OpenAI, Gemini, Anthropic, DeepSeek, Groq, xAI Grok, Meta Model API (Llama), OpenRouter, Shotstack, Meta Graph API, Meta App Secret and WhatsApp Cloud.</p>
   <form class="form-grid" onsubmit="saveApiCredential(event)">
-   <div class="field"><label>Provider</label><select name="provider" required><option value="">Choose provider</option><option value="openai">OpenAI</option><option value="gemini">Google AI / Gemini</option><option value="anthropic">Anthropic</option><option value="deepseek">DeepSeek</option><option value="groq">Groq</option><option value="xai">xAI Grok (Web / X Search)</option><option value="meta_model">Meta Model API (Llama)</option><option value="openrouter">OpenRouter</option><option value="shotstack">Shotstack</option><option value="meta">Meta Page / Instagram</option><option value="meta_app_secret">Meta App Secret</option><option value="whatsapp">WhatsApp Cloud API</option><option value="whatsapp_verify">WhatsApp Webhook Verify Token</option></select></div>
+   <div class="field"><label>Provider</label><select name="provider" required><option value="">Choose provider</option><option value="openai">OpenAI</option><option value="gemini">Google AI / Gemini</option><option value="anthropic">Claude AI (Anthropic)</option><option value="deepseek">DeepSeek</option><option value="groq">Groq</option><option value="xai">xAI Grok (Web / X Search)</option><option value="meta_model">Meta Model API (Llama)</option><option value="openrouter">OpenRouter</option><option value="shotstack">Shotstack</option><option value="meta">Meta Page / Instagram</option><option value="meta_app_secret">Meta App Secret</option><option value="whatsapp">WhatsApp Cloud API</option><option value="whatsapp_verify">WhatsApp Webhook Verify Token</option></select></div>
    <div class="field"><label>Monthly budget (₹)</label><input name="monthly_budget_inr" type="number" min="0" step="1" placeholder="0 = no budget set"></div>
    <div class="field full"><label>API key / access token / webhook secret</label><input name="secret" type="password" autocomplete="new-password" placeholder="Paste provider key or secret here" required minlength="12"></div>
    <div class="field full"><button class="btn" type="submit">Validate &amp; securely save</button><p id="apiSaveStatus" class="muted" aria-live="polite"></p></div>
