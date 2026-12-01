@@ -2109,7 +2109,6 @@ function __legacy_openProduct_0(id) {
           <button class="btn outline" ${out ? "disabled" : ""} onclick="addSelectedToCart()">Add to Bag</button>
           <button class="btn" ${out ? "disabled" : ""} onclick="buySelectedNow()">Buy Now</button>
         </div>
- ${shafRelatedProductsMarkup(p)}
       </div>
     </div>`;
 
@@ -4861,6 +4860,7 @@ openProduct=async function(id){
  <details class="accordion" open><summary>Product details</summary><p>${esc(p.description||'Contact our team on WhatsApp for more product information.')}</p>${details.highlights?.length?`<p><b>Highlights:</b> ${details.highlights.map(x=>esc(x)).join(' · ')}</p>`:''}${details.fabric?`<p><b>Fabric:</b> ${esc(details.fabric)}</p>`:''}${details.wash_care?`<p><b>Wash care:</b> ${esc(details.wash_care)}</p>`:''}</details>
  <details class="accordion"><summary>Delivery & support</summary><p>Our team will confirm delivery availability and order details on WhatsApp.</p></details>
  <div class="detail-actions"><button class="btn outline" ${out?'disabled':''} onclick="addSelectedToCart()">Add to Bag</button><button class="btn" ${out?'disabled':''} onclick="buySelectedNow()">Buy Now</button></div>
+ ${shafRelatedProductsMarkup(p)}
  </div></div>`;
  document.getElementById('overlay').classList.remove('show');document.getElementById('productModal').classList.add('show');document.body.style.overflow='hidden';window.scrollTo(0,0);
 };
