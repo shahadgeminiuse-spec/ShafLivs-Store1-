@@ -4823,6 +4823,19 @@ loadProducts=async function(){
   renderProducts();
  }catch(e){console.warn('Product gallery metadata unavailable; using primary image_url.',e);}
 };
+function shafRelatedProductsMarkup(current){
+ const active=(products||[]).filter(x=>x&&String(x.id)!==String(current.id)&&x.is_active!==false&&x.status!=="inactive");
+ const cat=String(current.category||"").trim().toLowerCase();
+ const same=active.filter(x=>cat&&String(x.category||"").trim().toLowerCase()===cat);
+ const picks=[...same,...active.filter(x=>!same.includes(x))].slice(0,6);
+ if(!picks.length)return "";
+ let html='<section class="product-related" style="margin:42px 0 28px;padding-top:28px;border-top:1px solid #e9e5df"><div style="margin-bottom:18px"><p class="product-category">Keep discovering</p><h3 style="font-size:26px;margin:4px 0">You may also like</h3><p style="color:#777;font-size:13px">More styles selected for you</p></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:14px">';
+ picks.forEach(x=>{
+  const xid=esc(JSON.stringify(String(x.id))),img=productImage(x),nm=productName(x),pr=productPrice(x),mr=Number(x.compare_at_price||0),out=productStock(x)<=0;
+  html+='<article class="product-card"><div class="product-image" onclick=\'openProduct('+xid+')\'>'+(img?'<img loading="lazy" src="'+esc(img)+'" alt="'+esc(nm)+'">':'<div class="placeholder">ShafLivs Store</div>')+'<span class="stock-tag '+(out?'out':'')+'">'+(out?'SOLD OUT':'AVAILABLE')+'</span></div><div class="product-info"><div class="product-category">'+esc(x.category||"Collection")+'</div><div class="product-name">'+esc(nm)+'</div><div class="price-line"><span class="price">'+money(pr)+'</span>'+(mr>pr?'<span class="mrp">'+money(mr)+'</span>':'')+'</div><div class="card-actions"><button class="btn outline" onclick=\'openProduct('+xid+')\'>View product</button></div></div></article>';
+ });
+ return html+'</div></section>';
+}
 const _openProductBeforePremium=openProduct;
 openProduct=async function(id){
  const p=products.find(x=>String(x.id)===String(id));if(!p)return;
@@ -4847,8 +4860,9 @@ openProduct=async function(id){
  <details class="accordion" open><summary>Product details</summary><p>${esc(p.description||'Contact our team on WhatsApp for more product information.')}</p>${details.highlights?.length?`<p><b>Highlights:</b> ${details.highlights.map(x=>esc(x)).join(' · ')}</p>`:''}${details.fabric?`<p><b>Fabric:</b> ${esc(details.fabric)}</p>`:''}${details.wash_care?`<p><b>Wash care:</b> ${esc(details.wash_care)}</p>`:''}</details>
  <details class="accordion"><summary>Delivery & support</summary><p>Our team will confirm delivery availability and order details on WhatsApp.</p></details>
  <div class="detail-actions"><button class="btn outline" ${out?'disabled':''} onclick="addSelectedToCart()">Add to Bag</button><button class="btn" ${out?'disabled':''} onclick="buySelectedNow()">Buy Now</button></div>
+ ${shafRelatedProductsMarkup(p)}
  </div></div>`;
- document.getElementById('overlay').classList.remove('show');document.getElementById('productModal').classList.add('show');document.body.style.overflow='hidden';window.scrollTo(0,0);
+ document.getElementById('overlay').classList.remove('show');document.getElementById('productModal').classList.add('show');document.body.style.overflow='hidden';document.getElementById('productModal').scrollTop=0;window.scrollTo(0,0);
 };
 function __legacy_selectProductGalleryImage_0(btn,url){const img=document.getElementById('detailHeroImage');if(img)img.src=url;document.querySelectorAll('#productDetail .detail-gallery button').forEach(x=>x.classList.remove('active'));btn.classList.add('active');}
 const _closePanelsBeforePremium=closePanels;
