@@ -4862,7 +4862,7 @@ openProduct=async function(id){
  <div class="detail-actions"><button class="btn outline" ${out?'disabled':''} onclick="addSelectedToCart()">Add to Bag</button><button class="btn" ${out?'disabled':''} onclick="buySelectedNow()">Buy Now</button></div>
  ${shafRelatedProductsMarkup(p)}
  </div></div>`;
- document.getElementById('overlay').classList.remove('show');document.getElementById('productModal').classList.add('show');document.body.style.overflow='hidden';window.scrollTo(0,0);
+ document.getElementById('overlay').classList.remove('show');document.getElementById('productModal').classList.add('show');document.body.style.overflow='hidden';document.getElementById('productModal').scrollTop=0;window.scrollTo(0,0);
 };
 function __legacy_selectProductGalleryImage_0(btn,url){const img=document.getElementById('detailHeroImage');if(img)img.src=url;document.querySelectorAll('#productDetail .detail-gallery button').forEach(x=>x.classList.remove('active'));btn.classList.add('active');}
 const _closePanelsBeforePremium=closePanels;
