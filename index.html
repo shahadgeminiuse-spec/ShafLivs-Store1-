@@ -519,6 +519,66 @@ body{background:var(--bg);color:var(--text)}
   html:not(.sl-app-boot) body .sec:has(.cats) .link{font-size:11px!important}
 }
 </style>
+
+<style id="shaflivs-ui-2-premium-depth">
+/* UI 2.0 refinement: premium product plinths, more dimensional surfaces, tighter first-screen rhythm */
+@media(max-width:699px){
+  html:not(.sl-app-boot) body .hero{
+    height:24svh!important;min-height:158px!important;max-height:205px!important;
+    margin:7px 10px 0!important;border-radius:17px!important;
+    box-shadow:0 16px 34px rgba(20,43,48,.15),inset 0 1px 0 rgba(255,255,255,.68)!important;
+  }
+  html:not(.sl-app-boot) body .sec:has(.cats){padding:7px 0 0!important}
+  html:not(.sl-app-boot) body .sec:has(.cats) .sec-head{margin-bottom:9px!important}
+  html:not(.sl-app-boot) body .cats{gap:9px!important;perspective:900px}
+  html:not(.sl-app-boot) body .cat{
+    position:relative;isolation:isolate;overflow:hidden;
+    padding:6px!important;gap:5px!important;border-radius:21px!important;
+    background:linear-gradient(148deg,rgba(255,255,255,.98) 0%,rgba(250,248,239,.96) 54%,rgba(226,237,233,.92) 100%)!important;
+    border:1px solid rgba(255,255,255,.96)!important;
+    box-shadow:0 11px 18px rgba(24,53,57,.11),0 3px 6px rgba(24,53,57,.07),inset 0 1px 0 #fff,inset 0 -2px 4px rgba(76,104,99,.08)!important;
+    transform:translateZ(0);transition:transform .22s ease,box-shadow .22s ease;
+  }
+  html:not(.sl-app-boot) body .cat::before{
+    content:"";position:absolute;inset:0 0 auto;height:46%;border-radius:inherit;
+    background:linear-gradient(145deg,rgba(255,255,255,.58),rgba(255,255,255,0));
+    pointer-events:none;z-index:2;
+  }
+  html:not(.sl-app-boot) body .cat:active{transform:translateY(2px) scale(.985);box-shadow:0 5px 10px rgba(24,53,57,.12),inset 0 2px 4px rgba(24,53,57,.08)!important}
+  html:not(.sl-app-boot) body .cat span.ic{
+    position:relative;display:grid;place-items:center;aspect-ratio:1.18!important;
+    overflow:hidden;border-radius:15px!important;
+    background:radial-gradient(ellipse at 50% 30%,#fff 0%,#f7f3e9 56%,#e7eeeb 100%)!important;
+    border:1px solid rgba(183,169,133,.28)!important;
+    box-shadow:inset 0 3px 8px rgba(255,255,255,.98),inset 0 -5px 10px rgba(78,104,99,.09),0 4px 8px rgba(28,52,54,.08)!important;
+  }
+  html:not(.sl-app-boot) body .cat span.ic img{
+    width:88%!important;height:88%!important;object-fit:contain!important;
+    padding:2px;filter:drop-shadow(0 8px 6px rgba(20,31,32,.20));
+    transform:translateY(-2px) scale(.98);
+  }
+  html:not(.sl-app-boot) body .cat span.ic b{
+    background:linear-gradient(145deg,#fffdf6,#e8e0ca)!important;color:#94733b!important;
+    text-shadow:0 2px 2px rgba(255,255,255,.8);font-size:32px!important;
+  }
+  html:not(.sl-app-boot) body .cat small{
+    min-height:25px!important;padding:4px 2px!important;border-radius:10px!important;
+    background:transparent!important;color:#202d2d!important;font-size:10.5px!important;
+    font-weight:700!important;letter-spacing:.01em;line-height:1.05!important;
+  }
+  html:not(.sl-app-boot) body .sec:has(.cats)+.sec{padding-top:17px!important}
+  html:not(.sl-app-boot) body .sec:has(.cats)+.sec .sec-head{margin-bottom:9px!important}
+  html:not(.sl-app-boot) body .sec:has(.cats)+.sec .sec-head h2{font-size:clamp(29px,7.5vw,36px)!important}
+  html:not(.sl-app-boot) body .ctile{border-radius:22px!important;box-shadow:0 12px 25px rgba(24,53,57,.12),inset 0 1px 0 rgba(255,255,255,.9)!important}
+  html:not(.sl-app-boot) body .ctile figure{background:linear-gradient(145deg,#fffdf7,#e9e2d3)!important}
+}
+@media(min-width:700px){
+  html:not(.sl-app-boot) body .cat{background:linear-gradient(148deg,#fff 0%,#f8f5eb 58%,#e7efec 100%);box-shadow:0 14px 28px rgba(24,53,57,.10),inset 0 1px 0 #fff}
+  html:not(.sl-app-boot) body .cat span.ic{background:radial-gradient(ellipse at 50% 30%,#fff,#f2eee3 70%,#e6eeeb);box-shadow:inset 0 3px 8px #fff,0 5px 12px rgba(28,52,54,.08)}
+  html:not(.sl-app-boot) body .cat span.ic img{object-fit:contain;filter:drop-shadow(0 10px 7px rgba(20,31,32,.18))}
+}
+</style>
+
 </head>
 <body>
 <header class="nav" id="nav"><div class="wrap">
