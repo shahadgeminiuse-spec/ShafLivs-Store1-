@@ -379,6 +379,29 @@ body{
 .detail-back svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @media(min-width:900px){.detail-back{top:20px;left:22px}}
 
+
+/* Dark luxury palette support and tighter category rhythm */
+@media(max-width:699px){
+  .cats{gap:6px 6px}
+  .cat{gap:3px}
+  .cat span.ic{max-width:72px;padding:4px;border-radius:15px;box-shadow:0 4px 10px color-mix(in srgb,var(--text) 14%,transparent),inset 0 1px 0 #ffffff18}
+  .cat span.ic img{border-radius:11px}
+  .cat small{font-size:9.5px;line-height:1.15}
+  .sec-head{margin-bottom:8px}
+}
+html[data-theme="midnight"],html[data-theme="obsidian"],html[data-theme="forest"],html[data-theme="burgundy"],html[data-theme="graphite"],html[data-theme="royal"]{
+  color-scheme:dark;
+}
+html[data-theme] body,html[data-theme] .nav,html[data-theme] .tabbar,html[data-theme] .bag{
+  background-color:var(--bg);
+  color:var(--text);
+}
+html[data-theme] .cat,html[data-theme] .tile,html[data-theme] .ctile,html[data-theme] .trust,html[data-theme] .help{
+  background:var(--card);color:var(--text);border-color:var(--line);
+}
+html[data-theme] .cat span.ic{background:linear-gradient(145deg,var(--card),var(--soft))}
+html[data-theme] .detail-back{border-color:var(--line)}
+
 </style>
 </head>
 <body>
@@ -437,9 +460,12 @@ var safeUrl=function(u){try{var x=new URL(u,location.origin);return (x.protocol=
    Same three keys the admin uses, in soft, warm, light shades.
    mode "auto": rotate every 10/12/15 s · "manual": one fixed palette · "daily": one palette per day (IST). */
 var THEMES={
-  navy:   {bg:"#f6f1e7",bg2:"#ece4d5",card:"#fffdf8",text:"#1f2b40",text2:"#5d6574",accent:"#24508f",accent2:"#c58a2c",soft:"#e3ebf6"}, // cream + navy + gold
-  plum:   {bg:"#fbf0ec",bg2:"#f2e0da",card:"#fffaf8",text:"#3b2230",text2:"#7a5f68",accent:"#a63a5e",accent2:"#d4943a",soft:"#f6e0e7"}, // rose + kumkum + turmeric
-  emerald:{bg:"#f0f6ee",bg2:"#e0ebdc",card:"#fbfdf9",text:"#1e3a2b",text2:"#5b7064",accent:"#2d7a4d",accent2:"#c9962f",soft:"#dcede1"} // mint + leaf green + gold
+  midnight:{bg:"#10151d",bg2:"#171f2b",card:"#202a38",text:"#f4f0e8",text2:"#b5bfcb",accent:"#83a9d8",accent2:"#d2a85f",soft:"#29384b"},
+  obsidian:{bg:"#111111",bg2:"#1a1a1a",card:"#252525",text:"#f5f1e9",text2:"#b9b2a7",accent:"#c9a56a",accent2:"#e0c18a",soft:"#332b20"},
+  forest:{bg:"#0d1915",bg2:"#14251e",card:"#1d3028",text:"#edf4ee",text2:"#a9bdb0",accent:"#79b69a",accent2:"#d1ad68",soft:"#263e33"},
+  burgundy:{bg:"#1b1017",bg2:"#29151f",card:"#38202d",text:"#f7edf1",text2:"#c8aeb9",accent:"#d27b9c",accent2:"#d5ad70",soft:"#482638"},
+  graphite:{bg:"#141719",bg2:"#202629",card:"#2a3337",text:"#f1f3f1",text2:"#b2bdbe",accent:"#8bb9b6",accent2:"#c6a16a",soft:"#354246"},
+  royal:{bg:"#111329",bg2:"#1b1e3b",card:"#272b4c",text:"#f1f0fb",text2:"#b7b8d2",accent:"#a5a4ef",accent2:"#d2b16c",soft:"#35385e"}
 };
 var themeTimer=null;
 function applyTheme(k){
@@ -657,7 +683,7 @@ function productPage(slug){
   track("product_view",p.id);
   var specs=[["Category",p.category&&p.category.name],["Colour",colorsText(p)],["Sizes",sizesText(p)],["Fabric",p.details.fabric],["Details",highlights(p)],["Care",p.details.wash_care],["Brand",p.brand]].filter(function(s){return s[1]});
   var inCombos=state.combos.filter(function(c){return c.items.some(function(i){return i.product.id===p.id})});
-  return '<section class="page"><div class="wrap"><button class="back" data-back>← Back</button><div class="pd"><div>'+gallery(p.images,p.videos,p.name)+'</div><div class="pd-copy"><p class="eyebrow">'+esc(p.category?p.category.name:"ShafLivs")+'</p><h1>'+esc(p.name)+'</h1>'+(p.description?'<p class="desc">'+esc(p.description)+'</p>':'')+'<div class="price">'+priceHtml(p.price,p.mrp)+'</div><p class="stock">'+(p.stock?(p.stock<=3?"Hurry — only "+p.stock+" left":"In stock"):"Sold out — ask us for a restock")+'</p>'+sizePicker(p)+'<div class="buy-row"><button class="btn" data-addp="'+esc(p.id)+'" '+(p.variants.length===1?'data-variant="'+esc(p.variants[0].id)+'"':'')+' '+(p.stock?'':'disabled')+'>'+(p.stock?'Add to bag':'Sold out')+'</button><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I'm interested in: "+p.name))+'" target="_blank" rel="noopener">Ask on WhatsApp</a></div>'+(specs.length?'<dl class="specs">'+specs.map(function(s){return '<div><dt>'+esc(s[0])+'</dt><dd>'+esc(s[1])+'</dd></div>'}).join("")+'</dl>':'')+(inCombos.length?'<div class="inside"><p class="eyebrow" style="margin:0 0 8px">Also in these combos</p>'+inCombos.map(function(c){return '<a href="#/combo/'+encodeURIComponent(c.id)+'">'+(c.images[0]?'<img src="'+esc(c.images[0])+'" alt="">':'<div></div>')+'<div><strong>'+esc(c.name)+'</strong><small>'+money(c.selling_price)+' · '+c.items.length+' pieces</small></div></a>'}).join("")+'</div>':'')+'<p class="hint">Colours can look slightly different on screens. Not sure about size? Message us before ordering.</p></div></div></div></section>'+footer();
+  return '<section class="page"><div class="wrap"><button class="back" data-back>← Back</button><div class="pd"><div>'+gallery(p.images,p.videos,p.name)+'</div><div class="pd-copy"><p class="eyebrow">'+esc(p.category?p.category.name:"ShafLivs")+'</p><h1>'+esc(p.name)+'</h1>'+(p.description?'<p class="desc">'+esc(p.description)+'</p>':'')+'<div class="price">'+priceHtml(p.price,p.mrp)+'</div><p class="stock">'+(p.stock?(p.stock<=3?"Hurry — only "+p.stock+" left":"In stock"):"Sold out — ask us for a restock")+'</p>'+sizePicker(p)+'<div class="buy-row"><button class="btn" data-addp="'+esc(p.id)+'" '+(p.variants.length===1?'data-variant="'+esc(p.variants[0].id)+'"':'')+' '+(p.stock?'':'disabled')+'>'+(p.stock?'Add to bag':'Sold out')+'</button><button class="btn outline" data-buy-now=""+esc(p.id)+"" +(p.stock?'':'disabled')+>Buy Now</button><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I'm interested in: "+p.name))+'" target="_blank" rel="noopener">Ask on WhatsApp</a></div>'+(specs.length?'<dl class="specs">'+specs.map(function(s){return '<div><dt>'+esc(s[0])+'</dt><dd>'+esc(s[1])+'</dd></div>'}).join("")+'</dl>':'')+(inCombos.length?'<div class="inside"><p class="eyebrow" style="margin:0 0 8px">Also in these combos</p>'+inCombos.map(function(c){return '<a href="#/combo/'+encodeURIComponent(c.id)+'">'+(c.images[0]?'<img src="'+esc(c.images[0])+'" alt="">':'<div></div>')+'<div><strong>'+esc(c.name)+'</strong><small>'+money(c.selling_price)+' · '+c.items.length+' pieces</small></div></a>'}).join("")+'</div>':'')+'<p class="hint">Colours can look slightly different on screens. Not sure about size? Message us before ordering.</p></div></div></div></section>'+footer();
 }
 function comboPage(id){
   var c=comboById(id);if(!c)return notFound();
@@ -665,11 +691,20 @@ function comboPage(id){
 }
 /* Below a combo: its pieces sold separately, then other combos */
 function comboRelated(c){
-  var seen={},pieces=[];
-  c.items.forEach(function(it){var id=it.product&&it.product.id;if(!id||seen[id])return;seen[id]=1;var p=state.products.filter(function(x){return x.id===id})[0];if(p)pieces.push(p)});
-  var others=state.combos.filter(function(x){return x.id!==c.id}).slice(0,3);
-  return (pieces.length?'<section class="sec related"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Buy the pieces separately</p><h2>Related</h2></div><a class="link" href="#/shop">All products →</a></div><div class="grid">'+pieces.map(tile).join("")+'</div></div></section>':'')+
-    (others.length?'<section class="sec"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Complete another look</p><h2>More combos</h2></div><a class="link" href="#/combos">View all →</a></div><div class="grid3">'+others.map(comboTile).join("")+'</div></div></section>':'');
+  var included={},categories={};
+  c.items.forEach(function(it){
+    var p=it.product;if(!p)return;
+    included[p.id]=true;
+    if(p.category&&p.category.id)categories[p.category.id]=true;
+  });
+  /* Recommend active products in the same categories, excluding pieces already inside this combo. */
+  var relatedProducts=state.products.filter(function(p){
+    return !included[p.id]&&p.stock>0&&p.category&&categories[p.category.id];
+  }).slice(0,4);
+  /* Always draw other active combos dynamically from the current database state. */
+  var otherCombos=state.combos.filter(function(x){return x.id!==c.id&&x.stock>0}).slice(0,6);
+  return (otherCombos.length?'<section class="sec"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Explore another complete look</p><h2>More combos</h2></div><a class="link" href="#/combos">View all →</a></div><div class="grid3">'+otherCombos.map(comboTile).join("")+'</div></div></section>':'')+
+    (relatedProducts.length?'<section class="sec related"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">You may also like</p><h2>Related products</h2></div><a class="link" href="#/shop">All products →</a></div><div class="grid">'+relatedProducts.map(tile).join("")+'</div></div></section>':'');
 }
 function checkoutPage(){
   var lines=bagLines(),total=lines.reduce(function(a,l){return a+l.price*l.qty},0);
@@ -720,6 +755,16 @@ function wire(){
     if(!vid){var pk=$(".sizes .on");vid=pk?pk.dataset.v:(p.variants.filter(function(v){return v.stock>0})[0]||{}).id}
     if(!vid)return toast("Sold out right now — ask us on WhatsApp.");
     addToBag("v:"+vid,p.name);
+  }});
+  $$("[data-buy-now]").forEach(function(b){b.onclick=function(){
+    var p=state.products.filter(function(x){return x.id===b.dataset.buyNow})[0];if(!p)return;
+    var pk=$(".sizes .on"),vid=pk?pk.dataset.v:(p.variants.filter(function(v){return v.stock>0})[0]||{}).id;
+    if(!vid)return toast("Please choose an available size or colour.");
+    var v=p.variants.filter(function(x){return x.id===vid})[0];
+    if(!v||!v.stock)return toast("This option is sold out.");
+    state.bag["v:"+vid]=(Number(state.bag["v:"+vid])||0)+1;
+    if(state.bag["v:"+vid]>v.stock){state.bag["v:"+vid]--;return toast("Only "+v.stock+" available right now.");}
+    saveBag();track("add_to_cart",p.id);location.hash="#/checkout";
   }});
   $$("[data-quick]").forEach(function(b){b.onclick=function(e){e.preventDefault();addToBag("v:"+b.dataset.quick,b.dataset.name)}});
   $$("[data-addc]").forEach(function(b){b.onclick=function(){addToBag("c:"+b.dataset.addc)}});
