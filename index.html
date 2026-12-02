@@ -521,7 +521,7 @@ function load(){
     optional(rpc("storefront_whatsapp_contact",{}),null),
     optional(api("app_settings?select=value&key=eq.storefront_theme"),[])
   ]).then(function(r){
-    var th=r[11]&&r[11][0]&&r[11][0].value;startThemes(th);state.heroVideos=((th&&th.hero_videos)||[]).map(safeUrl).filter(function(u){return u&&/\.(mp4|webm)(\?|$)/i.test(u)});if(!state.heroVideos.length){var hv=window.matchMedia&&matchMedia("(min-width:900px) and (orientation:landscape)").matches?"d":"m";state.heroVideos=["hero-unboxing","hero-unboxing2"].map(function(n){return safeUrl("/media/"+n+"-"+hv+".mp4")})}
+    var th=r[11]&&r[11][0]&&r[11][0].value;startThemes(th);state.heroVideos=((th&&th.hero_videos)||[]).map(safeUrl).filter(function(u){return u&&/\.(mp4|webm)(\?|$)/i.test(u)});if(!state.heroVideos.length){state.heroVideos=(r[9]||[]).map(function(v){return safeUrl(v.video_url)}).filter(Boolean).slice(0,3)}
     var cats=r[0]||[],products=r[1]||[],variants=r[2]||[],images=r[3]||[],stock=r[4]||[],details=r[5]||[],combos=r[6]||[],citems=r[7]||[],cmedia=r[8]||[],videos=r[9]||[],wa=r[10];
     var group=function(list,key){var m={};list.forEach(function(x){(m[x[key]]=m[x[key]]||[]).push(x)});return m};
     var stockMap={};stock.forEach(function(s){stockMap[s.variant_id]=Number(s.quantity)||0});
@@ -646,7 +646,7 @@ function home(){
   }).join("")+
     (slides.length>1?'<div class="dots" role="tablist" aria-label="Hero slides">'+slides.map(function(u,i){return '<i class="'+(i===0?'on':'')+'" role="tab" aria-label="Slide '+(i+1)+'"></i>'}).join("")+'</div>':'')+
     '<div class="hero-copy"><p class="eyebrow">SHAFLIVS · FEATURED</p><h1>'+esc(title)+'</h1>'+(price?'<div class="hero-price">'+money(price)+(mrp>price?'<del>'+money(mrp)+'</del>':'')+'</div>':'')+'<div class="hero-btns">'+heroButtons+'</div></div></section>';
-  var homeCats=cats.filter(function(c){return !/perfume/i.test(c.name||"")});
+  var homeCats=[{id:"virtual-combos",name:"Combos",slug:"combos",image_url:(cs[0]&&cs[0].images&&cs[0].images[0])||""}].concat(cats.filter(function(c){return !/perfume/i.test(c.name||"")}));
   var catsSec=homeCats.length?'<section class="sec"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Browse</p><h2>Categories</h2></div><a class="link" href="#/shop">All →</a></div><div class="cats">'+
     homeCats.map(function(c){return '<a class="cat" href="'+(isComboCat(c)?'#/combos':'#/shop/'+encodeURIComponent(c.slug||c.id))+'"><span class="ic">'+(c.image_url?'<img src="'+esc(c.image_url)+'" alt="'+esc(c.name)+'" loading="lazy">':'<b>'+esc(initials(c.name))+'</b>')+'</span><small>'+esc(c.name)+'</small></a>'}).join("")+'</div></div></section>':'';
   var combos='<section class="sec"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Curated value sets</p><h2>Combos</h2></div><a class="link" href="#/combos">View all →</a></div>'+
