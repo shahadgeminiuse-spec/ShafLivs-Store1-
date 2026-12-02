@@ -170,13 +170,38 @@ Deno.serve(async (req: Request) => {
     if (!text) return json({ error: "ai_unavailable" }, 502);
 
     const out: any = parseModelJson(text);
+    // Deterministic customer-policy guard: policy answers must never drift from the approved store rules.
+    const lastQuestion = String(msgs[msgs.length - 1]?.content || "");
+    const tamilQuestion = /[\u0B80-\u0BFF]/.test(lastQuestion);
+    const enforcedPolicy: string[] = [];
+    if (/(return|refund|exchange|திரும்ப|ரிட்டர்ன்|எக்ஸ்சேஞ்ச்|மாற்று)/i.test(lastQuestion)) {
+      enforcedPolicy.push(tamilQuestion
+        ? "தனிப்பட்ட பொருட்கள் (shirt, pant, accessories) வாங்கிய பிறகு return அல்லது exchange கிடையாது; வாங்கும் முன் பொருளைச் சரிபார்க்கவும். Combo set-ல் defect அல்லது size issue உள்ள ஒரு குறிப்பிட்ட item-க்கு மட்டும் ஒருமுறை return/exchange பரிசீலிக்கப்படும். முழு combo box-ஐ return/exchange செய்ய முடியாது. Order விவரங்களுடன் எங்கள் கடையைத் தொடர்பு கொள்ளுங்கள்."
+        : "Single products (shirts, pants and accessories) cannot be returned or exchanged after purchase; please inspect them before buying. For a combo set, a one-time return or exchange may be considered only for one specific defective or size-issue item inside the combo, never the entire combo box. Contact the store with your order details.");
+    }
+    if (/(cod|cash on delivery|payment|pay|phonepe|google pay|upi|பணம்|கட்டணம்)/i.test(lastQuestion)) {
+      enforcedPolicy.push(tamilQuestion
+        ? "Website order-கள் Cash on Delivery (COD) முறையில் வைக்கப்படும். நேரில் store-ல் collect/receive செய்யும்போது Cash, PhonePe மற்றும் Google Pay (UPI) ஏற்கப்படும்."
+        : "Website orders are placed as Cash on Delivery (COD). For in-person collection or receipt arranged with the store, we accept cash, PhonePe and Google Pay (UPI).");
+    }
+    if (/(shipping|delivery|courier|distance|within|outstation|pickup|pick up|10\s?km|free delivery|டெலிவரி|கூரியர்|தூரம்|பிக்கப்)/i.test(lastQuestion)) {
+      enforcedPolicy.push(tamilQuestion
+        ? "Rayakottai store-இலிருந்து 10 km-க்குள் இருப்பவர்கள் கடைக்கு வந்து பொருளைச் சரிபார்த்து, Cash/PhonePe/Google Pay மூலம் செலுத்தி shipping charge இல்லாமல் pickup செய்யலாம். 10 km-க்கு அப்பால் courier/shipping charge தூரம் மற்றும் courier cost அடிப்படையில் கணக்கிடப்படும்; அந்த charge customer செலுத்த வேண்டும். சரியான கட்டணத்தை கடை உறுதிப்படுத்தும்."
+        : "Within 10 km of the Rayakottai store, customers may visit, inspect products, pay by cash/PhonePe/Google Pay and pick up with zero shipping charges. Beyond 10 km, courier/shipping charges are based on distance and courier cost and must be paid by the customer. The store confirms the exact charge.");
+    }
+    if (/(discount|offer|reduce|less price|percentage|percent|%|தள்ளுபடி|குறைப்பு)/i.test(lastQuestion)) {
+      enforcedPolicy.push(tamilQuestion
+        ? "Order அல்லது delivery charge-க்கு store approval உடன் அதிகபட்சம் 10% discount மட்டுமே வழங்க முடியும். 10%-ஐ விட அதிகமாக வழங்க முடியாது."
+        : "Any order or delivery discount is discretionary and capped at a maximum of 10%. We cannot offer a discount above 10%.");
+    }
+    const policyReply = enforcedPolicy.join(" ");
     const ids = (Array.isArray(out.show_product_ids) ? out.show_product_ids : []).map(String).slice(0, 2);
     const comboIds = (Array.isArray(out.show_combo_ids) ? out.show_combo_ids : []).map(String).slice(0, 1);
     const productImages = (prods || []).filter((p: any) => ids.includes(p.id) && catalog.some((x: any) => x.id === p.id)).map((p: any) => { const im = [...(p.product_images || [])].sort((a: any, b: any) => (b.is_primary ? 1 : 0) - (a.is_primary ? 1 : 0) || (a.position ?? 0) - (b.position ?? 0))[0]; return im?.image_url ? { name: p.name, url: im.image_url } : null; }).filter(Boolean);
     const comboImages = (comboRows || []).filter((c: any) => comboIds.includes(c.id) && combos.some((x: any) => x.id === c.id)).map((c: any) => { const im = (comboMedia || []).filter((m: any) => m.combo_kit_id === c.id)[0]; return im?.media_url ? { name: c.name, url: im.media_url } : null; }).filter(Boolean);
     const images = [...productImages, ...comboImages].slice(0, 2);
     return json({
-      reply: clean(out.reply, 2000) || "மன்னிக்கவும், மீண்டும் சொல்ல முடியுமா?",
+      reply: policyReply || clean(out.reply, 2000) || "மன்னிக்கவும், மீண்டும் சொல்ல முடியுமா?",
       images,
       order_ready: out.order_ready === true,
       order_summary: out.order_ready === true ? clean(out.order_summary, 800) : "",
