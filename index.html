@@ -6317,7 +6317,7 @@ window.slHeroRemove=async function(i){
         const client=window.__SL_DB;
         let data;
         if(client&&client.functions){
-          const result=await client.functions.invoke((location.hostname.endsWith(".vercel.app")?"shaflivs-store-assistant-preview":"shaflivs-store-assistant"),{body:{channel:"website",messages:messages.slice(-16)}});
+          const result=await client.functions.invoke((location.hostname.includes("-git-preview-shaflivs-")?"shaflivs-store-assistant-preview":"shaflivs-store-assistant"),{body:{channel:"website",messages:messages.slice(-16)}});
           if(result.error)throw result.error;
           data=result.data||{};
         }else{
