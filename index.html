@@ -396,6 +396,9 @@ html:not(.sl-app-boot) .cat span.ic img{object-fit:cover}
 html:not(.sl-app-boot) .cat small{font-size:12px;font-weight:700;color:#14291E}
 html:not(.sl-app-boot) .ctile,html:not(.sl-app-boot) .tile{position:relative;background:linear-gradient(145deg,#fffdf8,#f5ecde)!important;border:1px solid rgba(200,162,74,.30)!important;border-radius:18px!important;overflow:hidden;box-shadow:0 8px 20px -4px rgba(20,41,30,.10),inset 0 1px 0 #fff!important}
 html:not(.sl-app-boot) .ctile figure,html:not(.sl-app-boot) .tile figure{background:#eee3d1}
+html:not(.sl-app-boot) .combo-collage{display:grid;grid-template-columns:1.1fr .9fr;grid-template-rows:1fr 1fr;gap:4px;height:100%;padding:4px;background:#eee3d1}
+html:not(.sl-app-boot) .combo-collage .cc-img{width:100%;height:100%;object-fit:cover;border-radius:7px;min-height:0}
+html:not(.sl-app-boot) .combo-collage .cc-0{grid-row:1 / span 2}
 html:not(.sl-app-boot) .ctile figure img,html:not(.sl-app-boot) .tile figure img{object-fit:cover}
 html:not(.sl-app-boot) .ctile .tag,html:not(.sl-app-boot) .tile .tag{background:#14291E;color:#F5D98A}
 html:not(.sl-app-boot) .ctile .info,html:not(.sl-app-boot) .tile .info{padding:11px}
@@ -658,8 +661,9 @@ function home(){
   return hero+catsSec+combos+products+trust+help+footer()+'<button class="backtop" id="backTop" type="button" aria-label="Back to top">↑</button>';
 }
 function comboTile(c,i){
-  var img=c.images[0]||"";
-  return '<article class="ctile" data-reveal style="--d:'+((i%3)*70)+'ms"><a class="combo-open" href="#/combo/'+encodeURIComponent(c.id)+'"><figure>'+(img?'<img src="'+esc(img)+'" alt="'+esc(c.name)+'" loading="lazy">':'<div class="ph">'+esc(c.name)+'</div>')+'<span class="tag">'+c.items.length+' in 1</span></figure><div class="info"><h3>'+esc(c.name)+'</h3><div class="price">'+money(c.selling_price)+(c.mrp>c.selling_price?'<del>'+money(c.mrp)+'</del>':'')+'</div></div></a><div class="combo-actions"><button class="btn gold sm" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Buy Now</button><button class="btn sm" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add to bag</button></div></article>';
+  var imgs=(c.images||[]).slice(0,3);
+  var visual=imgs.length>1?'<div class="combo-collage">'+imgs.map(function(u,j){return '<img class="cc-img cc-'+j+'" src="'+esc(u)+'" alt="'+esc(c.name)+' item '+(j+1)+'" loading="lazy">' }).join("")+'</div>':(imgs[0]?'<img src="'+esc(imgs[0])+'" alt="'+esc(c.name)+'" loading="lazy">':'<div class="ph">'+esc(c.name)+'</div>');
+  return '<article class="ctile" data-reveal style="--d:'+((i%3)*70)+'ms"><a class="combo-open" href="#/combo/'+encodeURIComponent(c.id)+'"><figure>'+visual+'<span class="tag">'+c.items.length+' in 1</span></figure><div class="info"><h3>'+esc(c.name)+'</h3><div class="price">'+money(c.selling_price)+(c.mrp>c.selling_price?'<del>'+money(c.mrp)+'</del>':'')+'</div></div></a><div class="combo-actions"><button class="btn gold sm" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Buy Now</button><button class="btn sm" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add to bag</button></div></article>';
 }
 function isWishlisted(id){try{return (JSON.parse(localStorage.getItem("shaflivs_wishlist_v1")||"[]")||[]).indexOf(id)>-1}catch(e){return false}}
 function tile(p,i){
