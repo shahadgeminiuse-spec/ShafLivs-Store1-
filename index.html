@@ -361,9 +361,70 @@ html:not(.sl-app-boot) .banner{
   html:not(.sl-app-boot) .combo-card,html:not(.sl-app-boot) .tile{transition:none!important}
 }
 
+
+/* ===== Mobile-first App storefront refresh (preview branch only) ===== */
+:root{--ink:#111827;--ink-soft:#374151;--cream:#f8f5ed;--surface:#fffdf8;--line:#e8e1d5;--gold:#c39a42;--green:#153d32}
+html:not(.sl-app-boot) body{background:var(--cream);color:var(--ink)}
+html:not(.sl-app-boot) .nav{position:sticky;top:0;z-index:60;background:rgba(255,253,248,.96);backdrop-filter:blur(16px);border-bottom:1px solid var(--line);color:var(--ink)}
+html:not(.sl-app-boot) .nav .brand{color:var(--ink);font-weight:800;letter-spacing:.16em}
+html:not(.sl-app-boot) .nav .links a,html:not(.sl-app-boot) .nav .ibtn{color:var(--ink)}
+html:not(.sl-app-boot) .announcement{display:block;background:var(--green);color:#fff;text-align:center;padding:8px 12px;font-size:10px;font-weight:700;letter-spacing:.045em}
+html:not(.sl-app-boot) .hero{border-radius:0 0 22px 22px;overflow:hidden;min-height:390px;background:#263d32}
+html:not(.sl-app-boot) .hero:after{background:linear-gradient(90deg,rgba(10,24,19,.72),rgba(10,24,19,.18))}
+html:not(.sl-app-boot) .hero-copy h1{color:#fff;font-size:clamp(34px,7vw,62px);line-height:1.04;max-width:560px}
+html:not(.sl-app-boot) .hero-copy .eyebrow{color:#f1d69b}
+html:not(.sl-app-boot) .sec,html:not(.sl-app-boot) .page{background:transparent}
+html:not(.sl-app-boot) .sec-head h2,html:not(.sl-app-boot) .page-title,html:not(.sl-app-boot) .pd-copy h1,html:not(.sl-app-boot) .tile h3,html:not(.sl-app-boot) .ctile h3{color:var(--ink)}
+html:not(.sl-app-boot) .desc,html:not(.sl-app-boot) .hint,html:not(.sl-app-boot) .cat-n,html:not(.sl-app-boot) .specs dt{color:var(--ink-soft)}
+html:not(.sl-app-boot) .price,html:not(.sl-app-boot) .price strong{color:var(--ink);font-weight:800}
+html:not(.sl-app-boot) .tile,html:not(.sl-app-boot) .ctile{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 5px 18px rgba(17,24,39,.045)}
+html:not(.sl-app-boot) .tile figure,html:not(.sl-app-boot) .ctile figure{background:#eee8dc}
+html:not(.sl-app-boot) .tile .info,html:not(.sl-app-boot) .ctile .info{padding:12px}
+html:not(.sl-app-boot) .tile .info h3,html:not(.sl-app-boot) .ctile .info h3{font-size:13px;line-height:1.35}
+html:not(.sl-app-boot) .btn.buy-now{background:#c39a42!important;border-color:#c39a42!important;color:#111827!important;font-weight:800}
+html:not(.sl-app-boot) .btn.add-secondary{background:#183f34!important;border-color:#183f34!important;color:#fff!important;font-weight:700}
+html:not(.sl-app-boot) .btn.outline{background:#e8eee9;border-color:#b8c9bf;color:#153d32}
+html:not(.sl-app-boot) .combo-actions{display:flex;gap:7px;padding:0 10px 12px}
+html:not(.sl-app-boot) .combo-actions .btn{flex:1;min-width:0;font-size:11px;padding:9px 5px}
+html:not(.sl-app-boot) .tile-actions{display:flex;gap:6px;margin-top:10px}
+html:not(.sl-app-boot) .tile-actions .btn{flex:1;min-width:0;font-size:10px;padding:8px 4px}
+html:not(.sl-app-boot) .cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 10px}
+html:not(.sl-app-boot) .cats .cat{min-width:0;text-align:center}
+html:not(.sl-app-boot) .cats .ic{width:62px;height:62px;border-radius:18px;background:#eee8dc;border:1px solid var(--line);overflow:hidden}
+html:not(.sl-app-boot) .cats .ic img{width:100%;height:100%;object-fit:cover}
+html:not(.sl-app-boot) .cats .cat small{display:block;color:var(--ink-soft);font-size:11px;font-weight:650;line-height:1.25;margin-top:7px}
+html:not(.sl-app-boot) .pd-copy h1{color:var(--ink)}
+html:not(.sl-app-boot) .buy-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+html:not(.sl-app-boot) .buy-row .wa{grid-column:1/-1}
+html:not(.sl-app-boot) .related .grid,html:not(.sl-app-boot) .related .grid3{display:flex;overflow-x:auto;gap:12px;padding:2px 2px 14px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+html:not(.sl-app-boot) .related .tile,html:not(.sl-app-boot) .related .ctile{flex:0 0 min(44vw,190px);scroll-snap-align:start}
+html:not(.sl-app-boot) .foot{background:#12382e;color:#fff}
+html:not(.sl-app-boot) .foot a,html:not(.sl-app-boot) .foot p,html:not(.sl-app-boot) .foot strong{color:#f8f5ed}
+html:not(.sl-app-boot) .tabbar{background:rgba(255,253,248,.97);border-top:1px solid var(--line);backdrop-filter:blur(16px)}
+html:not(.sl-app-boot) .tabbar a,html:not(.sl-app-boot) .tabbar button{color:#6b7280}
+html:not(.sl-app-boot) .tabbar .on{color:#153d32}
+html:not(.sl-app-boot) .tabbar .on svg{stroke:#153d32}
+html:not(.sl-app-boot) .related{padding-bottom:12px}
+@media(max-width:640px){
+ html:not(.sl-app-boot) .nav .wrap{min-height:58px}
+ html:not(.sl-app-boot) .nav .links{display:none}
+ html:not(.sl-app-boot) .hero{min-height:360px}
+ html:not(.sl-app-boot) .hero-copy{left:20px;right:20px;bottom:28px}
+ html:not(.sl-app-boot) .sec{padding:25px 0}
+ html:not(.sl-app-boot) .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ html:not(.sl-app-boot) .grid3{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ html:not(.sl-app-boot) .cats{grid-template-columns:repeat(4,minmax(0,1fr));gap:17px 5px}
+ html:not(.sl-app-boot) .cats .ic{width:56px;height:56px}
+ html:not(.sl-app-boot) .tile .info{padding:9px}
+ html:not(.sl-app-boot) .tile-actions{flex-direction:column}
+ html:not(.sl-app-boot) .tile-actions .btn{width:100%}
+ html:not(.sl-app-boot) .tabbar{padding-bottom:max(5px,env(safe-area-inset-bottom))}
+}
+
 </style>
 </head>
 <body>
+<div class="announcement">Order on WhatsApp • Cash on Delivery • Delivery confirmed by the shop</div>
 <header class="nav" id="nav"><div class="wrap">
   <a class="brand" href="#/" aria-label="ShafLivs home">SHAFLIVS</a>
   <nav class="links" aria-label="Main">
@@ -578,7 +639,7 @@ function home(){
   var slides=heroSlides(),cs=state.combos,ps=state.products,cats=state.categories;
   var hero='<section class="hero" aria-label="ShafLivs">'+slides.map(function(sl,i){return '<div class="hs'+(i===0?' on':'')+'" data-kind="'+sl.t+'">'+(sl.t==="v"?'<video src="'+esc(sl.u)+'"'+(/\/media\/hero-unboxing2?-/.test(sl.u)?' poster="'+esc(sl.u.replace(/\.mp4$/,".jpg"))+'"':'')+' muted playsinline preload="'+(i===0?'auto':'metadata')+'"'+(i===0?' autoplay':'')+'></video>':'<img src="'+esc(sl.u)+'" alt="" decoding="async" '+(i===0?'fetchpriority="high"':'loading="lazy"')+' draggable="false">')+'</div>'}).join("")+
     (slides.length>1?'<div class="dots" role="tablist" aria-label="Hero slides">'+slides.map(function(u,i){return '<i class="'+(i===0?'on':'')+'"></i>'}).join("")+'</div>':'')+
-    '<div class="hero-copy"><p class="eyebrow">ShafLivs Store</p><h1>The complete look, <em>made easy.</em></h1><div class="hero-btns"><a class="btn light sm" href="#/combos">Shop combos</a><a class="btn sm" href="#/shop" style="background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.6)">All products</a></div></div></section>';
+    '<div class="hero-copy"><p class="eyebrow">ShafLivs Store</p><h1>Good style. <em>Easy prices.</em></h1><p class="hero-subtitle">The complete look, made easy.</p><div class="hero-btns"><a class="btn light sm" href="#/combos">Shop combos</a><a class="btn sm" href="#/shop" style="background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.6)">All products</a></div></div></section>';
   // 1) Combos — 3 per row, 2 rows (6)
   var combos='<section class="sec"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Best value</p><h2>Combos</h2></div><a class="link" href="#/combos">View all →</a></div>'+
     (cs.length?'<div class="grid3">'+cs.slice(0,6).map(comboTile).join("")+'</div>':
@@ -599,9 +660,12 @@ function comboTile(c,i){
   return '<article class="ctile" data-reveal style="--d:'+((i%3)*70)+'ms"><a class="combo-card-link" href="#/combo/'+encodeURIComponent(c.id)+'"><figure>'+(c.images[0]?'<img src="'+esc(c.images[0])+'" alt="'+esc(c.name)+'" loading="lazy">':'<div class="ph">'+esc(c.name)+'</div>')+'<span class="tag">'+c.items.length+' in 1</span></figure><div class="info"><h3>'+esc(c.name)+'</h3><div class="price">'+money(c.selling_price)+(c.mrp>c.selling_price?'<del>'+money(c.mrp)+'</del>':'')+'</div></div></a><div class="combo-actions"><button type="button" class="btn buy-now" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Buy Now</button><button type="button" class="btn add-secondary" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add to bag</button></div></article>';
 }
 function tile(p,i){
-  var img=p.images[0],img2=p.images[1],one=p.variants.length===1;
-  var add=p.stock?(one?'<button class="qadd" data-quick="'+esc(p.variants[0].id)+'" data-name="'+esc(p.name)+'" aria-label="Add '+esc(p.name)+' to bag">+ Add</button>':'<span class="qadd" aria-hidden="true">Sizes</span>'):'<button class="qadd" disabled>Sold out</button>';
-  return '<div class="tile" data-reveal style="--d:'+((i%4)*60)+'ms"><a href="#/product/'+encodeURIComponent(p.slug||p.id)+'"><figure>'+(img?'<img src="'+esc(img)+'" alt="'+esc(p.name)+'" loading="lazy" decoding="async">':'<div class="ph">Photo coming</div>')+(img2?'<img src="'+esc(img2)+'" alt="" loading="lazy" decoding="async">':'')+(p.stock&&p.stock<=3?'<span class="tag">Only '+p.stock+' left</span>':'')+'</figure></a><div class="info">'+(p.category?'<span class="cat-n">'+esc(p.category.name)+'</span>':'')+'<a href="#/product/'+encodeURIComponent(p.slug||p.id)+'"><h3>'+esc(p.name)+'</h3></a><div class="row"><span class="price">'+priceHtml(p.price,p.mrp)+'</span>'+add+'</div></div></div>';
+  var img=p.images[0],one=p.variants.length===1,first=p.variants.filter(function(v){return v.stock>0})[0];
+  var variant=one?p.variants[0]:first;
+  var sold=!p.stock||!variant;
+  var buy=sold?'<button class="btn buy-now" disabled>Sold out</button>':'<button type="button" class="btn buy-now" data-buyp="'+esc(p.id)+'" data-variant="'+esc(variant.id)+'">Buy Now</button>';
+  var add=sold?'<button class="btn add-secondary" disabled>Sold out</button>':'<button type="button" class="btn add-secondary" data-addp="'+esc(p.id)+'" data-variant="'+esc(variant.id)+'">Add to bag</button>';
+  return '<article class="tile" data-reveal style="--d:'+((i%4)*60)+'ms"><a href="#/product/'+encodeURIComponent(p.slug||p.id)+'"><figure>'+(img?'<img src="'+esc(img)+'" alt="'+esc(p.name)+'" loading="lazy" decoding="async" onerror="this.style.display=\'none\';this.parentNode.classList.add(\'img-failed\')">':'<div class="ph">'+esc(p.name)+'</div>')+(p.stock&&p.stock<=3?'<span class="tag">Only '+p.stock+' left</span>':'')+'</figure></a><div class="info">'+(p.category?'<span class="cat-n">'+esc(p.category.name)+'</span>':'')+'<a href="#/product/'+encodeURIComponent(p.slug||p.id)+'"><h3>'+esc(p.name)+'</h3></a><div class="price">'+priceHtml(p.price,p.mrp)+'</div><div class="tile-actions">'+buy+add+'</div></div></article>';
 }
 function emptyBox(h,p){return '<div class="empty"><p class="eyebrow">Coming soon</p><h2>'+esc(h)+'</h2><p>'+esc(p)+'</p><a class="btn wa" href="'+esc(waLink("Hello ShafLivs!"))+'" target="_blank" rel="noopener">Message on WhatsApp</a></div>'}
 function footer(){
@@ -648,9 +712,12 @@ function productPage(slug){
 /* Below a product: other active products from the same category (real data only) */
 function productRelated(p){
   var catId=p.category&&p.category.id;
-  var similar=catId?state.products.filter(function(x){return x.id!==p.id&&x.status==="active"&&x.category&&x.category.id===catId}).slice(0,4):[];
-  if(!similar.length)return '<section class="sec related"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">You may also like</p><h2>Similar Products</h2></div><a class="link" href="#/shop">Explore all →</a></div><p class="hint">More styles coming soon.</p></div></section>';
-  return '<section class="sec related"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">You may also like</p><h2>Similar Products</h2></div><a class="link" href="#/shop">Explore all →</a></div><div class="grid">'+similar.map(tile).join("")+'</div></div></section>';
+  var similar=catId?state.products.filter(function(x){return x.id!==p.id&&x.status==="active"&&x.category&&x.category.id===catId}).slice(0,12):state.products.filter(function(x){return x.id!==p.id&&x.status==="active"}).slice(0,12);
+  var relatedCombos=state.combos.filter(function(c){return c.items.some(function(it){return it.product&&it.product.id===p.id})});
+  var combos=state.combos.filter(function(c){return c.items.some(function(it){return it.product&&it.product.category_id===p.category_id})&&!relatedCombos.some(function(rc){return rc.id===c.id})}).slice(0,8);
+  return (relatedCombos.length?'<section class="sec related"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Complete the look</p><h2>Also in These Combos</h2></div><a class="link" href="#/combos">All combos →</a></div><div class="grid3">'+relatedCombos.map(comboTile).join("")+'</div></div></section>':'')+
+    (similar.length?'<section class="sec related"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Picked to match</p><h2>Related Products</h2></div><a class="link" href="#/shop">Explore all →</a></div><div class="grid">'+similar.map(tile).join("")+'</div></div></section>':'')+
+    (combos.length?'<section class="sec related"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">You may also like</p><h2>Matching Combos</h2></div><a class="link" href="#/combos">View all →</a></div><div class="grid3">'+combos.map(comboTile).join("")+'</div></div></section>':'');
 }
 function comboPage(id){
   var c=comboById(id);if(!c)return notFound();
@@ -658,15 +725,14 @@ function comboPage(id){
 }
 /* Below a combo: its pieces sold separately, then other combos */
 function comboRelated(c){
-  var seen={},pieces=[];
-  c.items.forEach(function(it){var id=it.product&&it.product.id;if(!id||seen[id])return;seen[id]=1;var p=state.products.filter(function(x){return x.id===id})[0];if(p)pieces.push(p)});
-  var categoryIds={};
-  pieces.forEach(function(p){if(p.category&&p.category.id)categoryIds[p.category.id]=1});
-  var similar=state.products.filter(function(p){return p.status==="active"&&!seen[p.id]&&p.category&&categoryIds[p.category.id]}).slice(0,4);
-  var others=state.combos.filter(function(x){return x.id!==c.id}).slice(0,3);
-  return (pieces.length?'<section class="sec related"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Inside this combo · also sold separately</p><h2>Shop the pieces</h2></div><a class="link" href="#/shop">All products →</a></div><div class="grid">'+pieces.map(tile).join("")+'</div></div></section>':'')+
-    (similar.length?'<section class="sec related"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">You may also like</p><h2>Similar Products</h2></div><a class="link" href="#/shop">Explore all →</a></div><div class="grid">'+similar.map(tile).join("")+'</div></div></section>':'')+
-    (others.length?'<section class="sec"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Complete another look</p><h2>More combos</h2></div><a class="link" href="#/combos">View all →</a></div><div class="grid3">'+others.map(comboTile).join("")+'</div></div></section>':'');
+  var seen={},pieces=[],ids={};
+  c.items.forEach(function(it){var id=it.product&&it.product.id;if(!id||seen[id])return;seen[id]=1;ids[id]=1;var p=state.products.filter(function(x){return x.id===id})[0];if(p)pieces.push(p)});
+  var similar=state.products.filter(function(p){return p.status==="active"&&!seen[p.id]&&p.category&&pieces.some(function(x){return x.category&&x.category.id===p.category.id})}).slice(0,12);
+  var scored=state.combos.filter(function(x){return x.id!==c.id}).map(function(x){var overlap=x.items.filter(function(it){return it.product&&ids[it.product.id]}).length;return {combo:x,score:overlap}}).sort(function(a,b){return b.score-a.score}).filter(function(x){return x.score>0}).slice(0,8).map(function(x){return x.combo});
+  if(!scored.length)scored=state.combos.filter(function(x){return x.id!==c.id&&x.items.some(function(it){return it.product&&pieces.some(function(p){return p.category_id===it.product.category_id})})}).slice(0,8);
+  return (pieces.length?'<section class="sec related"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Inside this combo · also sold separately</p><h2>Shop the Pieces</h2></div><a class="link" href="#/shop">All products →</a></div><div class="grid">'+pieces.map(tile).join("")+'</div></div></section>':'')+
+    (scored.length?'<section class="sec related"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Similar looks</p><h2>Matching Combos</h2></div><a class="link" href="#/combos">View all →</a></div><div class="grid3">'+scored.map(comboTile).join("")+'</div></div></section>':'')+
+    (similar.length?'<section class="sec related"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Style it further</p><h2>You May Also Like</h2></div><a class="link" href="#/shop">Explore all →</a></div><div class="grid">'+similar.map(tile).join("")+'</div></div></section>':'');
 }
 function checkoutPage(){
   var lines=bagLines(),total=lines.reduce(function(a,l){return a+l.price*l.qty},0);
