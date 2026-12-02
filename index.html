@@ -662,7 +662,7 @@ function startThemes(v){
   if(v.mode==="daily"){var d=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date());applyTheme(keys[Number(d.replace(/-/g,""))%keys.length]);return}
   var sec=3,i=start;
   applyTheme(keys[i]);
-  themeTimer=setInterval(function(){if(document.hidden)return;i=(i+1)%keys.length;applyTheme(keys[i])},sec*1000);
+  /* The unified storefront theme engine below owns the single 3-second rotation timer. */
 }
 
 /* ===== Data (Supabase REST) ===== */
