@@ -426,6 +426,34 @@ body{padding-top:98px!important;padding-bottom:88px!important}
 .foot a,.foot p,.foot-bottom{color:#d0d9d1!important}
 @media(min-width:900px){body{padding-top:98px!important}.links{display:flex!important}.hero{height:430px!important}.grid3{grid-template-columns:repeat(3,minmax(0,1fr))!important}.grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}.category-chips-sec .chips{grid-template-columns:repeat(7,minmax(0,1fr))!important}.category-chips-sec .chips a{min-height:94px!important;font-size:13px!important}.tabbar{left:50%!important;right:auto!important;transform:translateX(-50%);width:min(520px,calc(100% - 32px))!important}}
 @media(max-width:380px){.top-announcement{font-size:9px;gap:6px}.category-chips-sec .chips{grid-template-columns:repeat(4,minmax(0,1fr))!important}.category-chips-sec .chips a{font-size:10px!important}.brand{font-size:16px!important}}
+
+/* ===== Contrast-only accessibility correction (preserve surfaces/layout) ===== */
+/* Light category chips and headings */
+.category-chips-sec .chips a,
+.category-chips-sec .chips a:visited{color:#111827!important}
+.category-chips-sec .chips a.on{color:#111827!important}
+.sec-head h2,.page-title,.sec-head h2 strong{color:#111827!important}
+.sec-head p{color:#374151!important}
+/* Product and combo detail text: detail panels are light cards */
+.pd-copy h1{color:#111827!important;font-weight:750!important}
+.pd-copy .desc{color:#374151!important}
+.pd-copy .price{color:#111827!important;font-weight:800!important}
+.pd-copy .price del,.pd-copy .price s{color:#6b7280!important;font-weight:500!important}
+.pd-copy .stock{color:#374151!important}
+.specs dt{color:#374151!important;font-weight:600!important}
+.specs dd{color:#111827!important;font-weight:650!important}
+.inside a strong{color:#111827!important}
+.inside a small{color:#374151!important}
+/* Light product and combo cards */
+.ctile .info,.tile .info{color:#111827!important}
+.ctile h3,.tile h3,.tile .name,.tile .price{color:#111827!important}
+.ctile p,.tile p,.ctile small,.tile small,.ctile .meta,.tile .meta{color:#374151!important}
+.ctile .mrp,.tile .mrp,.ctile del,.tile del{color:#6b7280!important}
+/* Header and bottom bar keep high contrast against their existing dark glass surfaces */
+.nav .brand{color:#f4e6c5!important}
+.nav .ibtn{color:#f4e9d3!important}
+.tabbar a,.tabbar button{color:#d1d5db!important}
+.tabbar .on{color:#f0c66f!important}
 </style>
 </head>
 <body>
