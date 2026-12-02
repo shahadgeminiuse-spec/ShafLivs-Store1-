@@ -538,13 +538,13 @@ function addToBag(key,label){
   var cur=Number(state.bag[key])||0;
   state.bag[key]=cur+1;
   var line=bagLines().filter(function(l){return l.key===key})[0];
-  if(!line){delete state.bag[key];return toast("This item is no longer available.")}
-  if(line.qty>line.max){state.bag[key]=cur;if(!cur)delete state.bag[key];return toast(line.max?"Only "+line.max+" available right now.":"Sold out right now — ask us on WhatsApp.")}
+  if(!line){delete state.bag[key];toast("This item is no longer available.");return false}
+  if(line.qty>line.max){state.bag[key]=cur;if(!cur)delete state.bag[key];toast(line.max?"Only "+line.max+" available right now.":"Sold out right now — ask us on WhatsApp.");return false}
   saveBag();
   var c=$("#bagCount");c.classList.remove("bump");void c.offsetWidth;c.classList.add("bump");
   toast((label||line.name)+" added to bag ✓");
   track("add_to_cart",key[0]==="v"?bagProductId(key):null);
-  renderBag();openBag();
+  renderBag();openBag();return true;
 }
 function bagProductId(key){var id=key.slice(2),out=null;state.products.forEach(function(p){p.variants.forEach(function(v){if(v.id===id)out=p.id})});return out}
 function renderBag(){
@@ -724,7 +724,7 @@ function wire(){
   }});
   $$("[data-quick]").forEach(function(b){b.onclick=function(e){e.preventDefault();addToBag("v:"+b.dataset.quick,b.dataset.name)}});
   $$("[data-addc]").forEach(function(b){b.onclick=function(){addToBag("c:"+b.dataset.addc)}});
-  $$("[data-buyc]").forEach(function(b){b.onclick=function(){addToBag("c:"+b.dataset.buyc);location.hash="#/checkout"}});
+  $("[data-buyc]").forEach(function(b){b.onclick=function(){if(addToBag("c:"+b.dataset.buyc))location.hash="#/checkout"}});
   $$(".sizes").forEach(function(g){$$("button",g).forEach(function(b){b.onclick=function(){$$("button",g).forEach(function(x){x.classList.remove("on");x.setAttribute("aria-checked","false")});b.classList.add("on");b.setAttribute("aria-checked","true")}})});
   $$("[data-openbag]").forEach(function(b){b.onclick=openBag});
   $$("[data-back]").forEach(function(b){b.onclick=function(){if(history.length>1)history.back();else location.hash="#/shop"}});
