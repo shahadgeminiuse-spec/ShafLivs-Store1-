@@ -97,8 +97,8 @@ img,video{display:block;max-width:100%}
 .tabbar svg{width:21px;height:21px}
 @media(max-width:899px){:root{--tab:calc(60px + env(safe-area-inset-bottom))}}
 
-/* ===== Hero (about 38% of a phone screen) ===== */
-.hero{position:relative;height:50svh;min-height:280px;margin:10px var(--gut) 0;border-radius:18px;overflow:hidden;background:#1b150f;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+/* ===== Compact mobile hero to bring categories into the first screen ===== */
+.hero{position:relative;height:34svh;min-height:190px;margin:10px var(--gut) 0;border-radius:18px;overflow:hidden;background:#1b150f;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 @media(min-width:900px){.hero{height:50vh;min-height:360px;margin:16px auto 0;width:calc(100% - 80px);max-width:1280px;border-radius:24px}}
 .hs{position:absolute;inset:0;opacity:0;overflow:hidden;will-change:opacity,transform;transition:opacity 1s cubic-bezier(.4,0,.2,1),transform 1s cubic-bezier(.22,.8,.2,1)}
 .hs.on{opacity:1;z-index:1}.hs.drag{transition:none}
@@ -504,10 +504,13 @@ body{background:var(--bg);color:var(--text)}
 <style id="shaflivs-ui-2-compact-categories">
 /* Compact three-across category tiles to match the supplied mobile reference. */
 @media(max-width:699px){
-  .cats{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:9px!important}
-  .cat{padding:6px!important;gap:6px!important;border-radius:18px!important}
-  .cat span.ic{aspect-ratio:1.62!important;border-radius:13px!important}
-  .cat small{min-height:29px;padding:6px 3px!important;font-size:11px!important;line-height:1.1!important;display:flex!important;align-items:center;justify-content:center}
+  .hero{height:34svh!important;min-height:190px!important;max-height:260px}
+  .sec:has(.cats){padding:12px 0 3px!important}
+  .sec:has(.cats) .sec-head{margin-bottom:7px!important}
+  .cats{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+  .cat{padding:4px!important;gap:4px!important;border-radius:13px!important}
+  .cat span.ic{aspect-ratio:2.2!important;border-radius:9px!important}
+  .cat small{min-height:23px;padding:4px 2px!important;font-size:10px!important;line-height:1.05!important;display:flex!important;align-items:center;justify-content:center}
 }
 </style>
 </head>
