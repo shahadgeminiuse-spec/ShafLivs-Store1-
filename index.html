@@ -121,8 +121,8 @@ img,video{display:block;max-width:100%}
 .sec-head h2{font:700 clamp(26px,6vw,42px)/1 var(--serif);margin:4px 0 0}
 .sec-head p{margin:4px 0 0;color:var(--text2);font-size:13px}
 /* combos: 3 per row, 2 rows */
-.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-@media(min-width:900px){.grid3{gap:22px}}
+.grid3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:900px){.grid3{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}}
 .ctile{display:block;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;transition:transform .3s var(--silk),box-shadow .3s}
 .ctile:hover{transform:translateY(-3px);box-shadow:0 10px 26px color-mix(in srgb,var(--text) 12%,transparent)}
 .ctile figure{margin:0;position:relative;aspect-ratio:4/5;background:var(--bg2)}
@@ -574,27 +574,24 @@ function heroSlides(){
 }
 function home(){
   var slides=heroSlides(),cs=state.combos,ps=state.products,cats=state.categories;
-  var hero='<section class="hero" aria-label="ShafLivs">'+slides.map(function(sl,i){return '<div class="hs'+(i===0?' on':'')+'" data-kind="'+sl.t+'">'+(sl.t==="v"?'<video src="'+esc(sl.u)+'"'+(/\/media\/hero-unboxing2?-/.test(sl.u)?' poster="'+esc(sl.u.replace(/\.mp4$/,".jpg"))+'"':'')+' muted playsinline preload="'+(i===0?'auto':'metadata')+'"'+(i===0?' autoplay':'')+'></video>':'<img src="'+esc(sl.u)+'" alt="" decoding="async" '+(i===0?'fetchpriority="high"':'loading="lazy"')+' draggable="false">')+'</div>'}).join("")+
+  var hero='<section class="hero" aria-label="ShafLivs">'+slides.map(function(sl,i){return '<div class="hs'+(i===0?' on':'')+'" data-kind="'+sl.t+'">'+(sl.t==="v"?'<video src="'+esc(sl.u)+'"'+(/\\/media\\/hero-unboxing2?-/.test(sl.u)?' poster="'+esc(sl.u.replace(/\\.mp4$/,".jpg"))+'"':'')+' muted playsinline preload="'+(i===0?'auto':'metadata')+'"'+(i===0?' autoplay':'')+'></video>':'<img src="'+esc(sl.u)+'" alt="" decoding="async" '+(i===0?'fetchpriority="high"':'loading="lazy"')+' draggable="false">')+'</div>'}).join("")+
     (slides.length>1?'<div class="dots" role="tablist" aria-label="Hero slides">'+slides.map(function(u,i){return '<i class="'+(i===0?'on':'')+'"></i>'}).join("")+'</div>':'')+
     '<div class="hero-copy"><p class="eyebrow">ShafLivs Store</p><h1>The complete look, <em>made easy.</em></h1><div class="hero-btns"><a class="btn light sm" href="#/combos">Shop combos</a><a class="btn sm" href="#/shop" style="background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.6)">All products</a></div></div></section>';
-  // 1) Combos — 3 per row, 2 rows (6)
-  var combos='<section class="sec"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Best value</p><h2>Combos</h2></div><a class="link" href="#/combos">View all →</a></div>'+
-    (cs.length?'<div class="grid3">'+cs.slice(0,6).map(comboTile).join("")+'</div>':
-      '<div class="grid3" aria-hidden="true">'+[0,1,2].map(function(){return '<div class="ctile"><figure><div class="ph">Coming soon</div></figure><div class="info"><h3>New combo</h3><div class="price" style="color:var(--text2)">—</div></div></div>'}).join("")+'</div><div class="note" style="margin-top:10px"><b>Our first combos are on the way</b>Meanwhile, shop single products below.</div>')+
+  var chips='<section class="sec category-chips-sec"><div class="wrap"><nav class="chips" aria-label="Shop categories"><a class="on" href="#/combos">Combos</a>'+cats.map(function(c){return '<a href="#/shop/'+encodeURIComponent(c.slug||c.id)+'">'+esc(c.name)+'</a>'}).join("")+'</nav></div></section>';
+  var combos='<section class="sec"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Best value</p><h2>Combos</h2></div><a class="link" href="#/combos">See all →</a></div>'+
+    (cs.length?'<div class="grid3">'+cs.slice(0,4).map(comboTile).join("")+'</div>':
+      '<div class="grid3" aria-hidden="true">'+[0,1,2,3].map(function(){return '<div class="ctile"><figure><div class="ph">Coming soon</div></figure><div class="info"><h3>New combo</h3><div class="price" style="color:var(--text2)">—</div></div></div>'}).join("")+'</div><div class="note" style="margin-top:10px"><b>Our first combos are on the way</b>Meanwhile, shop single products below.</div>')+
     '</div></section>';
-  // 2) Categories — round icons
-  var catsSec=cats.length?'<section class="sec"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Browse</p><h2>Categories</h2></div><a class="link" href="#/shop">All →</a></div><div class="cats">'+
-    cats.map(function(c){return '<a class="cat" href="'+(isComboCat(c)?'#/combos':'#/shop/'+encodeURIComponent(c.slug||c.id))+'"><span class="ic">'+(c.image_url?'<img src="'+esc(c.image_url)+'" alt="" loading="lazy">':'<b>'+esc(initials(c.name))+'</b>')+'</span><small>'+esc(c.name)+'</small></a>'}).join("")+'</div></div></section>':'';
-  // 3) Products
-  var products='<section class="sec"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Shop single pieces</p><h2>Products</h2></div><a class="link" href="#/shop">View all →</a></div>'+
-    (ps.length?'<div class="grid">'+ps.slice(0,12).map(tile).join("")+'</div>'+(ps.length>12?'<p style="text-align:center;margin:18px 0 0"><a class="btn outline" href="#/shop">See all '+ps.length+' products</a></p>':''):emptyBox("New products are on the way","We’re adding new stock. Check back soon or ask us on WhatsApp."))+
+  var products='<section class="sec"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Shop single pieces</p><h2>Products</h2></div><a class="link" href="#/shop">See all →</a></div>'+
+    (ps.length?'<div class="grid">'+ps.map(tile).join("")+'</div>':emptyBox("New products are on the way","We’re adding new stock. Check back soon or ask us on WhatsApp."))+
     '</div></section>';
   var trust='<section class="sec"><div class="wrap"><div class="trust"><div><b>🚚</b>Delivery across India</div><div><b>💵</b>Cash on delivery</div><div><b>💬</b>WhatsApp support</div></div></div></section>';
   var help='<section class="sec"><div class="wrap"><div class="help"><div><h3>Need help choosing?</h3><p>Ask us about size, colour or delivery — we reply on WhatsApp.</p></div><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I need help choosing."))+'" target="_blank" rel="noopener">Chat on WhatsApp</a></div></div></section>';
-  return hero+combos+catsSec+products+trust+help+footer();
+  return hero+chips+combos+products+trust+help+footer();
 }
 function comboTile(c,i){
-  return '<a class="ctile" href="#/combo/'+encodeURIComponent(c.id)+'" data-reveal style="--d:'+((i%3)*70)+'ms"><figure>'+(c.images[0]?'<img src="'+esc(c.images[0])+'" alt="'+esc(c.name)+'" loading="lazy">':'<div class="ph">'+esc(c.name)+'</div>')+'<span class="tag">'+c.items.length+' in 1</span></figure><div class="info"><h3>'+esc(c.name)+'</h3><div class="price">'+money(c.selling_price)+(c.mrp>c.selling_price?'<del>'+money(c.mrp)+'</del>':'')+'</div></div></a>';
+  var discount=c.mrp>c.selling_price?Math.round((1-c.selling_price/c.mrp)*100):0;
+  return '<a class="ctile" href="#/combo/'+encodeURIComponent(c.id)+'" data-reveal style="--d:'+((i%2)*70)+'ms"><figure>'+(c.images[0]?'<img src="'+esc(c.images[0])+'" alt="'+esc(c.name)+'" loading="lazy" decoding="async">':'<div class="ph">'+esc(c.name)+'</div>')+(discount?'<span class="tag">'+discount+'% OFF</span>':'')+'</figure><div class="info"><h3>'+esc(c.name)+'</h3><div class="price">'+money(c.selling_price)+(c.mrp>c.selling_price?'<del>'+money(c.mrp)+'</del>':'')+'</div></div></a>';
 }
 function tile(p,i){
   var img=p.images[0],img2=p.images[1],one=p.variants.length===1;
