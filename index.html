@@ -132,6 +132,7 @@ img,video{display:block;max-width:100%}
 .ctile h3{margin:0 0 3px;font-size:12.5px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
 .ctile .price{font-size:13px}
 .ctile .price del{display:block;margin:0;font-size:11px}
+.combo-card-link{display:block;color:inherit;text-decoration:none}.combo-actions{display:flex;gap:6px;padding:0 8px 10px}.combo-actions .btn{flex:1;min-width:0;min-height:36px;padding:0 7px;font-size:11px;white-space:nowrap}.btn.buy-now{background:#243b32;border-color:#243b32;color:#f3d18a}.btn.add-secondary{background:transparent;border-color:var(--accent2);color:var(--text)}
 @media(min-width:900px){.ctile .info{padding:14px}.ctile h3{font-size:16px}.ctile .price{font-size:16px}.ctile .price del{display:inline;margin-left:6px}.ctile .tag{font-size:11px;padding:3px 9px;left:10px;top:10px}}
 .ph{display:grid;place-items:center;height:100%;color:var(--text2);font-size:11px;text-align:center;padding:8px;background:repeating-linear-gradient(135deg,var(--bg2) 0 10px,color-mix(in srgb,var(--bg2) 70%,var(--card)) 10px 20px)}
 .note{background:var(--card);border:1px dashed color-mix(in srgb,var(--accent) 45%,transparent);border-radius:var(--r);padding:16px;font-size:13px;color:var(--text2);text-align:center}
@@ -541,6 +542,7 @@ function addToBag(key,label){
   toast((label||line.name)+" added to bag ✓");
   track("add_to_cart",key[0]==="v"?bagProductId(key):null);
   renderBag();openBag();
+  return true;
 }
 function bagProductId(key){var id=key.slice(2),out=null;state.products.forEach(function(p){p.variants.forEach(function(v){if(v.id===id)out=p.id})});return out}
 function renderBag(){
@@ -594,7 +596,7 @@ function home(){
   return hero+combos+catsSec+products+trust+help+footer();
 }
 function comboTile(c,i){
-  return '<a class="ctile" href="#/combo/'+encodeURIComponent(c.id)+'" data-reveal style="--d:'+((i%3)*70)+'ms"><figure>'+(c.images[0]?'<img src="'+esc(c.images[0])+'" alt="'+esc(c.name)+'" loading="lazy">':'<div class="ph">'+esc(c.name)+'</div>')+'<span class="tag">'+c.items.length+' in 1</span></figure><div class="info"><h3>'+esc(c.name)+'</h3><div class="price">'+money(c.selling_price)+(c.mrp>c.selling_price?'<del>'+money(c.mrp)+'</del>':'')+'</div></div></a>';
+  return '<article class="ctile" data-reveal style="--d:'+((i%3)*70)+'ms"><a class="combo-card-link" href="#/combo/'+encodeURIComponent(c.id)+'"><figure>'+(c.images[0]?'<img src="'+esc(c.images[0])+'" alt="'+esc(c.name)+'" loading="lazy">':'<div class="ph">'+esc(c.name)+'</div>')+'<span class="tag">'+c.items.length+' in 1</span></figure><div class="info"><h3>'+esc(c.name)+'</h3><div class="price">'+money(c.selling_price)+(c.mrp>c.selling_price?'<del>'+money(c.mrp)+'</del>':'')+'</div></div></a><div class="combo-actions"><button type="button" class="btn buy-now" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Buy Now</button><button type="button" class="btn add-secondary" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add to bag</button></div></article>';
 }
 function tile(p,i){
   var img=p.images[0],img2=p.images[1],one=p.variants.length===1;
@@ -603,7 +605,8 @@ function tile(p,i){
 }
 function emptyBox(h,p){return '<div class="empty"><p class="eyebrow">Coming soon</p><h2>'+esc(h)+'</h2><p>'+esc(p)+'</p><a class="btn wa" href="'+esc(waLink("Hello ShafLivs!"))+'" target="_blank" rel="noopener">Message on WhatsApp</a></div>'}
 function footer(){
-  return '<footer class="foot"><div class="wrap"><div class="foot-grid"><div class="foot-brand"><a class="brand" href="#/">SHAFLIVS</a><p>Complete looks, everyday prices.<br>Tamil Nadu, India.</p></div><div><h4>Shop</h4><a href="#/combos">Combos</a><a href="#/shop">All products</a><button type="button" data-openbag>Your bag</button></div><div><h4>ShafLivs</h4><a href="#/about">Our story</a><a href="#/contact">Contact</a></div><div><h4>Help</h4><a href="'+esc(waLink("Hello ShafLivs!"))+'" target="_blank" rel="noopener">WhatsApp support</a><a href="#admin" data-admin>Admin / Staff login</a></div></div><div class="foot-bottom">© '+new Date().getFullYear()+' ShafLivs Store · Tamil Nadu, India</div></div></footer>';
+  var mapUrl="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent("ShafLivs Store Official, Rayakottai, 635116, India");
+  return '<footer class="foot"><div class="wrap"><div class="foot-grid"><div class="foot-brand"><a class="brand" href="#/">SHAFLIVS</a><p><strong>ShafLivs Store Official</strong><br>Complete looks, everyday prices.<br><a href="'+mapUrl+'" target="_blank" rel="noopener">Rayakottai, India · PIN 635116</a></p></div><div><h4>Shop</h4><a href="#/combos">Combos</a><a href="#/shop">All products</a><button type="button" data-openbag>Your bag</button></div><div><h4>ShafLivs</h4><a href="/about-us.html">About Us</a><a href="#/about">Our Story</a><a href="#/contact">Contact</a></div><div><h4>Help & Policies</h4><a href="/terms.html">Terms &amp; Conditions</a><a href="/return-exchange.html">Return &amp; Exchange Policy</a><a href="/shipping-delivery.html">Shipping &amp; Delivery Policy</a><a href="/privacy-policy.html">Privacy Policy</a><a href="'+esc(waLink("Hello ShafLivs!"))+'" target="_blank" rel="noopener">WhatsApp support</a></div></div><div class="foot-bottom">© '+new Date().getFullYear()+' ShafLivs Store Official · Rayakottai, India · 635116</div></div></footer>';
 }
 
 /* ===== Other pages ===== */
@@ -651,7 +654,7 @@ function productRelated(p){
 }
 function comboPage(id){
   var c=comboById(id);if(!c)return notFound();
-  return '<section class="page"><div class="wrap"><button class="back" onclick="location.hash=\'#/combos\'">← All combos</button><div class="pd"><div>'+gallery(c.images,c.video?[c.video]:[],c.name)+'</div><div class="pd-copy"><p class="eyebrow">Combo · '+c.items.length+' pieces</p><h1>'+esc(c.name)+'</h1><p class="desc">'+esc(c.description||"A coordinated look, brought together as one combo.")+'</p><div class="price">'+priceHtml(c.selling_price,c.mrp)+'</div><p class="stock">'+(c.stock?c.stock+" combo"+(c.stock>1?"s":"")+" ready":"Currently unavailable")+'</p><div class="buy-row"><button class="btn" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add combo to bag</button><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I'm interested in the combo: "+c.name))+'" target="_blank" rel="noopener">Ask on WhatsApp</a></div><div class="inside"><p class="eyebrow" style="margin:16px 0 8px">Inside this combo</p>'+c.items.map(function(it){return '<a href="#/product/'+encodeURIComponent(it.product.slug||it.product.id)+'">'+(it.product.images[0]?'<img src="'+esc(it.product.images[0])+'" alt="">':'<div></div>')+'<div><strong>'+esc(it.product.name)+'</strong><small>'+esc([it.variant.size&&"Size "+it.variant.size,it.variant.color,"Qty "+it.quantity].filter(Boolean).join(" · "))+'</small></div></a>'}).join("")+'</div><button class="btn" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Checkout this combo</button></div></div></div></section>'+comboRelated(c)+footer();
+  return '<section class="page"><div class="wrap"><button class="back" onclick="location.hash=\'#/combos\'">← All combos</button><div class="pd"><div>'+gallery(c.images,c.video?[c.video]:[],c.name)+'</div><div class="pd-copy"><p class="eyebrow">Combo · '+c.items.length+' pieces</p><h1>'+esc(c.name)+'</h1><p class="desc">'+esc(c.description||"A coordinated look, brought together as one combo.")+'</p><div class="price">'+priceHtml(c.selling_price,c.mrp)+'</div><p class="stock">'+(c.stock?c.stock+" combo"+(c.stock>1?"s":"")+" ready":"Currently unavailable")+'</p><div class="buy-row"><button class="btn buy-now" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Buy Now</button><button class="btn add-secondary" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add combo to bag</button><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I'm interested in the combo: "+c.name))+'" target="_blank" rel="noopener">Ask on WhatsApp</a></div><div class="inside"><p class="eyebrow" style="margin:16px 0 8px">Inside this combo</p>'+c.items.map(function(it){return '<a href="#/product/'+encodeURIComponent(it.product.slug||it.product.id)+'">'+(it.product.images[0]?'<img src="'+esc(it.product.images[0])+'" alt="">':'<div></div>')+'<div><strong>'+esc(it.product.name)+'</strong><small>'+esc([it.variant.size&&"Size "+it.variant.size,it.variant.color,"Qty "+it.quantity].filter(Boolean).join(" · "))+'</small></div></a>'}).join("")+'</div></div></div></section>'+comboRelated(c)+footer();
 }
 /* Below a combo: its pieces sold separately, then other combos */
 function comboRelated(c){
@@ -718,7 +721,7 @@ function wire(){
   }});
   $$("[data-quick]").forEach(function(b){b.onclick=function(e){e.preventDefault();addToBag("v:"+b.dataset.quick,b.dataset.name)}});
   $$("[data-addc]").forEach(function(b){b.onclick=function(){addToBag("c:"+b.dataset.addc)}});
-  $$("[data-buyc]").forEach(function(b){b.onclick=function(){addToBag("c:"+b.dataset.buyc);location.hash="#/checkout"}});
+  $$("[data-buyc]").forEach(function(b){b.onclick=function(){if(addToBag("c:"+b.dataset.buyc)){closeBag();location.hash="#/checkout"}}});
   $$(".sizes").forEach(function(g){$$("button",g).forEach(function(b){b.onclick=function(){$$("button",g).forEach(function(x){x.classList.remove("on");x.setAttribute("aria-checked","false")});b.classList.add("on");b.setAttribute("aria-checked","true")}})});
   $$("[data-openbag]").forEach(function(b){b.onclick=openBag});
   $$("[data-back]").forEach(function(b){b.onclick=function(){if(history.length>1)history.back();else location.hash="#/shop"}});
@@ -6222,14 +6225,18 @@ window.slHeroRemove=async function(i){
         const client=window.__SL_DB;
         let data;
         if(client&&client.functions){
-          const result=await client.functions.invoke("shaflivs-store-assistant",{body:{channel:"website",messages:messages.slice(-16)}});
+          const previewHost=location.hostname.endsWith(".vercel.app")&&location.hostname!=="shaflivsstoreofficial.vercel.app"&&location.hostname!=="shaflivs-store-official.vercel.app";
+          const assistantFunction=previewHost?"shaflivs-store-assistant-preview":"shaflivs-store-assistant";
+          const result=await client.functions.invoke(assistantFunction,{body:{channel:"website",messages:messages.slice(-16)}});
           if(result.error)throw result.error;
           data=result.data||{};
         }else{
           // Storefront has no Supabase client (only the admin app creates one), so call the Edge Function directly.
           const sb=window.__SL_SB;
           if(!sb||!sb.url||!sb.key) throw new Error("store_db_unavailable");
-          const res=await fetch(sb.url+"/functions/v1/shaflivs-store-assistant",{method:"POST",headers:{"Content-Type":"application/json",apikey:sb.key},body:JSON.stringify({channel:"website",messages:messages.slice(-16)})});
+          const previewHost=location.hostname.endsWith(".vercel.app")&&location.hostname!=="shaflivsstoreofficial.vercel.app"&&location.hostname!=="shaflivs-store-official.vercel.app";
+          const assistantFunction=previewHost?"shaflivs-store-assistant-preview":"shaflivs-store-assistant";
+          const res=await fetch(sb.url+"/functions/v1/"+assistantFunction,{method:"POST",headers:{"Content-Type":"application/json",apikey:sb.key},body:JSON.stringify({channel:"website",messages:messages.slice(-16)})});
           data=await res.json().catch(function(){return {}});
           if(!res.ok)throw new Error(data.error||("http_"+res.status));
         }
