@@ -31,18 +31,18 @@
 /* ===== Theme tokens =====
    Soft, warm palettes. They rotate according to Admin → Store Settings → Customer website theme
    (auto every 10/12/15 s, manual, or daily). @property makes the swap fade smoothly. */
-@property --bg{syntax:"<color>";inherits:true;initial-value:#EAF3F1}
-@property --bg2{syntax:"<color>";inherits:true;initial-value:#DCEBE7}
+@property --bg{syntax:"<color>";inherits:true;initial-value:#F7F1E7}
+@property --bg2{syntax:"<color>";inherits:true;initial-value:#EDE2D0}
 @property --card{syntax:"<color>";inherits:true;initial-value:#FFFFFF}
-@property --text{syntax:"<color>";inherits:true;initial-value:#0E2A3A}
-@property --text2{syntax:"<color>";inherits:true;initial-value:#5B7280}
-@property --accent{syntax:"<color>";inherits:true;initial-value:#1F7A5C}
-@property --accent2{syntax:"<color>";inherits:true;initial-value:#2563A8}
-@property --soft{syntax:"<color>";inherits:true;initial-value:#E0EDF5}
+@property --text{syntax:"<color>";inherits:true;initial-value:#211D18}
+@property --text2{syntax:"<color>";inherits:true;initial-value:#71685C}
+@property --accent{syntax:"<color>";inherits:true;initial-value:#B58B42}
+@property --accent2{syntax:"<color>";inherits:true;initial-value:#292722}
+@property --soft{syntax:"<color>";inherits:true;initial-value:#F0E4D2}
 :root{
-  --bg:#EAF3F1;--bg2:#DCEBE7;--card:rgba(255,255,255,.66);--text:#0E2A3A;--text2:#5B7280;--accent:#1F7A5C;--accent2:#2563A8;--soft:#E0EDF5;
-  --green:#1F7A5C;--green-deep:#0F4D3A;--blue:#2563A8;--surface:rgba(255,255,255,.66);
-  --line:rgba(31,122,92,.18);
+  --bg:#F7F1E7;--bg2:#EDE2D0;--card:rgba(255,252,246,.88);--text:#211D18;--text2:#71685C;--accent:#B58B42;--accent2:#292722;--soft:#F0E4D2;
+  --green:#B58B42;--green-deep:#725321;--blue:#292722;--surface:rgba(255,252,246,.88);
+  --line:rgba(137,105,55,.22);
   --serif:"Cormorant Garamond",Georgia,serif;--sans:Inter,ui-sans-serif,system-ui,sans-serif;
   --silk:cubic-bezier(.2,.7,.1,1);--drawer:cubic-bezier(.7,0,.2,1);
   --tab:0px;--gut:14px;--r:24px;
@@ -465,6 +465,41 @@ html:not(.sl-app-boot) body .page-title { letter-spacing: -.025em; }
 }
 </style>
 
+
+<style id="shaflivs-ui-2-hybrid">
+/* UI 2.0 hybrid: warm luxury palette + live catalog and two-column mobile shopping. */
+html:not(.sl-app-boot){background:#F7F1E7;color:#211D18}
+body{background:var(--bg);color:var(--text)}
+.nav{background:color-mix(in srgb,var(--bg) 94%,transparent);border-bottom-color:var(--line)}
+.ibtn{background:var(--card);border-color:var(--line)}
+.cat{background:rgba(255,252,246,.94);border-color:rgba(137,105,55,.22);box-shadow:0 10px 26px rgba(50,37,18,.07),inset 0 1px 0 #fff}
+.cat span.ic{background:linear-gradient(145deg,#F4EBDD,#E9DCC7);border-color:rgba(137,105,55,.16)}
+.cat span.ic b{color:#8A672D;background:linear-gradient(145deg,rgba(255,255,255,.6),rgba(237,226,208,.8))}
+.cat small{background:#FFFCF6;color:#292722}
+.btn,.qadd{background:linear-gradient(135deg,#D2AD62,#A77B32);border-color:#B58B42;color:#211D18;box-shadow:0 6px 16px rgba(137,105,55,.17)}
+.btn.outline{background:transparent;color:var(--accent);border-color:var(--accent)}
+.btn.light{background:#FFFCF6;border-color:#FFFCF6;color:#211D18}
+.btn.wa{background:#292722;border-color:#292722;color:#F7F1E7}
+.btn.buy-now{background:#292722;border-color:#292722;color:#F7E5BD}
+.btn.add-secondary{background:#FFFCF6;border-color:#B58B42;color:#292722}
+.qadd{min-height:44px;font-size:13px}
+.tile,.ctile{background:rgba(255,252,246,.94);border-color:rgba(137,105,55,.2);border-radius:18px}
+.tile figure,.ctile figure{background:#EDE2D0}
+.ph{background:linear-gradient(145deg,#F5EEDF,#E9DDC9);color:#76664D;letter-spacing:.08em;text-transform:uppercase;font-size:10px}
+.tile .tag,.ctile .tag{background:#292722;color:#F7E5BD}
+.save{background:#F0E4D2;color:#725321}
+.tabbar{background:color-mix(in srgb,#FFFCF6 94%,transparent);border-color:rgba(137,105,55,.2)}
+.tabbar .on{color:#9A702C}
+@media(max-width:699px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tile .info{padding:11px 10px 12px}.tile .row{gap:8px}.cats{gap:9px}.cat{padding:7px;border-radius:19px}.cat span.ic{border-radius:14px}}
+/* Keep the shopping assistant, but never let its wide pill cover the tab bar or CTAs. */
+#sl-customer-ai{right:12px!important;bottom:calc(76px + env(safe-area-inset-bottom))!important;z-index:60}
+#sl-customer-ai .sl-ai-launch{width:48px;height:48px;padding:0!important;border-radius:50%!important;font-size:0!important;display:grid;place-items:center;background:#292722!important;color:#F7E5BD!important;box-shadow:0 5px 18px #0003!important}
+#sl-customer-ai .sl-ai-launch::after{content:"✦";font-size:23px;line-height:1}
+#sl-customer-ai .sl-ai-panel{bottom:58px}
+#sl-customer-ai .sl-ai-head,#sl-customer-ai .sl-ai-send{background:#292722!important}
+#sl-customer-ai .sl-ai-msg.user{background:#B58B42!important;color:#211D18!important}
+@media(prefers-reduced-motion:reduce){.tile,.ctile,.cat,.btn,.qadd{transition:none!important;animation:none!important}}
+</style>
 </head>
 <body>
 <header class="nav" id="nav"><div class="wrap">
@@ -697,7 +732,7 @@ function home(){
     '</div></section>';
   var trust='<section class="sec"><div class="wrap"><div class="trust"><div><b>🚚</b>Delivery across India</div><div><b>💵</b>Cash on delivery</div><div><b>💬</b>WhatsApp support</div></div></div></section>';
   var help='<section class="sec"><div class="wrap"><div class="help"><div><h3>Need help choosing?</h3><p>Ask us about size, colour or delivery — we reply on WhatsApp.</p></div><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I need help choosing."))+'" target="_blank" rel="noopener">Chat on WhatsApp</a></div></div></section>';
-  return hero+catsSec+combos+products+trust+help+footer();
+  return hero+combos+catsSec+products+trust+help+footer();
 }
 function comboTile(c,i){
   return '<article class="ctile" data-reveal style="--d:'+((i%3)*70)+'ms"><a class="combo-card-link" href="#/combo/'+encodeURIComponent(c.id)+'"><figure>'+(c.images[0]?'<img src="'+esc(c.images[0])+'" alt="'+esc(c.name)+'" loading="lazy">':'<div class="ph">'+esc(c.name)+'</div>')+'<span class="tag">'+c.items.length+' in 1</span></figure><div class="info"><h3>'+esc(c.name)+'</h3><div class="price">'+money(c.selling_price)+(c.mrp>c.selling_price?'<del>'+money(c.mrp)+'</del>':'')+'</div></div></a><div class="combo-actions"><button type="button" class="btn buy-now" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Buy Now</button><button type="button" class="btn add-secondary" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add to bag</button></div></article>';
