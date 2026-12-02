@@ -492,6 +492,12 @@ function load(){
         category:catMap[p.category_id]||null,price:prices.length?Math.min.apply(null,prices):0,
         mrp:Math.max.apply(null,[0].concat(vs.map(function(v){return v.mrp}))),stock:vs.reduce(function(a,v){return a+v.stock},0)});
     });
+    // Category records may not have their own thumbnail yet. Reuse the first live product photo in that category.
+    state.categories=state.categories.map(function(c){
+      if(c.image_url)return c;
+      var p=state.products.filter(function(x){return x.category_id===c.id&&x.images&&x.images.length})[0];
+      return Object.assign({},c,{image_url:p?p.images[0]:""});
+    });
     var vById={};state.products.forEach(function(p){p.variants.forEach(function(v){vById[v.id]={product:p,variant:v}})});
     var mediaMap=group(cmedia,"combo_kit_id");
     state.combos=combos.map(function(c){
