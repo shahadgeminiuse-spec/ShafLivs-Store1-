@@ -626,9 +626,15 @@ function openZoom(src,alt){$("#zoomImg").src=src;$("#zoomImg").alt=alt||"";$("#z
 function closeZoom(){if(!$("#zoom").classList.contains("open"))return;$("#zoom").classList.remove("open");if(lenis)lenis.start()}
 
 /* ===== Home: small hero → combos (3 × 2) → categories → products ===== */
+function comboFallbackImages(c){
+  var out=(c&&Array.isArray(c.images)?c.images:[]).filter(Boolean);
+  if(out.length)return out;
+  (c&&c.items||[]).forEach(function(it){var p=it.product;if(p&&Array.isArray(p.images))out=out.concat(p.images.filter(Boolean))});
+  return uniq(out);
+}
 function heroSlides(){
   var pool=[];
-  state.combos.forEach(function(c){pool=pool.concat(c.images.slice(0,2))});
+  state.combos.forEach(function(c){pool=pool.concat(comboFallbackImages(c).slice(0,2))});
   state.products.forEach(function(p){pool=pool.concat(p.images.slice(0,2))});
   state.categories.forEach(function(c){pool.push(c.image_url)});
   var vids=(state.heroVideos||[]).slice(0,2).map(function(u){return {t:"v",u:u}});
@@ -647,7 +653,7 @@ function home(){
     '</div></section>';
   // 2) Categories — round icons
   var catsSec=cats.length?'<section class="sec"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Browse</p><h2>Categories</h2></div><a class="link" href="#/shop">All →</a></div><div class="cats">'+
-    cats.map(function(c){return '<a class="cat" href="'+(isComboCat(c)?'#/combos':'#/shop/'+encodeURIComponent(c.slug||c.id))+'"><span class="ic">'+(c.image_url?'<img src="'+esc(c.image_url)+'" alt="" loading="lazy">':'<b>'+esc(initials(c.name))+'</b>')+'</span><small>'+esc(c.name)+'</small></a>'}).join("")+'</div></div></section>':'';
+    '<a class="cat" href="#/combos"><span class="ic">'+(cs.length&&comboFallbackImages(cs[0]).length?'<img src="'+esc(comboFallbackImages(cs[0])[0])+'" alt="" loading="lazy" onerror="this.outerHTML=\'<b>CB</b>\'">':'<b>CB</b>')+'</span><small>Combos</small></a>'+cats.map(function(c){var cp=ps.filter(function(p){return p.category&&p.category.id===c.id&&p.images&&p.images.length})[0],thumb=c.image_url||(cp&&cp.images[0]);return '<a class="cat" href="'+(isComboCat(c)?'#/combos':'#/shop/'+encodeURIComponent(c.slug||c.id))+'"><span class="ic">'+(thumb?'<img src="'+esc(thumb)+'" alt="" loading="lazy" onerror="this.outerHTML=\'<b>'+esc(initials(c.name))+'</b>\'">':'<b>'+esc(initials(c.name))+'</b>')+'</span><small>'+esc(c.name)+'</small></a>'}).join("")+'</div></div></section>':'';
   // 3) Products
   var products='<section class="sec"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Shop single pieces</p><h2>Products</h2></div><a class="link" href="#/shop">View all →</a></div>'+
     (ps.length?'<div class="grid">'+ps.slice(0,12).map(tile).join("")+'</div>'+(ps.length>12?'<p style="text-align:center;margin:18px 0 0"><a class="btn outline" href="#/shop">See all '+ps.length+' products</a></p>':''):emptyBox("New products are on the way","We’re adding new stock. Check back soon or ask us on WhatsApp."))+
@@ -657,7 +663,8 @@ function home(){
   return hero+combos+catsSec+products+trust+help+footer();
 }
 function comboTile(c,i){
-  return '<article class="ctile" data-reveal style="--d:'+((i%3)*70)+'ms"><a class="combo-card-link" href="#/combo/'+encodeURIComponent(c.id)+'"><figure>'+(c.images[0]?'<img src="'+esc(c.images[0])+'" alt="'+esc(c.name)+'" loading="lazy">':'<div class="ph">'+esc(c.name)+'</div>')+'<span class="tag">'+c.items.length+' in 1</span></figure><div class="info"><h3>'+esc(c.name)+'</h3><div class="price">'+money(c.selling_price)+(c.mrp>c.selling_price?'<del>'+money(c.mrp)+'</del>':'')+'</div></div></a><div class="combo-actions"><button type="button" class="btn buy-now" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Buy Now</button><button type="button" class="btn add-secondary" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add to bag</button></div></article>';
+  var images=comboFallbackImages(c),cover=images[0];
+  return '<article class="ctile" data-reveal style="--d:'+((i%3)*70)+'ms"><a class="combo-card-link" href="#/combo/'+encodeURIComponent(c.id)+'"><figure>'+(cover?'<img src="'+esc(cover)+'" alt="'+esc(c.name)+'" loading="lazy" onerror="this.outerHTML=\'<div class=ph>Combo image</div>\'">':'<div class="ph">'+esc(c.name)+'</div>')+'<span class="tag">'+c.items.length+' in 1</span></figure><div class="info"><h3>'+esc(c.name)+'</h3><div class="price">'+money(c.selling_price)+(c.mrp>c.selling_price?'<del>'+money(c.mrp)+'</del>':'')+'</div></div></a><div class="combo-actions"><button type="button" class="btn buy-now" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Buy Now</button><button type="button" class="btn add-secondary" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add to bag</button></div></article>';
 }
 function tile(p,i){
   var img=p.images[0],one=p.variants.length===1,first=p.variants.filter(function(v){return v.stock>0})[0];
@@ -721,7 +728,7 @@ function productRelated(p){
 }
 function comboPage(id){
   var c=comboById(id);if(!c)return notFound();
-  return '<section class="page"><div class="wrap"><button class="back" onclick="location.hash=\'#/combos\'">← All combos</button><div class="pd"><div>'+gallery(c.images,c.video?[c.video]:[],c.name)+'</div><div class="pd-copy"><p class="eyebrow">Combo · '+c.items.length+' pieces</p><h1>'+esc(c.name)+'</h1><p class="desc">'+esc(c.description||"A coordinated look, brought together as one combo.")+'</p><div class="price">'+priceHtml(c.selling_price,c.mrp)+'</div><p class="stock">'+(c.stock?c.stock+" combo"+(c.stock>1?"s":"")+" ready":"Currently unavailable")+'</p><div class="buy-row"><button class="btn buy-now" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Buy Now</button><button class="btn add-secondary" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add combo to bag</button><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I'm interested in the combo: "+c.name))+'" target="_blank" rel="noopener">Ask on WhatsApp</a></div><div class="inside"><p class="eyebrow" style="margin:16px 0 8px">Inside this combo</p>'+c.items.map(function(it){return '<a href="#/product/'+encodeURIComponent(it.product.slug||it.product.id)+'">'+(it.product.images[0]?'<img src="'+esc(it.product.images[0])+'" alt="">':'<div></div>')+'<div><strong>'+esc(it.product.name)+'</strong><small>'+esc([it.variant.size&&"Size "+it.variant.size,it.variant.color,"Qty "+it.quantity].filter(Boolean).join(" · "))+'</small></div></a>'}).join("")+'</div></div></div></section>'+comboRelated(c)+footer();
+  return '<section class="page"><div class="wrap"><button class="back" onclick="location.hash=\'#/combos\'">← All combos</button><div class="pd"><div>'+gallery(comboFallbackImages(c),c.video?[c.video]:[],c.name)+'</div><div class="pd-copy"><p class="eyebrow">Combo · '+c.items.length+' pieces</p><h1>'+esc(c.name)+'</h1><p class="desc">'+esc(c.description||"A coordinated look, brought together as one combo.")+'</p><div class="price">'+priceHtml(c.selling_price,c.mrp)+'</div><p class="stock">'+(c.stock?c.stock+" combo"+(c.stock>1?"s":"")+" ready":"Currently unavailable")+'</p><div class="buy-row"><button class="btn buy-now" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Buy Now</button><button class="btn add-secondary" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add combo to bag</button><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I'm interested in the combo: "+c.name))+'" target="_blank" rel="noopener">Ask on WhatsApp</a></div><div class="inside"><p class="eyebrow" style="margin:16px 0 8px">Inside this combo</p>'+c.items.map(function(it){return '<a href="#/product/'+encodeURIComponent(it.product.slug||it.product.id)+'">'+(it.product.images[0]?'<img src="'+esc(it.product.images[0])+'" alt="">':'<div></div>')+'<div><strong>'+esc(it.product.name)+'</strong><small>'+esc([it.variant.size&&"Size "+it.variant.size,it.variant.color,"Qty "+it.quantity].filter(Boolean).join(" · "))+'</small></div></a>'}).join("")+'</div></div></div></section>'+comboRelated(c)+footer();
 }
 /* Below a combo: its pieces sold separately, then other combos */
 function comboRelated(c){
