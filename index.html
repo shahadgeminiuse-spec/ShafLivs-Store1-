@@ -484,7 +484,7 @@ function load(){
       var vs=(varMap[p.id]||[]).map(function(v){return Object.assign({},v,{stock:stockMap[v.id]||0,selling_price:Number(v.selling_price)||0,mrp:Number(v.mrp)||0,attributes:v.attributes||{}})})
         .sort(function(a,b){return sizeRank(a.size)-sizeRank(b.size)});
       var prices=vs.map(function(v){return v.selling_price}).filter(Boolean);
-      return Object.assign({},p,{images:imgs,variants:vs,details:detMap[p.id]||{},videos:(vidMap[p.id]||[]).map(function(v){return safeUrl(v.video_url)}).filter(Boolean),
+      return Object.assign({},p,{images:imgs,variants:vs,attributes:p.attributes||{},details:detMap[p.id]||{},videos:(vidMap[p.id]||[]).map(function(v){return safeUrl(v.video_url)}).filter(Boolean),
         category:catMap[p.category_id]||null,price:prices.length?Math.min.apply(null,prices):0,
         mrp:Math.max.apply(null,[0].concat(vs.map(function(v){return v.mrp}))),stock:vs.reduce(function(a,v){return a+v.stock},0)});
     });
@@ -574,7 +574,7 @@ function heroSlides(){
 }
 function home(){
   var slides=heroSlides(),cs=state.combos,ps=state.products,cats=state.categories;
-  var hero='<section class="hero" aria-label="ShafLivs">'+slides.map(function(sl,i){return '<div class="hs'+(i===0?' on':'')+'" data-kind="'+sl.t+'">'+(sl.t==="v"?'<video src="'+esc(sl.u)+'"'+(/\\/media\\/hero-unboxing2?-/.test(sl.u)?' poster="'+esc(sl.u.replace(/\\.mp4$/,".jpg"))+'"':'')+' muted playsinline preload="'+(i===0?'auto':'metadata')+'"'+(i===0?' autoplay':'')+'></video>':'<img src="'+esc(sl.u)+'" alt="" decoding="async" '+(i===0?'fetchpriority="high"':'loading="lazy"')+' draggable="false">')+'</div>'}).join("")+
+  var hero='<section class="hero" aria-label="ShafLivs">'+slides.map(function(sl,i){return '<div class="hs'+(i===0?' on':'')+'" data-kind="'+sl.t+'">'+(sl.t==="v"?'<video src="'+esc(sl.u)+'"'+""+' muted playsinline preload="'+(i===0?'auto':'metadata')+'"'+(i===0?' autoplay':'')+'></video>':'<img src="'+esc(sl.u)+'" alt="" decoding="async" '+(i===0?'fetchpriority="high"':'loading="lazy"')+' draggable="false">')+'</div>'}).join("")+
     (slides.length>1?'<div class="dots" role="tablist" aria-label="Hero slides">'+slides.map(function(u,i){return '<i class="'+(i===0?'on':'')+'"></i>'}).join("")+'</div>':'')+
     '<div class="hero-copy"><p class="eyebrow">ShafLivs Store</p><h1>The complete look, <em>made easy.</em></h1><div class="hero-btns"><a class="btn light sm" href="#combos">Shop combos</a><a class="btn sm" href="#shop" style="background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.6)">All products</a></div></div></section>';
   var chips='<section class="sec category-chips-sec"><div class="wrap"><nav class="chips" aria-label="Shop categories"><a class="on" href="#combos">Combos</a>'+cats.filter(function(c){return !isComboCat(c)}).map(function(c){return '<a href="#shop/'+encodeURIComponent(c.slug||c.id)+'">'+esc(c.name)+'</a>'}).join("")+'</nav></div></section>';
