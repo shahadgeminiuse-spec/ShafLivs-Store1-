@@ -593,7 +593,7 @@ function home(){
     '</div></section>';
   var trust='<section class="sec"><div class="wrap"><div class="trust"><div><b>🚚</b>Delivery across India</div><div><b>💵</b>Cash on delivery</div><div><b>💬</b>WhatsApp support</div></div></div></section>';
   var help='<section class="sec"><div class="wrap"><div class="help"><div><h3>Need help choosing?</h3><p>Ask us about size, colour or delivery — we reply on WhatsApp.</p></div><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I need help choosing."))+'" target="_blank" rel="noopener">Chat on WhatsApp</a></div></div></section>';
-  return hero+combos+catsSec+products+trust+help+footer();
+  return hero+catsSec+combos+products+trust+help+footer();
 }
 function comboTile(c,i){
   return '<article class="ctile" data-reveal style="--d:'+((i%3)*70)+'ms"><a class="combo-card-link" href="#/combo/'+encodeURIComponent(c.id)+'"><figure>'+(c.images[0]?'<img src="'+esc(c.images[0])+'" alt="'+esc(c.name)+'" loading="lazy">':'<div class="ph">'+esc(c.name)+'</div>')+'<span class="tag">'+c.items.length+' in 1</span></figure><div class="info"><h3>'+esc(c.name)+'</h3><div class="price">'+money(c.selling_price)+(c.mrp>c.selling_price?'<del>'+money(c.mrp)+'</del>':'')+'</div></div></a><div class="combo-actions"><button type="button" class="btn buy-now" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Buy Now</button><button type="button" class="btn add-secondary" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add to bag</button></div></article>';
