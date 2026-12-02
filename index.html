@@ -590,7 +590,7 @@ function home(){
       '<div class="grid3" aria-hidden="true">'+[0,1,2,3].map(function(){return '<div class="ctile"><figure><div class="ph">Coming soon</div></figure><div class="info"><h3>New combo</h3><div class="price" style="color:var(--text2)">—</div></div></div>'}).join("")+'</div><div class="note" style="margin-top:10px"><b>Our first combos are on the way</b>Meanwhile, shop single products below.</div>')+
     '</div></section>';
   var products='<section class="sec"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Shop single pieces</p><h2>Products</h2></div><a class="link" href="#shop">See all →</a></div>'+
-    (ps.length?'<div class="grid">'+ps.map(tile).join("")+'</div>':emptyBox("New products are on the way","We’re adding new stock. Check back soon or ask us on WhatsApp."))+
+    (ps.length?'<div class="grid" data-home-product-feed>'+ps.slice(0,12).map(tile).join("")+'</div>'+(ps.length>12?'<div data-home-product-sentinel style="height:24px"></div>':''):emptyBox("New products are on the way","We’re adding new stock. Check back soon or ask us on WhatsApp."))+
     '</div></section>';
   var trust='<section class="sec"><div class="wrap"><div class="trust"><div><b>🚚</b>Delivery across India</div><div><b>💵</b>Cash on delivery</div><div><b>💬</b>WhatsApp support</div></div></div></section>';
   var help='<section class="sec"><div class="wrap"><div class="help"><div><h3>Need help choosing?</h3><p>Ask us about size, colour or delivery — we reply on WhatsApp.</p></div><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I need help choosing."))+'" target="_blank" rel="noopener">Chat on WhatsApp</a></div></div></section>';
@@ -746,7 +746,20 @@ function wire(){
   var cf=$("#checkoutForm");if(cf)cf.onsubmit=submitOrder;
   var ct=$("#contactForm");if(ct)ct.onsubmit=function(e){e.preventDefault();var f=new FormData(ct);window.open(waLink("Hello ShafLivs!\nName: "+f.get("name")+"\nPhone: "+f.get("phone")+"\nMessage: "+f.get("message")),"_blank","noopener");toast("Opening WhatsApp…")};
   $$("[data-admin]").forEach(function(a){a.onclick=function(e){e.preventDefault();location.hash="#admin";location.reload()}});
-  reveal();
+  reveal();wireInfiniteProductFeed();
+}
+var homeFeedObserver=null;
+function wireInfiniteProductFeed(){
+ if(homeFeedObserver){homeFeedObserver.disconnect();homeFeedObserver=null;}
+ var feed=$("[data-home-product-feed]"),sentinel=$("[data-home-product-sentinel]");if(!feed||!sentinel)return;
+ var offset=12,step=12;
+ if(!("IntersectionObserver" in window)){feed.insertAdjacentHTML("beforeend",state.products.slice(offset).map(tile).join(""));sentinel.remove();return;}
+ homeFeedObserver=new IntersectionObserver(function(entries){
+  if(!entries.some(function(e){return e.isIntersecting}))return;
+  var next=state.products.slice(offset,offset+step);if(next.length){feed.insertAdjacentHTML("beforeend",next.map(tile).join(""));offset+=next.length;reveal();}
+  if(offset>=state.products.length){homeFeedObserver.disconnect();homeFeedObserver=null;sentinel.remove();}
+ },{rootMargin:"500px 0px"});
+ homeFeedObserver.observe(sentinel);
 }
 function submitOrder(e){
   e.preventDefault();
