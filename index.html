@@ -368,6 +368,103 @@ html:not(.sl-app-boot) .link{color:#1F7A5C}
   html:not(.sl-app-boot) .combo-card,html:not(.sl-app-boot) .tile{transition:none!important}
 }
 </style>
+
+<style id="shaflivs-ui-2-preview">
+/* SHAF LIVS UI 2.0 — CINEMATIC PREVIEW
+   Presentation-only layer. Customer storefront scope; admin/staff/insights routes excluded.
+   Existing theme variables and all application interactions remain authoritative. */
+@media (min-width: 900px) {
+  html:not(.sl-app-boot) body .hero {
+    height: min(68svh, 720px);
+    min-height: 480px;
+    margin-top: 18px;
+    border-radius: 8px;
+    box-shadow: 0 24px 70px color-mix(in srgb,var(--text) 15%,transparent);
+  }
+  html:not(.sl-app-boot) body .hero-copy {
+    left: clamp(36px,6vw,88px);
+    bottom: clamp(34px,5vw,72px);
+    max-width: 660px;
+  }
+  html:not(.sl-app-boot) body .hero-copy h1 {
+    font-size: clamp(54px,6.2vw,88px);
+    letter-spacing: -.035em;
+  }
+  html:not(.sl-app-boot) body .sec { padding-top: 68px; padding-bottom: 14px; }
+  html:not(.sl-app-boot) body .sec-head { margin-bottom: 22px; }
+  html:not(.sl-app-boot) body .sec-head h2 { font-size: clamp(38px,4.4vw,58px); letter-spacing: -.025em; }
+  html:not(.sl-app-boot) body .grid3 { gap: 24px; }
+  html:not(.sl-app-boot) body .ctile,
+  html:not(.sl-app-boot) body .tile {
+    border-radius: 7px;
+    border-color: color-mix(in srgb,var(--text) 12%,transparent);
+    box-shadow: 0 8px 28px color-mix(in srgb,var(--text) 5%,transparent);
+  }
+  html:not(.sl-app-boot) body .ctile:hover,
+  html:not(.sl-app-boot) body .tile:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 18px 42px color-mix(in srgb,var(--text) 13%,transparent);
+  }
+  html:not(.sl-app-boot) body .ctile figure,
+  html:not(.sl-app-boot) body .tile figure { overflow: hidden; }
+  html:not(.sl-app-boot) body .ctile figure img,
+  html:not(.sl-app-boot) body .tile figure img {
+    transition: transform .75s cubic-bezier(.2,.7,.1,1), opacity .6s;
+  }
+  html:not(.sl-app-boot) body .ctile:hover figure img,
+  html:not(.sl-app-boot) body .tile:hover figure img { transform: scale(1.035); }
+  html:not(.sl-app-boot) body .ctile h3,
+  html:not(.sl-app-boot) body .tile h3 { letter-spacing: -.015em; }
+}
+@media (max-width: 899px) {
+  html:not(.sl-app-boot) body .hero {
+    height: 59svh;
+    min-height: 350px;
+    max-height: 560px;
+    margin: 10px 10px 0;
+    border-radius: 7px;
+  }
+  html:not(.sl-app-boot) body .hero-copy { left: 18px; right: 18px; bottom: 22px; }
+  html:not(.sl-app-boot) body .hero-copy h1 {
+    font-size: clamp(36px,9vw,54px);
+    letter-spacing: -.025em;
+    max-width: 12ch;
+  }
+  html:not(.sl-app-boot) body .sec { padding-top: 38px; }
+  html:not(.sl-app-boot) body .sec-head { margin-bottom: 17px; }
+  html:not(.sl-app-boot) body .sec-head h2 { font-size: clamp(30px,8vw,40px); letter-spacing: -.02em; }
+  html:not(.sl-app-boot) body .ctile,
+  html:not(.sl-app-boot) body .tile { border-radius: 8px; }
+  html:not(.sl-app-boot) body .ctile .info { padding: 10px 10px 12px; }
+  html:not(.sl-app-boot) body .ctile h3 { font-size: 13px; }
+  html:not(.sl-app-boot) body .tile .info { padding: 12px; }
+}
+html:not(.sl-app-boot) body .nav {
+  background: color-mix(in srgb,var(--bg) 88%,transparent);
+  border-bottom-color: color-mix(in srgb,var(--text) 10%,transparent);
+}
+html:not(.sl-app-boot) body .brand { letter-spacing: .16em; }
+html:not(.sl-app-boot) body .btn {
+  transition: transform .25s cubic-bezier(.2,.7,.1,1),filter .25s,box-shadow .25s;
+}
+html:not(.sl-app-boot) body .btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px color-mix(in srgb,var(--accent) 20%,transparent);
+}
+html:not(.sl-app-boot) body .gal-main { border-radius: 8px; }
+html:not(.sl-app-boot) body .page-title { letter-spacing: -.025em; }
+@media (prefers-reduced-motion: reduce) {
+  html:not(.sl-app-boot) body .ctile,
+  html:not(.sl-app-boot) body .tile,
+  html:not(.sl-app-boot) body .btn,
+  html:not(.sl-app-boot) body .ctile figure img,
+  html:not(.sl-app-boot) body .tile figure img {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}
+</style>
+
 </head>
 <body>
 <header class="nav" id="nav"><div class="wrap">
