@@ -1734,6 +1734,7 @@ const BILLS_KEY      = "shaflivs_bills_v2";
 })();
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+window.__SL_DB = db; // Explicit shared client for the separately-scoped storefront AI widget.
 
 /* =====================================================================
    STATE
@@ -6208,7 +6209,9 @@ window.slHeroRemove=async function(i){
       input.value="";messages.push({role:"user",content:text});message("user",text);busy=true;send.disabled=true;send.textContent="…";
       const wait=document.createElement("div");wait.className="sl-ai-msg assistant";wait.textContent="பதில் தயாராகிறது…";log.appendChild(wait);
       try{
-        const result=await db.functions.invoke("shaflivs-store-assistant",{body:{channel:"website",messages:messages.slice(-16)}});
+        const client=window.__SL_DB;
+        if(!client||!client.functions) throw new Error("store_db_unavailable");
+        const result=await client.functions.invoke("shaflivs-store-assistant",{body:{channel:"website",messages:messages.slice(-16)}});
         if(result.error)throw result.error;
         const data=result.data||{};if(data.error)throw new Error(data.error);
         const reply=String(data.reply||"மன்னிக்கவும், மீண்டும் கேளுங்கள்.");
