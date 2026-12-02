@@ -524,7 +524,7 @@ function load(){
     optional(rpc("storefront_whatsapp_contact",{}),null),
     optional(api("app_settings?select=value&key=eq.storefront_theme"),[])
   ]).then(function(r){
-    var th=r[11]&&r[11][0]&&r[11][0].value;startThemes(th);state.heroVideos=((th&&th.hero_videos)||[]).map(safeUrl).filter(function(u){return u&&/\.(mp4|webm)(\?|$)/i.test(u)});if(!state.heroVideos.length){state.heroVideos=(r[9]||[]).map(function(v){return safeUrl(v.video_url)}).filter(Boolean).slice(0,3)}
+    var th=r[11]&&r[11][0]&&r[11][0].value;startThemes(th);state.heroVideos=((th&&th.hero_videos)||[]).map(safeUrl).filter(function(u){return u&&/\.(mp4|webm)(\?|$)/i.test(u)});state.heroFeaturedProduct=null;if(!state.heroVideos.length){var featuredVids=(r[9]||[]).filter(function(v){return safeUrl(v.video_url)}).slice(0,3);state.heroVideos=featuredVids.map(function(v){return safeUrl(v.video_url)});if(featuredVids[0])state.heroFeaturedProduct=state.products.filter(function(p){return p.id===featuredVids[0].product_id})[0]||null}
     var cats=r[0]||[],products=r[1]||[],variants=r[2]||[],images=r[3]||[],stock=r[4]||[],details=r[5]||[],combos=r[6]||[],citems=r[7]||[],cmedia=r[8]||[],videos=r[9]||[],wa=r[10];
     var group=function(list,key){var m={};list.forEach(function(x){(m[x[key]]=m[x[key]]||[]).push(x)});return m};
     var stockMap={};stock.forEach(function(s){stockMap[s.variant_id]=Number(s.quantity)||0});
@@ -634,14 +634,14 @@ function heroSlides(){
 }
 function home(){
   var slides=heroSlides(),cs=state.combos,ps=state.products,cats=state.categories;
-  var featured=cs[0]||null,fp=ps[0]||null;
+  var featured=state.heroFeaturedProduct?null:(cs[0]||null),fp=state.heroFeaturedProduct||(ps[0]||null);
   var title=featured?featured.name:(fp?fp.name:"The complete look, made easy.");
   var price=featured?featured.selling_price:(fp?fp.price:0);
   var mrp=featured?featured.mrp:(fp?fp.mrp:0);
   var heroTarget=featured?"#/combo/"+encodeURIComponent(featured.id):(fp?"#/product/"+encodeURIComponent(fp.slug||fp.id):"#/shop");
   var heroButtons=featured
     ?'<button class="btn gold sm" data-buyc="'+esc(featured.id)+'">Buy Now</button><button class="btn sm" data-addc="'+esc(featured.id)+'">Add to bag</button>'
-    :(fp?'<button class="btn gold sm" data-buyp="'+esc(fp.id)+'" data-variant="'+esc((fp.variants.filter(function(v){return v.stock>0})[0]||{}).id||"")+'">Buy Now</button><a class="btn sm" href="'+heroTarget+'">View product</a>':'<a class="btn gold sm" href="#/shop">Shop now</a>');
+    :(fp?((fp.variants.filter(function(v){return v.stock>0})[0])?'<button class="btn gold sm" data-buyquick="'+esc((fp.variants.filter(function(v){return v.stock>0})[0]).id)+'" data-name="'+esc(fp.name)+'">Buy Now</button><button class="btn sm" data-quick="'+esc((fp.variants.filter(function(v){return v.stock>0})[0]).id)+'" data-name="'+esc(fp.name)+'">Add to bag</button>':'<a class="btn gold sm" href="'+heroTarget+'">View product</a>'):'<a class="btn gold sm" href="#/shop">Shop now</a>');
   var hero='<section class="hero" aria-label="ShafLivs featured products">'+slides.map(function(sl,i){
     return '<div class="hs'+(i===0?' on':'')+'" data-kind="'+sl.t+'">'+(sl.t==="v"
       ?'<video src="'+esc(sl.u)+'" muted playsinline loop preload="metadata"'+(i===0?' autoplay':'')+'></video>'
