@@ -147,6 +147,20 @@ img,video{display:block;max-width:100%}
 .cat span.ic b{font:700 22px var(--serif);color:var(--accent)}
 .cat small{font-size:12px;font-weight:500;line-height:1.25;color:var(--text);overflow-wrap:anywhere}
 @media(min-width:900px){.cat span.ic{width:92px;height:92px}.cat small{font-size:14px}}
+/* Approved SHAFLIVS reference: large photographic category cards and visible content */
+.cats{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.cat{gap:0;padding:7px 7px 10px;background:var(--card);border:1px solid rgba(200,162,74,.28);border-radius:18px;box-shadow:0 8px 20px -4px rgba(20,41,30,.10);overflow:hidden}
+.cat span.ic{display:block;width:100%;height:auto;aspect-ratio:1.2/1;border:0;border-radius:12px;background:var(--bg2)}
+.cat span.ic img{object-fit:cover}
+.cat small{padding:8px 2px 0;font-size:12px;font-weight:700;color:var(--text)}
+@media(min-width:900px){.cats{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.cat{padding:10px 10px 12px}.cat span.ic{width:100%;height:auto;aspect-ratio:1.65/1}.cat small{font-size:15px}}
+/* Keep every product/combo tile visible even if motion observers are unavailable */
+[data-reveal]{visibility:visible;opacity:1;transform:none}
+.ctile,.tile{box-shadow:0 8px 20px -4px rgba(20,41,30,.08);border:1px solid rgba(200,162,74,.25)}
+.combo-collage{display:grid;grid-template-columns:1.1fr .9fr;grid-template-rows:1fr 1fr;gap:4px;height:100%;padding:4px;background:var(--bg2)}
+.combo-collage .cc-img{width:100%;height:100%;object-fit:cover;border-radius:8px;min-height:0}
+.combo-collage .cc-0{grid-row:1 / span 2}
+
 /* products */
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media(min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -271,7 +285,7 @@ img,video{display:block;max-width:100%}
 .loading{min-height:60vh;display:grid;place-items:center;color:var(--text2)}
 .skel{background:linear-gradient(90deg,var(--bg2),color-mix(in srgb,var(--bg2) 50%,var(--card)),var(--bg2));background-size:200% 100%;animation:sk 1.2s infinite;border-radius:var(--r)}
 @keyframes sk{to{background-position:-200% 0}}
-[data-reveal]{opacity:0;transform:translate3d(0,18px,0);transition:opacity .8s var(--silk),transform .8s var(--silk);transition-delay:var(--d,0ms)}
+[data-reveal]{opacity:1;transform:none;transition:transform .35s var(--silk),box-shadow .35s;transition-delay:0ms}
 [data-reveal].in{opacity:1;transform:none}
 #shaflivs-analytics-consent{position:fixed;z-index:60;left:12px;bottom:calc(var(--tab) + 12px);width:min(340px,calc(100% - 24px));background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 12px 40px rgba(0,0,0,.18);font-size:12.5px;line-height:1.5}
 #shaflivs-analytics-consent p{margin:0 0 10px;color:var(--text2)}
@@ -658,7 +672,7 @@ function home(){
     (ps.length?'<div class="grid">'+ps.map(tile).join("")+'</div>'+(ps.length>12?'<p style="text-align:center;margin:18px 0 0"><a class="btn outline" href="#/shop">See all '+ps.length+' products</a></p>':''):emptyBox("New products are on the way","We’re adding new stock. Check back soon."))+'</div></section>';
   var trust='<section class="sec"><div class="wrap"><div class="trust"><div><b>🚚</b>Rayakottai pickup & India delivery</div><div><b>💵</b>Cash on delivery</div><div><b>💬</b>WhatsApp support</div></div></div></section>';
   var help='<section class="sec"><div class="wrap"><div class="help"><div><h3>Need help choosing?</h3><p>Ask about size, colour, combos or delivery.</p></div><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I need help choosing."))+'" target="_blank" rel="noopener">Chat on WhatsApp</a></div></div></section>';
-  return hero+catsSec+combos+products+trust+help+footer()+'<button class="backtop" id="backTop" type="button" aria-label="Back to top">↑</button>';
+  return hero+catsSec+products+combos+trust+help+footer()+'<button class="backtop" id="backTop" type="button" aria-label="Back to top">↑</button>';
 }
 function comboTile(c,i){
   var imgs=(c.images||[]).slice(0,3);
@@ -716,7 +730,7 @@ function productPage(slug){
 /* Below a product: other active products from the same category (real data only) */
 function productRelated(p){
   var catId=p.category&&p.category.id;
-  var similar=catId?state.products.filter(function(x){return x.id!==p.id&&x.status==="active"&&x.category&&x.category.id===catId}).slice(0,8):[];
+  var similar=(catId?state.products.filter(function(x){return x.id!==p.id&&x.status==="active"&&x.category&&x.category.id===catId}):[]);if(similar.length<4){var seenSimilar={};similar.forEach(function(x){seenSimilar[x.id]=1});similar=similar.concat(state.products.filter(function(x){return x.id!==p.id&&x.status==="active"&&!seenSimilar[x.id]}));}similar=similar.slice(0,8);
   var combos=state.combos.filter(function(c){return c.items.some(function(i){return i.product.id===p.id})});
   return (combos.length?'<section class="sec related"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Cross-combo matching</p><h2>Also in These Combos</h2></div><a class="link" href="#/combos">All combos →</a></div><div class="grid3">'+combos.map(comboTile).join("")+'</div></div></section>':'')+
     '<section class="sec related"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Picked to match</p><h2>Similar Products</h2></div><a class="link" href="#/shop">Explore all →</a></div>'+(similar.length?'<div class="grid">'+similar.map(tile).join("")+'</div>':'<p class="hint">More styles coming soon.</p>')+'</div></section>';
@@ -731,7 +745,7 @@ function comboRelated(c){
   c.items.forEach(function(it){var id=it.product&&it.product.id;if(!id||seen[id])return;seen[id]=1;var p=state.products.filter(function(x){return x.id===id})[0];if(p)pieces.push(p)});
   var categoryIds={},pieceIds={};
   pieces.forEach(function(p){pieceIds[p.id]=1;if(p.category&&p.category.id)categoryIds[p.category.id]=1});
-  var similar=state.products.filter(function(p){return p.status==="active"&&!pieceIds[p.id]&&p.category&&categoryIds[p.category.id]}).slice(0,8);
+  var similar=state.products.filter(function(p){return p.status==="active"&&!pieceIds[p.id]&&p.category&&categoryIds[p.category.id]});if(similar.length<4){var seenProducts={};similar.forEach(function(p){seenProducts[p.id]=1});similar=similar.concat(state.products.filter(function(p){return p.status==="active"&&!pieceIds[p.id]&&!seenProducts[p.id]}));}similar=similar.slice(0,8);
   var others=state.combos.filter(function(x){return x.id!==c.id}).map(function(x){var shared=x.items.filter(function(it){return pieceIds[it.product.id]}).length;return {combo:x,shared:shared}}).sort(function(a,b){return b.shared-a.shared}).slice(0,6).map(function(x){return x.combo});
   return (pieces.length?'<section class="sec related"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Inside this combo · also sold separately</p><h2>Shop the Pieces</h2></div><a class="link" href="#/shop">All products →</a></div><div class="grid">'+pieces.map(tile).join("")+'</div></div></section>':'')+
     (similar.length?'<section class="sec related"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">You may also like</p><h2>Similar Products</h2></div><a class="link" href="#/shop">Explore all →</a></div><div class="grid">'+similar.map(tile).join("")+'</div></div></section>':'')+
