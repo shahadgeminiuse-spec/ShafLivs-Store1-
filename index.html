@@ -158,12 +158,12 @@ img,video{display:block;max-width:100%}
 .tile figure img+img{opacity:0}
 .tile:hover figure img+img{opacity:1}
 .tile .tag{position:absolute;top:8px;left:8px;z-index:1;background:rgba(0,0,0,.65);color:#fff;font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px}
-.tile .info{padding:10px 10px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.tile .info{padding:12px 12px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
 .tile .cat-n{font-size:11px;color:var(--text2)}
-.tile h3{margin:0;font-size:13.5px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.tile .row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:auto;flex-wrap:wrap}
-.tile .price{font-size:14.5px}
-.qadd{border:0;background:var(--soft);color:var(--accent);font-weight:700;font-size:12px;border-radius:999px;padding:7px 11px}
+.tile h3{margin:0;font-size:14px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
+.tile .row{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:10px;margin-top:auto}
+.tile .price{font-size:16px}
+.qadd{display:flex;align-items:center;justify-content:center;width:100%;min-height:42px;border:1px solid rgba(255,255,255,.72);background:linear-gradient(135deg,#2E9C75 0%,#1F7A5C 100%);color:#fff;font-weight:700;font-size:12px;border-radius:999px;padding:9px 12px;box-shadow:0 7px 18px rgba(31,122,92,.18),inset 0 1px 0 rgba(255,255,255,.38)}
 .qadd:disabled{opacity:.5}
 .empty{padding:34px 18px;text-align:center;border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
 .empty h2{font:700 28px/1.05 var(--serif);margin:8px 0}
@@ -606,9 +606,9 @@ function comboTile(c,i){
   return '<article class="ctile" data-reveal style="--d:'+((i%3)*70)+'ms"><a class="combo-card-link" href="#/combo/'+encodeURIComponent(c.id)+'"><figure>'+(c.images[0]?'<img src="'+esc(c.images[0])+'" alt="'+esc(c.name)+'" loading="lazy">':'<div class="ph">'+esc(c.name)+'</div>')+'<span class="tag">'+c.items.length+' in 1</span></figure><div class="info"><h3>'+esc(c.name)+'</h3><div class="price">'+money(c.selling_price)+(c.mrp>c.selling_price?'<del>'+money(c.mrp)+'</del>':'')+'</div></div></a><div class="combo-actions"><button type="button" class="btn buy-now" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Buy Now</button><button type="button" class="btn add-secondary" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add to bag</button></div></article>';
 }
 function tile(p,i){
-  var img=p.images[0],img2=p.images[1],one=p.variants.length===1;
-  var add=p.stock?(one?'<button class="qadd" data-quick="'+esc(p.variants[0].id)+'" data-name="'+esc(p.name)+'" aria-label="Add '+esc(p.name)+' to bag">+ Add</button>':'<span class="qadd" aria-hidden="true">Sizes</span>'):'<button class="qadd" disabled>Sold out</button>';
-  return '<div class="tile" data-reveal style="--d:'+((i%4)*60)+'ms"><a href="#/product/'+encodeURIComponent(p.slug||p.id)+'"><figure>'+(img?'<img src="'+esc(img)+'" alt="'+esc(p.name)+'" loading="lazy" decoding="async">':'<div class="ph">Photo coming</div>')+(img2?'<img src="'+esc(img2)+'" alt="" loading="lazy" decoding="async">':'')+(p.stock&&p.stock<=3?'<span class="tag">Only '+p.stock+' left</span>':'')+'</figure></a><div class="info">'+(p.category?'<span class="cat-n">'+esc(p.category.name)+'</span>':'')+'<a href="#/product/'+encodeURIComponent(p.slug||p.id)+'"><h3>'+esc(p.name)+'</h3></a><div class="row"><span class="price">'+priceHtml(p.price,p.mrp)+'</span>'+add+'</div></div></div>';
+  var img=p.images[0],img2=p.images[1],one=p.variants.length===1,href="#/product/"+encodeURIComponent(p.slug||p.id);
+  var add=p.stock?(one?'<button class="qadd" data-quick="'+esc(p.variants[0].id)+'" data-name="'+esc(p.name)+'" aria-label="Add '+esc(p.name)+' to cart">Add to Cart</button>':'<a class="qadd" href="'+href+'">Choose options</a>'):'<button class="qadd" disabled>Sold out</button>';
+  return '<div class="tile" data-reveal style="--d:'+((i%4)*60)+'ms"><a href="'+href+'"><figure>'+(img?'<img src="'+esc(img)+'" alt="'+esc(p.name)+'" loading="lazy" decoding="async">':'<div class="ph">Photo coming</div>')+(img2?'<img src="'+esc(img2)+'" alt="" loading="lazy" decoding="async">':'')+(p.stock&&p.stock<=3?'<span class="tag">Only '+p.stock+' left</span>':'')+'</figure></a><div class="info">'+(p.category?'<span class="cat-n">'+esc(p.category.name)+'</span>':'')+'<a href="'+href+'"><h3>'+esc(p.name)+'</h3></a><div class="row"><span class="price">'+priceHtml(p.price,p.mrp)+'</span>'+add+'</div></div></div>';
 }
 function emptyBox(h,p){return '<div class="empty"><p class="eyebrow">Coming soon</p><h2>'+esc(h)+'</h2><p>'+esc(p)+'</p><a class="btn wa" href="'+esc(waLink("Hello ShafLivs!"))+'" target="_blank" rel="noopener">Message on WhatsApp</a></div>'}
 function footer(){
