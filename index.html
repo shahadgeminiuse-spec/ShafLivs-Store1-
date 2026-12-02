@@ -6172,5 +6172,57 @@ window.slHeroRemove=async function(i){
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",go,{once:true});else go();
 })();
 </script>
+<script>
+/* ShafLivs customer AI — storefront only; reuses the existing secure Edge Function and live catalog. */
+(function(){
+  if (window.__SL_MODE !== "store") return;
+  function boot(){
+    if(document.getElementById("sl-customer-ai")) return;
+    const style=document.createElement("style");
+    style.textContent="#sl-customer-ai{position:fixed;right:16px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:60;font-family:Inter,system-ui,sans-serif}#sl-customer-ai .sl-ai-launch{border:0;border-radius:999px;padding:13px 18px;background:#9f2089;color:#fff;font-weight:700;box-shadow:0 8px 28px #0003}#sl-customer-ai .sl-ai-panel{display:none;position:absolute;right:0;bottom:58px;width:min(360px,calc(100vw - 28px));height:min(560px,70vh);background:#fff;color:#252333;border:1px solid #eadfea;border-radius:18px;box-shadow:0 16px 55px #1b102433;overflow:hidden;flex-direction:column}#sl-customer-ai.open .sl-ai-panel{display:flex}#sl-customer-ai .sl-ai-head{padding:13px 15px;background:#9f2089;color:#fff;display:flex;justify-content:space-between;align-items:center}#sl-customer-ai .sl-ai-head small{display:block;opacity:.85;font-size:11px}#sl-customer-ai .sl-ai-close{background:transparent;border:0;color:#fff;font-size:22px}#sl-customer-ai .sl-ai-log{padding:12px;overflow:auto;display:flex;flex:1;flex-direction:column;gap:9px;background:#fcf9fc}#sl-customer-ai .sl-ai-msg{max-width:88%;padding:10px 12px;border-radius:13px;background:#f1eaf2;font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}#sl-customer-ai .sl-ai-msg.user{align-self:flex-end;background:#9f2089;color:#fff}#sl-customer-ai .sl-ai-msg.assistant{align-self:flex-start}#sl-customer-ai .sl-ai-msg img{width:100%;max-height:190px;object-fit:contain;border-radius:9px;margin-top:8px;background:#fff}#sl-customer-ai .sl-ai-order{display:inline-block;margin-top:9px;padding:9px 12px;border-radius:999px;background:#1f9d55;color:#fff;font-weight:700;text-decoration:none}#sl-customer-ai .sl-ai-compose{display:flex;gap:7px;padding:10px;border-top:1px solid #eee}#sl-customer-ai textarea{min-width:0;flex:1;resize:none;max-height:90px;border:1px solid #e4dce5;border-radius:11px;padding:10px;font:13px Inter,system-ui,sans-serif;color:#222}#sl-customer-ai .sl-ai-send{border:0;border-radius:11px;background:#9f2089;color:#fff;padding:0 14px;font-weight:700}#sl-customer-ai .sl-ai-send:disabled{opacity:.5}@media(max-width:480px){#sl-customer-ai{right:12px}#sl-customer-ai .sl-ai-panel{right:-2px}}";
+    document.head.appendChild(style);
+    const root=document.createElement("div");
+    root.id="sl-customer-ai";
+    root.innerHTML='<section class="sl-ai-panel" role="dialog" aria-label="ShafLivs AI shopping assistant"><header class="sl-ai-head"><div><b>ShafLivs AI Assistant ✨</b><small>Products · Price · Size · Stock · Orders</small></div><button class="sl-ai-close" type="button" aria-label="Close">×</button></header><div class="sl-ai-log" aria-live="polite"></div><form class="sl-ai-compose"><textarea rows="1" maxlength="800" placeholder="என்ன தேவைன்னு கேளுங்க…"></textarea><button class="sl-ai-send" type="submit">Send</button></form></section><button class="sl-ai-launch" type="button">✨ Ask ShafLivs AI</button>';
+    document.body.appendChild(root);
+    const log=root.querySelector(".sl-ai-log"), form=root.querySelector("form"), input=root.querySelector("textarea"), send=root.querySelector(".sl-ai-send");
+    const messages=[];
+    let busy=false;
+    function message(role,text,images,order){
+      const el=document.createElement("div");el.className="sl-ai-msg "+role;el.textContent=String(text||"");
+      (images||[]).forEach(function(item){
+        try{const u=new URL(item.url);if(u.protocol!=="https:")return;const im=document.createElement("img");im.src=u.href;im.alt=item.name||"ShafLivs product";im.loading="lazy";el.appendChild(im);}catch(_){}
+      });
+      if(order&&order.ready&&order.phone){
+        const phone=String(order.phone).replace(/\D/g,"");
+        if(phone){const link=document.createElement("a");link.className="sl-ai-order";link.target="_blank";link.rel="noopener noreferrer";link.href="https://wa.me/"+phone+"?text="+encodeURIComponent("ShafLivs Store order enquiry:\n"+order.summary+"\nPlease review and confirm.");link.textContent="Send order details to our team on WhatsApp";el.appendChild(link);}
+      }
+      log.appendChild(el);log.scrollTop=log.scrollHeight;
+    }
+    function toggle(open){root.classList.toggle("open",open);if(open)input.focus();}
+    root.querySelector(".sl-ai-launch").addEventListener("click",()=>toggle(!root.classList.contains("open")));
+    root.querySelector(".sl-ai-close").addEventListener("click",()=>toggle(false));
+    message("assistant","வணக்கம்! 👋 ShafLivs Store-க்கு வரவேற்கிறோம். Shirts, combos, size, colour, price, stock அல்லது order பற்றி என்ன வேண்டுமானாலும் கேளுங்கள். நான் உதவுகிறேன்.");
+    form.addEventListener("submit",async function(ev){
+      ev.preventDefault();const text=String(input.value||"").trim();if(!text||busy)return;
+      input.value="";messages.push({role:"user",content:text});message("user",text);busy=true;send.disabled=true;send.textContent="…";
+      const wait=document.createElement("div");wait.className="sl-ai-msg assistant";wait.textContent="பதில் தயாராகிறது…";log.appendChild(wait);
+      try{
+        const result=await db.functions.invoke("shaflivs-store-assistant",{body:{channel:"website",messages:messages.slice(-16)}});
+        if(result.error)throw result.error;
+        const data=result.data||{};if(data.error)throw new Error(data.error);
+        const reply=String(data.reply||"மன்னிக்கவும், மீண்டும் கேளுங்கள்.");
+        messages.push({role:"assistant",content:reply});
+        wait.remove();
+        message("assistant",reply,data.images||[],{ready:data.order_ready===true,phone:data.phone,summary:data.order_summary});
+      }catch(err){
+        wait.remove();message("assistant","மன்னிக்கவும், இப்போது பதில் பெற முடியவில்லை. கொஞ்சம் நேரம் கழித்து மீண்டும் முயற்சி செய்யுங்கள்.");
+        console.warn("ShafLivs website AI:",err);
+      }finally{busy=false;send.disabled=false;send.textContent="Send";input.focus();}
+    });
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
+})();
+</script>
 </body>
 </html>
