@@ -122,8 +122,8 @@ img,video{display:block;max-width:100%}
 .sec-head h2{font:700 clamp(26px,6vw,42px)/1 var(--serif);margin:4px 0 0}
 .sec-head p{margin:4px 0 0;color:var(--text2);font-size:13px}
 /* combos: 3 per row, 2 rows */
-.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-@media(min-width:900px){.grid3{gap:22px}}
+.grid3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:900px){.grid3{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}}
 .ctile{display:block;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;transition:transform .3s var(--silk),box-shadow .3s}
 .ctile:hover{transform:translateY(-3px);box-shadow:0 10px 26px color-mix(in srgb,var(--text) 12%,transparent)}
 .ctile figure{margin:0;position:relative;aspect-ratio:4/5;background:var(--bg2)}
@@ -502,10 +502,9 @@ function load(){
       var media=(mediaMap[c.id]||[]).slice().sort(function(a,b){return a.position-b.position});
       var imgs=media.filter(function(m){return m.media_type==="image"}).map(function(m){return safeUrl(m.media_url)}).filter(Boolean);
       var vid=media.filter(function(m){return m.media_type==="video"}).map(function(m){return safeUrl(m.media_url)}).filter(Boolean)[0]||"";
-      var comp=items.map(function(x){return x.product.images[0]}).filter(Boolean);
       var mrp=Number(c.mrp)||items.reduce(function(s,x){return s+(x.variant.mrp||x.variant.selling_price)*x.quantity},0);
       var st=items.length?Math.min.apply(null,items.map(function(x){return Math.floor(x.variant.stock/Math.max(1,x.quantity))})):0;
-      return Object.assign({},c,{items:items,images:imgs.length?imgs:comp,video:vid,mrp:mrp,selling_price:Number(c.selling_price)||0,stock:st});
+      return Object.assign({},c,{items:items,images:imgs,video:vid,mrp:mrp,selling_price:Number(c.selling_price)||0,stock:st});
     }).filter(function(c){return c.items.length});
     state.whatsapp=wa&&wa.phone_number?String(wa.phone_number).replace(/\D/g,""):"";
     state.loaded=true;
