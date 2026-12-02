@@ -401,6 +401,7 @@ if(window.__SL_MODE!=="store") return; // admin / insights boot instead (see bot
 /* ===== Config ===== */
 var SUPABASE_URL="https://acxhrvrnemkpgzrozlqd.supabase.co";
 var SUPABASE_KEY="sb_publishable_PMrmFM8XhEJ8qx0CcmpfWA_U2V3RdFq"; // publishable key only — RLS protects the data
+window.__SL_SB={url:SUPABASE_URL,key:SUPABASE_KEY}; // shared with the storefront AI chat widget (publishable key only)
 var BAG_KEY="shaflivs_bag_v2";
 var HERO_MS=4500; // hero picture changes every 4.5 s
 
@@ -6219,10 +6220,20 @@ window.slHeroRemove=async function(i){
       const wait=document.createElement("div");wait.className="sl-ai-msg assistant";wait.textContent="பதில் தயாராகிறது…";log.appendChild(wait);
       try{
         const client=window.__SL_DB;
-        if(!client||!client.functions) throw new Error("store_db_unavailable");
-        const result=await client.functions.invoke("shaflivs-store-assistant",{body:{channel:"website",messages:messages.slice(-16)}});
-        if(result.error)throw result.error;
-        const data=result.data||{};if(data.error)throw new Error(data.error);
+        let data;
+        if(client&&client.functions){
+          const result=await client.functions.invoke("shaflivs-store-assistant",{body:{channel:"website",messages:messages.slice(-16)}});
+          if(result.error)throw result.error;
+          data=result.data||{};
+        }else{
+          // Storefront has no Supabase client (only the admin app creates one), so call the Edge Function directly.
+          const sb=window.__SL_SB;
+          if(!sb||!sb.url||!sb.key) throw new Error("store_db_unavailable");
+          const res=await fetch(sb.url+"/functions/v1/shaflivs-store-assistant",{method:"POST",headers:{"Content-Type":"application/json",apikey:sb.key},body:JSON.stringify({channel:"website",messages:messages.slice(-16)})});
+          data=await res.json().catch(function(){return {}});
+          if(!res.ok)throw new Error(data.error||("http_"+res.status));
+        }
+        if(data.error)throw new Error(data.error);
         const reply=String(data.reply||"மன்னிக்கவும், மீண்டும் கேளுங்கள்.");
         messages.push({role:"assistant",content:reply});
         wait.remove();
