@@ -361,6 +361,17 @@ html:not(.sl-app-boot) .banner{
 }
 
 
+html:not(.sl-app-boot) .menu-toggle{display:grid}
+html:not(.sl-app-boot) .brand{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
+html:not(.sl-app-boot) .menu-overlay{position:fixed;inset:0;z-index:65;background:rgba(12,20,15,.45);opacity:0;visibility:hidden;transition:.25s}
+html:not(.sl-app-boot) .menu-overlay.open{opacity:1;visibility:visible}
+html:not(.sl-app-boot) .menu-drawer{position:fixed;z-index:66;left:0;top:0;bottom:0;width:min(360px,88vw);background:#FAF6EE;transform:translateX(-102%);transition:transform .35s cubic-bezier(.2,.7,.1,1);box-shadow:12px 0 36px rgba(20,41,30,.18);display:flex;flex-direction:column}
+html:not(.sl-app-boot) .menu-drawer.open{transform:none}
+html:not(.sl-app-boot) .menu-head{display:flex;justify-content:space-between;align-items:center;padding:20px;border-bottom:1px solid rgba(200,162,74,.3);font-family:Georgia,serif;letter-spacing:.18em}
+html:not(.sl-app-boot) .menu-head button{width:36px;height:36px;border:1px solid rgba(200,162,74,.35);border-radius:50%;background:#fffdf8;font-size:23px;color:#14291E}
+html:not(.sl-app-boot) .menu-body{padding:14px 18px;overflow:auto}
+html:not(.sl-app-boot) .menu-body a{display:block;padding:13px 8px;border-bottom:1px solid rgba(200,162,74,.2);font-weight:600;color:#14291E}
+@media(min-width:900px){html:not(.sl-app-boot) .menu-toggle{display:none}html:not(.sl-app-boot) .brand{position:static;transform:none}}
 /* ===== SHAFLIVS forest + gold approved customer storefront ===== */
 html:not(.sl-app-boot) body{background:linear-gradient(180deg,#FAF6EE 0%,#F7F1E5 58%,#F1E7D6 100%)!important;color:#111827!important}
 html:not(.sl-app-boot) .nav,html:not(.sl-app-boot) .tabbar,html:not(.sl-app-boot) .searchbar,html:not(.sl-app-boot) .bag{background:rgba(250,246,238,.94)!important;border-color:rgba(200,162,74,.28)!important;box-shadow:0 8px 24px rgba(20,41,30,.07)!important}
@@ -407,6 +418,7 @@ html:not(.sl-app-boot) .policy-copy p{color:#374151}
 </head>
 <body>
 <header class="nav" id="nav"><div class="wrap">
+  <button class="ibtn menu-toggle" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="#/" aria-label="ShafLivs home">SHAFLIVS</a>
   <nav class="links" aria-label="Main">
     <a href="#/" data-nav="">Home</a><a href="#/combos" data-nav="combos">Combos</a><a href="#/shop" data-nav="shop">Products</a><a href="#/about" data-nav="about">Our Story</a><a href="#/contact" data-nav="contact">Contact</a><a href="#admin" data-admin>Admin / Staff</a>
@@ -417,6 +429,8 @@ html:not(.sl-app-boot) .policy-copy p{color:#374151}
   </div>
 </div></header>
 <div class="searchbar" id="searchbar"><div class="wrap"><label class="sr" for="searchInput">Search products</label><input id="searchInput" type="search" placeholder="Search shirts, pants, watches, combos…" autocomplete="off"></div></div>
+<div class="menu-overlay" id="menuOverlay"></div>
+<aside class="menu-drawer" id="menuDrawer" aria-label="Store menu" aria-hidden="true"><div class="menu-head"><strong>SHAFLIVS</strong><button type="button" id="menuClose" aria-label="Close menu">×</button></div><div class="menu-body" id="menuLinks"></div></aside>
 
 <main id="app"><div class="wrap"><div class="skel" style="height:38svh;margin-top:10px"></div></div></main>
 
@@ -537,10 +551,10 @@ function load(){
       var media=(mediaMap[c.id]||[]).slice().sort(function(a,b){return a.position-b.position});
       var imgs=media.filter(function(m){return m.media_type==="image"}).map(function(m){return safeUrl(m.media_url)}).filter(Boolean);
       var vid=media.filter(function(m){return m.media_type==="video"}).map(function(m){return safeUrl(m.media_url)}).filter(Boolean)[0]||"";
-      var comp=items.map(function(x){return x.product.images[0]}).filter(Boolean);
+      var comp=[];items.forEach(function(x){comp=comp.concat(x.product.images||[])});
       var mrp=Number(c.mrp)||items.reduce(function(s,x){return s+(x.variant.mrp||x.variant.selling_price)*x.quantity},0);
       var st=items.length?Math.min.apply(null,items.map(function(x){return Math.floor(x.variant.stock/Math.max(1,x.quantity))})):0;
-      return Object.assign({},c,{items:items,images:imgs.length?imgs:comp,video:vid,mrp:mrp,selling_price:Number(c.selling_price)||0,stock:st});
+      return Object.assign({},c,{items:items,images:uniq(imgs.concat(comp)),video:vid,mrp:mrp,selling_price:Number(c.selling_price)||0,stock:st});
     }).filter(function(c){return c.items.length});
     state.whatsapp=wa&&wa.phone_number?String(wa.phone_number).replace(/\D/g,""):"";
     state.loaded=true;
@@ -636,7 +650,7 @@ function home(){
   var combos='<section class="sec"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Curated value sets</p><h2>Combos</h2></div><a class="link" href="#/combos">View all →</a></div>'+
     (cs.length?'<div class="grid3">'+cs.slice(0,6).map(comboTile).join("")+'</div>':emptyBox("New combos are on the way","Explore our single products while we prepare more sets."))+'</div></section>';
   var products='<section class="sec"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Shop single pieces</p><h2>Related Products</h2></div><a class="link" href="#/shop">View all →</a></div>'+
-    (ps.length?'<div class="grid">'+ps.slice(0,12).map(tile).join("")+'</div>'+(ps.length>12?'<p style="text-align:center;margin:18px 0 0"><a class="btn outline" href="#/shop">See all '+ps.length+' products</a></p>':''):emptyBox("New products are on the way","We’re adding new stock. Check back soon."))+'</div></section>';
+    (ps.length?'<div class="grid">'+ps.map(tile).join("")+'</div>'+(ps.length>12?'<p style="text-align:center;margin:18px 0 0"><a class="btn outline" href="#/shop">See all '+ps.length+' products</a></p>':''):emptyBox("New products are on the way","We’re adding new stock. Check back soon."))+'</div></section>';
   var trust='<section class="sec"><div class="wrap"><div class="trust"><div><b>🚚</b>Rayakottai pickup & India delivery</div><div><b>💵</b>Cash on delivery</div><div><b>💬</b>WhatsApp support</div></div></div></section>';
   var help='<section class="sec"><div class="wrap"><div class="help"><div><h3>Need help choosing?</h3><p>Ask about size, colour, combos or delivery.</p></div><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I need help choosing."))+'" target="_blank" rel="noopener">Chat on WhatsApp</a></div></div></section>';
   return hero+catsSec+combos+products+trust+help+footer()+'<button class="backtop" id="backTop" type="button" aria-label="Back to top">↑</button>';
@@ -691,7 +705,7 @@ function productPage(slug){
   track("product_view",p.id);
   var specs=[["Category",p.category&&p.category.name],["Colour",colorsText(p)],["Sizes",sizesText(p)],["Fabric",p.details.fabric],["Details",highlights(p)],["Care",p.details.wash_care],["Brand",p.brand]].filter(function(s){return s[1]});
   var inCombos=state.combos.filter(function(c){return c.items.some(function(i){return i.product.id===p.id})});
-  return '<section class="page"><div class="wrap"><button class="back" data-back>← Back</button><div class="pd"><div>'+gallery(p.images,p.videos,p.name)+'</div><div class="pd-copy"><p class="eyebrow">'+esc(p.category?p.category.name:"ShafLivs")+'</p><h1>'+esc(p.name)+'</h1>'+(p.description?'<p class="desc">'+esc(p.description)+'</p>':'')+'<div class="price">'+priceHtml(p.price,p.mrp)+'</div><p class="stock">'+(p.stock?(p.stock<=3?"Hurry — only "+p.stock+" left":"In stock"):"Sold out — ask us for a restock")+'</p>'+sizePicker(p)+'<div class="buy-row"><button class="btn" data-buyp="'+esc(p.id)+'" '+(p.variants.length===1?'data-variant="'+esc(p.variants[0].id)+'"':'')+' '+(p.stock?'':'disabled')+'>'+(p.stock?'Buy Now':'Sold out')+'</button><button class="btn outline" data-addp="'+esc(p.id)+'" '+(p.variants.length===1?'data-variant="'+esc(p.variants[0].id)+'"':'')+' '+(p.stock?'':'disabled')+'>Add to bag</button><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I'm interested in: "+p.name))+'" target="_blank" rel="noopener">Ask on WhatsApp</a></div>'+(specs.length?'<dl class="specs">'+specs.map(function(s){return '<div><dt>'+esc(s[0])+'</dt><dd>'+esc(s[1])+'</dd></div>'}).join("")+'</dl>':'')+(inCombos.length?'<div class="inside"><p class="eyebrow" style="margin:0 0 8px">Also in these combos</p>'+inCombos.map(function(c){return '<a href="#/combo/'+encodeURIComponent(c.id)+'">'+(c.images[0]?'<img src="'+esc(c.images[0])+'" alt="">':'<div></div>')+'<div><strong>'+esc(c.name)+'</strong><small>'+money(c.selling_price)+' · '+c.items.length+' pieces</small></div></a>'}).join("")+'</div>':'')+'<p class="hint">Colours can look slightly different on screens. Not sure about size? Message us before ordering.</p></div></div></div></section>'+productRelated(p)+footer();
+  return '<section class="page"><div class="wrap"><button class="back" data-back>← Back</button><div class="pd"><div>'+gallery(p.images,p.videos,p.name)+'</div><div class="pd-copy"><p class="eyebrow">'+esc(p.category?p.category.name:"ShafLivs")+'</p><h1>'+esc(p.name)+'</h1>'+(p.description?'<p class="desc">'+esc(p.description)+'</p>':'')+'<div class="price">'+priceHtml(p.price,p.mrp)+'</div><p class="stock">'+(p.stock?(p.stock<=3?"Hurry — only "+p.stock+" left":"In stock"):"Sold out — ask us for a restock")+'</p>'+sizePicker(p)+'<div class="buy-row"><button class="btn gold" data-buyp="'+esc(p.id)+'" '+(p.variants.length===1?'data-variant="'+esc(p.variants[0].id)+'"':'')+' '+(p.stock?'':'disabled')+'>'+(p.stock?'Buy Now':'Sold out')+'</button><button class="btn outline" data-addp="'+esc(p.id)+'" '+(p.variants.length===1?'data-variant="'+esc(p.variants[0].id)+'"':'')+' '+(p.stock?'':'disabled')+'>Add to bag</button><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I'm interested in: "+p.name))+'" target="_blank" rel="noopener">Ask on WhatsApp</a></div>'+(specs.length?'<dl class="specs">'+specs.map(function(s){return '<div><dt>'+esc(s[0])+'</dt><dd>'+esc(s[1])+'</dd></div>'}).join("")+'</dl>':'')+(inCombos.length?'<div class="inside"><p class="eyebrow" style="margin:0 0 8px">Also in these combos</p>'+inCombos.map(function(c){return '<a href="#/combo/'+encodeURIComponent(c.id)+'">'+(c.images[0]?'<img src="'+esc(c.images[0])+'" alt="">':'<div></div>')+'<div><strong>'+esc(c.name)+'</strong><small>'+money(c.selling_price)+' · '+c.items.length+' pieces</small></div></a>'}).join("")+'</div>':'')+'<p class="hint">Colours can look slightly different on screens. Not sure about size? Message us before ordering.</p></div></div></div></section>'+productRelated(p)+footer();
 }
 /* Below a product: other active products from the same category (real data only) */
 function productRelated(p){
@@ -703,7 +717,7 @@ function productRelated(p){
 }
 function comboPage(id){
   var c=comboById(id);if(!c)return notFound();
-  return '<section class="page"><div class="wrap"><button class="back" onclick="location.hash=\'#/combos\'">← All combos</button><div class="pd"><div>'+gallery(c.images,c.video?[c.video]:[],c.name)+'</div><div class="pd-copy"><p class="eyebrow">Combo · '+c.items.length+' pieces</p><h1>'+esc(c.name)+'</h1><p class="desc">'+esc(c.description||"A coordinated look, brought together as one combo.")+'</p><div class="price">'+priceHtml(c.selling_price,c.mrp)+'</div><p class="stock">'+(c.stock?c.stock+" combo"+(c.stock>1?"s":"")+" ready":"Currently unavailable")+'</p><div class="buy-row"><button class="btn" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add combo to bag</button><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I'm interested in the combo: "+c.name))+'" target="_blank" rel="noopener">Ask on WhatsApp</a></div><div class="inside"><p class="eyebrow" style="margin:16px 0 8px">Inside this combo</p>'+c.items.map(function(it){return '<a href="#/product/'+encodeURIComponent(it.product.slug||it.product.id)+'">'+(it.product.images[0]?'<img src="'+esc(it.product.images[0])+'" alt="">':'<div></div>')+'<div><strong>'+esc(it.product.name)+'</strong><small>'+esc([it.variant.size&&"Size "+it.variant.size,it.variant.color,"Qty "+it.quantity].filter(Boolean).join(" · "))+'</small></div></a>'}).join("")+'</div><button class="btn" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Checkout this combo</button></div></div></div></section>'+comboRelated(c)+footer();
+  return '<section class="page"><div class="wrap"><button class="back" onclick="location.hash=\'#/combos\'">← All combos</button><div class="pd"><div>'+gallery(c.images,c.video?[c.video]:[],c.name)+'</div><div class="pd-copy"><p class="eyebrow">Combo · '+c.items.length+' pieces</p><h1>'+esc(c.name)+'</h1><p class="desc">'+esc(c.description||"A coordinated look, brought together as one combo.")+'</p><div class="price">'+priceHtml(c.selling_price,c.mrp)+'</div><p class="stock">'+(c.stock?c.stock+" combo"+(c.stock>1?"s":"")+" ready":"Currently unavailable")+'</p><div class="buy-row"><button class="btn" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add combo to bag</button><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I'm interested in the combo: "+c.name))+'" target="_blank" rel="noopener">Ask on WhatsApp</a></div><div class="inside"><p class="eyebrow" style="margin:16px 0 8px">Inside this combo</p>'+c.items.map(function(it){return '<a href="#/product/'+encodeURIComponent(it.product.slug||it.product.id)+'">'+(it.product.images[0]?'<img src="'+esc(it.product.images[0])+'" alt="">':'<div></div>')+'<div><strong>'+esc(it.product.name)+'</strong><small>'+esc([it.variant.size&&"Size "+it.variant.size,it.variant.color,"Qty "+it.quantity].filter(Boolean).join(" · "))+'</small></div></a>'}).join("")+'</div><button class="btn gold" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Buy Now</button></div></div></div></section>'+comboRelated(c)+footer();
 }
 /* Below a combo: its pieces sold separately, then other combos */
 function comboRelated(c){
@@ -721,7 +735,7 @@ function checkoutPage(){
   var lines=bagLines(),total=lines.reduce(function(a,l){return a+l.price*l.qty},0);
   if(!lines.length)return '<section class="page"><div class="wrap">'+emptyBox("Your bag is empty","Add a combo or a product first.")+'</div></section>'+footer();
   track("checkout_start");
-  return '<section class="page"><div class="wrap"><p class="eyebrow">Almost done</p><h1 class="page-title">Delivery details</h1><div class="pd"><form id="checkoutForm"><div class="form"><div class="field"><label for="name">Full name *</label><input id="name" name="name" autocomplete="name" required maxlength="120"></div><div class="field"><label for="phone">Mobile number *</label><input id="phone" name="phone" autocomplete="tel" inputmode="tel" pattern="[0-9+() -]{10,20}" required maxlength="20"></div><div class="field full"><label for="a1">Address (house, street) *</label><input id="a1" name="address1" autocomplete="address-line1" required maxlength="250"></div><div class="field full"><label for="a2">Area / landmark</label><input id="a2" name="address2" autocomplete="address-line2" maxlength="250"></div><div class="field"><label for="city">Town / city *</label><input id="city" name="city" autocomplete="address-level2" required maxlength="100"></div><div class="field"><label for="st">State *</label><input id="st" name="state" autocomplete="address-level1" value="Tamil Nadu" required maxlength="100"></div><div class="field"><label for="pin">PIN code *</label><input id="pin" name="pin" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{6}" required maxlength="6"></div><div class="field full"><label for="notes">Note for us</label><textarea id="notes" name="notes" maxlength="500" placeholder="Size questions, delivery time…"></textarea></div></div><p class="hint">Your details and items are saved on this website first. After you tap Confirm Order, WhatsApp will show the order summary. Reply YES there only after checking every detail.</p><button class="btn" id="placeOrder" style="width:100%">Confirm Order</button></form><aside><div class="summary"><p class="eyebrow" style="margin:0 0 6px">Your order</p>'+lines.map(function(l){return '<div class="srow"><span>'+esc(l.name)+(l.sub?' · '+esc(l.sub):'')+' × '+l.qty+'</span><strong>'+money(l.price*l.qty)+'</strong></div>'}).join("")+'<div class="srow total"><span>Total</span><span>'+money(total)+'</span></div></div></aside></div></div></section>'+footer();
+  return '<section class="page"><div class="wrap"><p class="eyebrow">Almost done</p><h1 class="page-title">Delivery details</h1><div class="pd"><form id="checkoutForm"><div class="form"><div class="field"><label for="name">Full name *</label><input id="name" name="name" autocomplete="name" required maxlength="120"></div><div class="field"><label for="phone">Mobile number *</label><input id="phone" name="phone" autocomplete="tel" inputmode="tel" pattern="[0-9+() -]{10,20}" required maxlength="20"></div><div class="field full"><label for="a1">Address (house, street) *</label><input id="a1" name="address1" autocomplete="address-line1" required maxlength="250"></div><div class="field full"><label for="a2">Area / landmark</label><input id="a2" name="address2" autocomplete="address-line2" maxlength="250"></div><div class="field"><label for="city">Town / city *</label><input id="city" name="city" autocomplete="address-level2" required maxlength="100"></div><div class="field"><label for="st">State *</label><input id="st" name="state" autocomplete="address-level1" value="Tamil Nadu" required maxlength="100"></div><div class="field"><label for="pin">PIN code *</label><input id="pin" name="pin" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{6}" required maxlength="6"></div><div class="field full"><label for="notes">Note for us</label><textarea id="notes" name="notes" maxlength="500" placeholder="Size questions, delivery time…"></textarea></div></div><p class="hint">Website orders are Cash on Delivery (COD). PhonePe and Google Pay (UPI) are accepted in person at collection or delivery. Your order is saved on this website first; WhatsApp is used for confirmation. Reply YES there only after checking every detail.</p><button class="btn" id="placeOrder" style="width:100%">Confirm Order</button></form><aside><div class="summary"><p class="eyebrow" style="margin:0 0 6px">Your order</p>'+lines.map(function(l){return '<div class="srow"><span>'+esc(l.name)+(l.sub?' · '+esc(l.sub):'')+' × '+l.qty+'</span><strong>'+money(l.price*l.qty)+'</strong></div>'}).join("")+'<div class="srow total"><span>Total</span><span>'+money(total)+'</span></div></div></aside></div></div></section>'+footer();
 }
 function aboutPage(){
   var img=(state.products[0]&&state.products[0].images[0])||(state.categories[0]&&state.categories[0].image_url)||"";
@@ -771,6 +785,17 @@ function route(){
   if(lenis)lenis.scrollTo(0,{immediate:true});else window.scrollTo(0,0);
   heroI=0;initHero();
 }
+function openMenu(){
+  var drawer=$("#menuDrawer"),overlay=$("#menuOverlay"),links=$("#menuLinks");
+  if(!drawer||!overlay||!links)return;
+  links.innerHTML='<a href="#/">Home</a><a href="#/combos">Combos</a><a href="#/shop">All Products</a>'+state.categories.map(function(c){return '<a href="'+(isComboCat(c)?'#/combos':'#/shop/'+encodeURIComponent(c.slug||c.id))+'">'+esc(c.name)+'</a>'}).join("")+'<a href="#/about">About Us</a><a href="#/terms">Terms & Conditions</a><a href="#/returns">Return & Exchange</a><a href="#/shipping">Shipping & Delivery</a><a href="#admin" data-admin>Admin / Staff Login</a>';
+  drawer.classList.add("open");overlay.classList.add("open");drawer.setAttribute("aria-hidden","false");$("#menuBtn").setAttribute("aria-expanded","true");
+}
+function closeMenu(){
+  var drawer=$("#menuDrawer"),overlay=$("#menuOverlay");
+  if(drawer)drawer.classList.remove("open");if(overlay)overlay.classList.remove("open");
+  if(drawer)drawer.setAttribute("aria-hidden","true");if($("#menuBtn"))$("#menuBtn").setAttribute("aria-expanded","false");
+}
 function wire(){
   $$("[data-buyp]").forEach(function(b){b.onclick=function(){var p=state.products.filter(function(x){return x.id===b.dataset.buyp})[0];if(!p)return;var selected=$(".sizes .on"),vid=selected?selected.dataset.v:b.dataset.variant;if(!vid){toast("Please choose a size first.");return}var v=p.variants.filter(function(x){return x.id===vid})[0];if(!v||v.stock<1){toast("This size is currently out of stock.");return}var key="v:"+vid,qty=(Number(state.bag[key])||0)+1;if(qty>v.stock){toast("Only "+v.stock+" available right now.");return}state.bag[key]=qty;saveBag();location.hash="#/checkout"}});
   $$("[data-addp]").forEach(function(b){b.onclick=function(){
@@ -786,7 +811,10 @@ function wire(){
   $$("[data-addc]").forEach(function(b){b.onclick=function(){addToBag("c:"+b.dataset.addc)}});
   $$("[data-buyc]").forEach(function(b){b.onclick=function(){addToBag("c:"+b.dataset.buyc);location.hash="#/checkout"}});
   $$(".sizes").forEach(function(g){$$("button",g).forEach(function(b){b.onclick=function(){$$("button",g).forEach(function(x){x.classList.remove("on");x.setAttribute("aria-checked","false")});b.classList.add("on");b.setAttribute("aria-checked","true")}})});
-  $$("[data-openbag]").forEach(function(b){b.onclick=openBag});
+  $("[data-openbag]").forEach(function(b){b.onclick=openBag});
+  if($("#menuBtn"))$("#menuBtn").onclick=openMenu;
+  if($("#menuClose"))$("#menuClose").onclick=closeMenu;
+  if($("#menuOverlay"))$("#menuOverlay").onclick=closeMenu;
   $$("[data-back]").forEach(function(b){b.onclick=function(){if(history.length>1)history.back();else location.hash="#/shop"}});
   var gd=$("#galData");if(gd){var media=JSON.parse(gd.textContent),main=$("#galMain"),name=($("h1")||{}).textContent||"",cur=0;
     var sel=function(i){cur=i;main.innerHTML=mediaEl(media[i],name,i+1);$$(".thumbs button").forEach(function(t,k){t.classList.toggle("on",k===i);t.setAttribute("aria-selected",k===i)});var im=$("img",main);if(im)im.onclick=function(){openZoom(im.src,im.alt)}};
@@ -841,9 +869,7 @@ function initHero(){
   function media(k){return sl[k]&&sl[k].querySelector("video")}
   function schedule(){
     clearTimeout(heroT);if(n<2)return;
-    var v=media(heroI);
-    if(v){v.onended=function(){go(heroI+1,1)};heroT=setTimeout(function(){go(heroI+1,1)},12000)}
-    else heroT=setTimeout(function(){if(!document.hidden)go(heroI+1,1);else schedule()},HERO_MS);
+    heroT=setTimeout(function(){if(!document.hidden)go(heroI+1,1);else schedule()},HERO_MS);
   }
   function play(k){sl.forEach(function(s,j){var v=media(j);if(!v)return;if(j===k){try{v.currentTime=0}catch(e){}var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}else v.pause()})}
   function go(k,dir){
@@ -877,7 +903,8 @@ function initHero(){
     dx=0;
   }
   box.addEventListener("pointerup",end);box.addEventListener("pointercancel",end);box.addEventListener("pointerleave",end);
-  dots.forEach(function(d,j){d.onclick=function(){clearTimeout(heroT);go(j,j>heroI?1:-1)}});\n  box.addEventListener("pointerup",function(e){if(e.target.closest("a,button"))schedule()});
+  dots.forEach(function(d,j){d.onclick=function(){clearTimeout(heroT);go(j,j>heroI?1:-1)}});
+  box.addEventListener("pointerup",function(e){if(e.target.closest("a,button"))schedule()});
   heroI=0;play(0);schedule();
 }
 
@@ -909,7 +936,7 @@ updateCount();
 $("#bagBtn").onclick=openBag;$("#tabBag").onclick=openBag;$("#bagClose").onclick=closeBag;$("#scrim").onclick=closeBag;
 $("#zoomClose").onclick=closeZoom;$("#zoom").onclick=function(e){if(e.target.id==="zoom")closeZoom()};
 document.addEventListener("keydown",function(e){
-  if(e.key==="Escape"){closeBag();closeZoom();$("#searchbar").classList.remove("open")}
+  if(e.key==="Escape"){closeBag();closeZoom();closeMenu();$("#searchbar").classList.remove("open")}
   if(e.key==="Tab"&&$("#bag").classList.contains("open")){var f=$$("#bag button,#bag a,#bag input").filter(function(x){return x.offsetParent}),a=f[0],z=f[f.length-1];if(!f.length)return;if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}
 });
 $("#searchBtn").onclick=function(){var s=$("#searchbar"),o=!s.classList.contains("open");s.classList.toggle("open",o);this.setAttribute("aria-expanded",o);if(o)$("#searchInput").focus()};
@@ -6295,7 +6322,8 @@ window.slHeroRemove=async function(i){
           // Storefront has no Supabase client (only the admin app creates one), so call the Edge Function directly.
           const sb=window.__SL_SB;
           if(!sb||!sb.url||!sb.key) throw new Error("store_db_unavailable");
-          const res=await fetch(sb.url+"/functions/v1/"+(location.hostname.endsWith(".vercel.app")?"shaflivs-store-assistant-preview":"shaflivs-store-assistant")+",{method:"POST",headers:{"Content-Type":"application/json",apikey:sb.key},body:JSON.stringify({channel:"website",messages:messages.slice(-16)})});
+          const functionName=location.hostname.endsWith(".vercel.app")?"shaflivs-store-assistant-preview":"shaflivs-store-assistant";
+          const res=await fetch(sb.url+"/functions/v1/"+functionName,{method:"POST",headers:{"Content-Type":"application/json",apikey:sb.key},body:JSON.stringify({channel:"website",messages:messages.slice(-16)})});
           data=await res.json().catch(function(){return {}});
           if(!res.ok)throw new Error(data.error||("http_"+res.status));
         }
