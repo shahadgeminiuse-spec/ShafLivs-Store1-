@@ -402,6 +402,15 @@ html[data-theme] .cat,html[data-theme] .tile,html[data-theme] .ctile,html[data-t
 html[data-theme] .cat span.ic{background:linear-gradient(145deg,var(--card),var(--soft))}
 html[data-theme] .detail-back{border-color:var(--line)}
 
+
+/* Related product cards: direct cart and buy actions */
+.related-product-tile .info{gap:7px}
+.related-variant-label{display:block;font-size:10px;color:var(--text2);margin-top:2px}
+.related-variant{width:100%;min-height:34px;padding:6px 9px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--text);font:inherit;font-size:11px}
+.related-buy-row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.related-buy-row .qadd{width:100%;min-height:34px;padding:6px 5px;font-size:10px;white-space:nowrap}
+.related-buy-row .related-buy-now{background:var(--accent2);color:#17130d;border:1px solid var(--accent2)}
+
 </style>
 </head>
 <body>
@@ -644,6 +653,12 @@ function tile(p,i){
   var add=p.stock?(one?'<button class="qadd" data-quick="'+esc(p.variants[0].id)+'" data-name="'+esc(p.name)+'" aria-label="Add '+esc(p.name)+' to bag">+ Add</button>':'<span class="qadd" aria-hidden="true">Sizes</span>'):'<button class="qadd" disabled>Sold out</button>';
   return '<div class="tile" data-reveal style="--d:'+((i%4)*60)+'ms"><a href="#/product/'+encodeURIComponent(p.slug||p.id)+'"><figure>'+(img?'<img src="'+esc(img)+'" alt="'+esc(p.name)+'" loading="lazy" decoding="async">':'<div class="ph">Photo coming</div>')+(img2?'<img src="'+esc(img2)+'" alt="" loading="lazy" decoding="async">':'')+(p.stock&&p.stock<=3?'<span class="tag">Only '+p.stock+' left</span>':'')+'</figure></a><div class="info">'+(p.category?'<span class="cat-n">'+esc(p.category.name)+'</span>':'')+'<a href="#/product/'+encodeURIComponent(p.slug||p.id)+'"><h3>'+esc(p.name)+'</h3></a><div class="row"><span class="price">'+priceHtml(p.price,p.mrp)+'</span>'+add+'</div></div></div>';
 }
+function relatedProductTile(p,i){
+  var img=p.images[0],variants=p.variants.filter(function(v){return v.stock>0});
+  var picker=variants.length>1?'<label class="related-variant-label" for="rv-'+esc(p.id)+'">Choose size / colour</label><select class="related-variant" id="rv-'+esc(p.id)+'" data-related-variant="'+esc(p.id)+'">'+variants.map(function(v){return '<option value="'+esc(v.id)+'">'+esc([v.size,v.color].filter(Boolean).join(" · ")||"One size")+'</option>'}).join("")+'</select>':"";
+  var vid=variants.length?variants[0].id:"";
+  return '<div class="tile related-product-tile" data-reveal style="--d:'+((i%4)*60)+'ms"><a href="#/product/'+encodeURIComponent(p.slug||p.id)+'"><figure>'+(img?'<img src="'+esc(img)+'" alt="'+esc(p.name)+'" loading="lazy" decoding="async">':'<div class="ph">Photo coming</div>')+(p.stock&&p.stock<=3?'<span class="tag">Only '+p.stock+' left</span>':'')+'</figure></a><div class="info">'+(p.category?'<span class="cat-n">'+esc(p.category.name)+'</span>':'')+'<a href="#/product/'+encodeURIComponent(p.slug||p.id)+'"><h3>'+esc(p.name)+'</h3></a><div class="price">'+priceHtml(p.price,p.mrp)+'</div>'+picker+'<div class="related-buy-row"><button class="qadd" data-related-add="'+esc(p.id)+'" data-default-variant="'+esc(vid)+'" '+(variants.length?'':'disabled')+'>Add to Cart</button><button class="qadd related-buy-now" data-related-buy="'+esc(p.id)+'" data-default-variant="'+esc(vid)+'" '+(variants.length?'':'disabled')+'>Buy Now</button></div></div></div>';
+}
 function emptyBox(h,p){return '<div class="empty"><p class="eyebrow">Coming soon</p><h2>'+esc(h)+'</h2><p>'+esc(p)+'</p><a class="btn wa" href="'+esc(waLink("Hello ShafLivs!"))+'" target="_blank" rel="noopener">Message on WhatsApp</a></div>'}
 function footer(){
   return '<footer class="foot"><div class="wrap"><div class="foot-grid"><div class="foot-brand"><a class="brand" href="#/">SHAFLIVS</a><p>Complete looks, everyday prices.<br>Tamil Nadu, India.</p></div><div><h4>Shop</h4><a href="#/combos">Combos</a><a href="#/shop">All products</a><button type="button" data-openbag>Your bag</button></div><div><h4>ShafLivs</h4><a href="#/about">Our story</a><a href="#/contact">Contact</a></div><div><h4>Help</h4><a href="'+esc(waLink("Hello ShafLivs!"))+'" target="_blank" rel="noopener">WhatsApp support</a><a href="#admin" data-admin>Admin / Staff login</a></div></div><div class="foot-bottom">© '+new Date().getFullYear()+' ShafLivs Store · Tamil Nadu, India</div></div></footer>';
@@ -704,7 +719,7 @@ function comboRelated(c){
   /* Always draw other active combos dynamically from the current database state. */
   var otherCombos=state.combos.filter(function(x){return x.id!==c.id&&x.stock>0}).slice(0,6);
   return (otherCombos.length?'<section class="sec"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Explore another complete look</p><h2>More combos</h2></div><a class="link" href="#/combos">View all →</a></div><div class="grid3">'+otherCombos.map(comboTile).join("")+'</div></div></section>':'')+
-    (relatedProducts.length?'<section class="sec related"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">You may also like</p><h2>Related products</h2></div><a class="link" href="#/shop">All products →</a></div><div class="grid">'+relatedProducts.map(tile).join("")+'</div></div></section>':'');
+    (relatedProducts.length?'<section class="sec related"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">You may also like</p><h2>Related products</h2></div><a class="link" href="#/shop">All products →</a></div><div class="grid">'+relatedProducts.map(relatedProductTile).join("")+'</div></div></section>':'');
 }
 function checkoutPage(){
   var lines=bagLines(),total=lines.reduce(function(a,l){return a+l.price*l.qty},0);
@@ -766,7 +781,23 @@ function wire(){
     if(state.bag["v:"+vid]>v.stock){state.bag["v:"+vid]--;return toast("Only "+v.stock+" available right now.");}
     saveBag();track("add_to_cart",p.id);location.hash="#/checkout";
   }});
-  $$("[data-quick]").forEach(function(b){b.onclick=function(e){e.preventDefault();addToBag("v:"+b.dataset.quick,b.dataset.name)}});
+  $("[data-related-add]").forEach(function(b){b.onclick=function(){
+    var p=state.products.filter(function(x){return x.id===b.dataset.relatedAdd})[0];if(!p)return;
+    var sel=$('[data-related-variant="'+b.dataset.relatedAdd+'"]'),vid=sel?sel.value:b.dataset.defaultVariant;
+    var v=p.variants.filter(function(x){return x.id===vid})[0];
+    if(!v||!v.stock)return toast("This option is sold out.");
+    addToBag("v:"+vid,p.name);
+  }});
+  $("[data-related-buy]").forEach(function(b){b.onclick=function(){
+    var p=state.products.filter(function(x){return x.id===b.dataset.relatedBuy})[0];if(!p)return;
+    var sel=$('[data-related-variant="'+b.dataset.relatedBuy+'"]'),vid=sel?sel.value:b.dataset.defaultVariant;
+    var v=p.variants.filter(function(x){return x.id===vid})[0];
+    if(!v||!v.stock)return toast("Please choose an available size or colour.");
+    state.bag["v:"+vid]=(Number(state.bag["v:"+vid])||0)+1;
+    if(state.bag["v:"+vid]>v.stock){state.bag["v:"+vid]--;return toast("Only "+v.stock+" available right now.");}
+    saveBag();track("add_to_cart",p.id);location.hash="#/checkout";
+  }});
+  $("[data-quick]").forEach(function(b){b.onclick=function(e){e.preventDefault();addToBag("v:"+b.dataset.quick,b.dataset.name)}});
   $$("[data-addc]").forEach(function(b){b.onclick=function(){addToBag("c:"+b.dataset.addc)}});
   $$(".sizes").forEach(function(g){$$("button",g).forEach(function(b){b.onclick=function(){$$("button",g).forEach(function(x){x.classList.remove("on");x.setAttribute("aria-checked","false")});b.classList.add("on");b.setAttribute("aria-checked","true")}})});
   $$("[data-openbag]").forEach(function(b){b.onclick=openBag});
