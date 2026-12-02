@@ -138,17 +138,15 @@ img,video{display:block;max-width:100%}
 .ph{display:grid;place-items:center;height:100%;color:var(--text2);font-size:11px;text-align:center;padding:8px;background:repeating-linear-gradient(135deg,var(--bg2) 0 10px,color-mix(in srgb,var(--bg2) 70%,var(--card)) 10px 20px)}
 .note{background:var(--card);border:1px dashed color-mix(in srgb,var(--accent) 45%,transparent);border-radius:var(--r);padding:16px;font-size:13px;color:var(--text2);text-align:center}
 .note b{display:block;color:var(--text);font-size:15px;margin-bottom:4px}
-/* categories: round icons */
-.cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 8px}
-@media(min-width:700px){.cats{grid-template-columns:repeat(6,minmax(0,1fr))}}
-@media(min-width:1000px){.cats{grid-template-columns:repeat(8,minmax(0,1fr))}}
-.cat{display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;min-width:0}
-.cat span.ic{width:68px;height:68px;border-radius:50%;overflow:hidden;background:var(--soft);border:2px solid color-mix(in srgb,var(--accent) 25%,transparent);display:grid;place-items:center;transition:transform .3s var(--silk),border-color .3s}
-.cat:hover span.ic{transform:scale(1.06);border-color:var(--accent)}
+/* categories: three-column glass image tiles */
+.cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.cat{display:flex;flex-direction:column;align-items:stretch;gap:8px;text-align:center;min-width:0;padding:8px;background:rgba(255,255,255,.66);border:1px solid rgba(31,122,92,.18);border-radius:24px;box-shadow:0 12px 28px rgba(14,42,58,.08),inset 0 1px 0 rgba(255,255,255,.94);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);transition:transform .25s var(--silk),box-shadow .25s}
+.cat:active{transform:scale(.98)}
+.cat span.ic{display:block;width:100%;aspect-ratio:4/3;border-radius:17px;overflow:hidden;background:linear-gradient(145deg,#E0EDF5,#DCEBE7);border:1px solid rgba(31,122,92,.12);position:relative}
 .cat span.ic img{width:100%;height:100%;object-fit:cover}
-.cat span.ic b{font:700 22px var(--serif);color:var(--accent)}
-.cat small{font-size:12px;font-weight:500;line-height:1.25;color:var(--text);overflow-wrap:anywhere}
-@media(min-width:900px){.cat span.ic{width:92px;height:92px}.cat small{font-size:14px}}
+.cat span.ic b{position:absolute;inset:0;display:grid;place-items:center;font:600 30px var(--serif);color:#2563A8;background:linear-gradient(145deg,rgba(255,255,255,.52),rgba(224,237,245,.72))}
+.cat small{display:block;align-self:stretch;padding:7px 5px;border-radius:999px;background:rgba(255,255,255,.92);color:#0E2A3A;font-size:12px;font-weight:650;line-height:1.2;overflow-wrap:anywhere}
+@media(min-width:900px){.cats{gap:18px}.cat{padding:10px}.cat small{font-size:14px}}
 /* products */
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media(min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -592,9 +590,11 @@ function home(){
     (cs.length?'<div class="grid3">'+cs.slice(0,6).map(comboTile).join("")+'</div>':
       '<div class="grid3" aria-hidden="true">'+[0,1,2].map(function(){return '<div class="ctile"><figure><div class="ph">Coming soon</div></figure><div class="info"><h3>New combo</h3><div class="price" style="color:var(--text2)">—</div></div></div>'}).join("")+'</div><div class="note" style="margin-top:10px"><b>Our first combos are on the way</b>Meanwhile, shop single products below.</div>')+
     '</div></section>';
-  // 2) Categories — round icons
-  var catsSec=cats.length?'<section class="sec"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Browse</p><h2>Categories</h2></div><a class="link" href="#/shop">All →</a></div><div class="cats">'+
-    cats.map(function(c){return '<a class="cat" href="'+(isComboCat(c)?'#/combos':'#/shop/'+encodeURIComponent(c.slug||c.id))+'"><span class="ic">'+(c.image_url?'<img src="'+esc(c.image_url)+'" alt="" loading="lazy">':'<b>'+esc(initials(c.name))+'</b>')+'</span><small>'+esc(c.name)+'</small></a>'}).join("")+'</div></div></section>':'';
+  // 2) Categories — Combos first, then every active category by sort_order
+  var comboCover=cs.length&&cs[0].images&&cs[0].images[0]?cs[0].images[0]:"";
+  var comboTileHtml='<a class="cat" href="#/combos"><span class="ic">'+(comboCover?'<img src="'+esc(comboCover)+'" alt="Combos" loading="lazy">':'<b>CB</b>')+'</span><small>Combos</small></a>';
+  var catsSec='<section class="sec"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Browse</p><h2>Categories</h2></div><a class="link" href="#/shop">All →</a></div><div class="cats">'+comboTileHtml+
+    cats.filter(function(c){return !isComboCat(c)}).map(function(c){var rep=state.products.filter(function(p){return p.category_id===c.id&&p.images&&p.images.length})[0];var img=c.image_url||(rep&&rep.images[0])||"";return '<a class="cat" href="#/shop/'+encodeURIComponent(c.slug||c.id)+'"><span class="ic">'+(img?'<img src="'+esc(img)+'" alt="" loading="lazy" decoding="async">':'<b>'+esc(initials(c.name))+'</b>')+'</span><small>'+esc(c.name)+'</small></a>'}).join("")+'</div></div></section>';
   // 3) Products
   var products='<section class="sec"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Shop single pieces</p><h2>Products</h2></div><a class="link" href="#/shop">View all →</a></div>'+
     (ps.length?'<div class="grid">'+ps.slice(0,12).map(tile).join("")+'</div>'+(ps.length>12?'<p style="text-align:center;margin:18px 0 0"><a class="btn outline" href="#/shop">See all '+ps.length+' products</a></p>':''):emptyBox("New products are on the way","We’re adding new stock. Check back soon or ask us on WhatsApp."))+
