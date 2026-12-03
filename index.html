@@ -6154,6 +6154,12 @@ window.slHeroRemove=async function(i){
   .home-products .tile h3{font-size:10px;line-height:1.15}
   .home-products .tile .price{font-size:11px}
 }
+
+/* Reliable tabbar motion on mobile and narrow tablets */
+@media(max-width:899px){
+  .tabbar{transform:translate3d(0,0,0);transition:transform .28s ease,opacity .28s ease;will-change:transform}
+  body.tabbar-hidden .tabbar{transform:translate3d(0,calc(100% + 24px),0);opacity:0;pointer-events:none}
+}
 </style>
 </head>
 <body>
@@ -6441,19 +6447,58 @@ window.slHeroRemove=async function(i){
 })();
 </script>
 <script>
-/* ShafLivs mobile tabbar: hide while scrolling down; reveal while scrolling up. */
+/* ShafLivs responsive mobile tabbar: hide on downward scroll, reveal on upward scroll. */
 (function(){
-  if(window.__SL_MODE!=="store"||!window.matchMedia("(max-width:699px)").matches)return;
-  var lastY=window.scrollY||0, ticking=false;
-  function update(){
-    var y=window.scrollY||0, delta=y-lastY;
-    if(y<70){document.body.classList.remove('tabbar-hidden');}
-    else if(delta>5){document.body.classList.add('tabbar-hidden');}
-    else if(delta<-5){document.body.classList.remove('tabbar-hidden');}
-    lastY=y;ticking=false;
+  if(window.__SL_MODE!=="store"||!window.matchMedia("(max-width:899px)").matches)return;
+  var body=document.body, lastY=window.scrollY||window.pageYOffset||0, touchY=null, touchMoved=false, ticking=false;
+  function setHidden(hidden){
+    if(!body)return;
+    body.classList.toggle("tabbar-hidden",!!hidden);
   }
-  window.addEventListener('scroll',function(){if(!ticking){ticking=true;window.requestAnimationFrame(update);}},{passive:true});
-  window.addEventListener('hashchange',function(){document.body.classList.remove('tabbar-hidden');lastY=window.scrollY||0;});
+  function update(y){
+    y=Number(y)||0;
+    var delta=y-lastY;
+    if(y<70)setHidden(false);
+    else if(delta>3)setHidden(true);
+    else if(delta<-3)setHidden(false);
+    lastY=y;
+  }
+  function onScroll(){
+    if(ticking)return;
+    ticking=true;
+    window.requestAnimationFrame(function(){
+      update(window.scrollY||window.pageYOffset||0);
+      ticking=false;
+    });
+  }
+  window.addEventListener("scroll",onScroll,{passive:true});
+  document.addEventListener("scroll",onScroll,{passive:true});
+  /* Touch-direction fallback for browsers/smooth-scroll modes that don't emit
+     the expected window scroll event during a finger gesture. */
+  document.addEventListener("touchstart",function(e){
+    if(e.touches&&e.touches.length===1){touchY=e.touches[0].clientY;touchMoved=false;}
+  },{passive:true});
+  document.addEventListener("touchmove",function(e){
+    if(touchY===null||!e.touches||e.touches.length!==1)return;
+    var y=e.touches[0].clientY,delta=touchY-y;
+    if(Math.abs(delta)>8){
+      touchMoved=true;
+      if((window.scrollY||window.pageYOffset||0)>40)setHidden(delta>0);
+      touchY=y;
+    }
+  },{passive:true});
+  document.addEventListener("touchend",function(){
+    touchY=null;
+    if(touchMoved)lastY=window.scrollY||window.pageYOffset||lastY;
+    touchMoved=false;
+  },{passive:true});
+  window.addEventListener("hashchange",function(){
+    setHidden(false);lastY=window.scrollY||window.pageYOffset||0;
+  });
+  /* Also follow Lenis when it is enabled. */
+  if(typeof lenis!=="undefined"&&lenis&&typeof lenis.on==="function"){
+    lenis.on("scroll",function(instance){update(instance&&instance.animatedScroll!=null?instance.animatedScroll:(window.scrollY||0));});
+  }
 })();
 </script>
 
