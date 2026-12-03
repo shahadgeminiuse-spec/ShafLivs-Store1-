@@ -660,20 +660,20 @@ function home(){
     (slides.length>1?'<div class="dots" role="tablist" aria-label="Hero slides">'+slides.map(function(u,i){return '<i class="'+(i===0?'on':'')+'"></i>'}).join("")+'</div>':'')+
     '<div class="hero-copy"><p class="eyebrow">ShafLivs Store</p><h1>The complete look, <em>made easy.</em></h1><div class="hero-btns"><a class="btn light sm" href="#/combos">Shop combos</a><a class="btn sm" href="#/shop" style="background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.6)">All products</a></div></div></section>';
   // 1) Combos — 3 per row, 2 rows (6)
-  var combos='<section class="sec"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Best value</p><h2>Combos</h2></div><a class="link" href="#/combos">View all →</a></div>'+
+  var combos='<section class="sec home-combos"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Best value</p><h2>Combos</h2></div><a class="link" href="#/combos">View all →</a></div>'+
     (cs.length?'<div class="grid3">'+cs.slice(0,6).map(comboTile).join("")+'</div>':
       '<div class="grid3" aria-hidden="true">'+[0,1,2].map(function(){return '<div class="ctile"><figure><div class="ph">Coming soon</div></figure><div class="info"><h3>New combo</h3><div class="price" style="color:var(--text2)">—</div></div></div>'}).join("")+'</div><div class="note" style="margin-top:10px"><b>Our first combos are on the way</b>Meanwhile, shop single products below.</div>')+
     '</div></section>';
   // 2) Categories — round icons
-  var catsSec=cats.length?'<section class="sec"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Browse</p><h2>Categories</h2></div><a class="link" href="#/shop">All →</a></div><div class="cats">'+
+  var catsSec=cats.length?'<section class="sec home-categories"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Browse</p><h2>Categories</h2></div><a class="link" href="#/shop">All →</a></div><div class="cats">'+
     cats.map(function(c){return '<a class="cat" href="'+(isComboCat(c)?'#/combos':'#/shop/'+encodeURIComponent(c.slug||c.id))+'"><span class="ic">'+(c.image_url?'<img src="'+esc(c.image_url)+'" alt="" loading="eager">':'<b>'+esc(initials(c.name))+'</b>')+'</span><small>'+esc(c.name)+'</small></a>'}).join("")+'</div></div></section>':'';
   // 3) Products
-  var products='<section class="sec"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Shop single pieces</p><h2>Products</h2></div><a class="link" href="#/shop">View all →</a></div>'+
-    (ps.length?'<div class="grid">'+ps.slice(0,12).map(tile).join("")+'</div>'+(ps.length>12?'<p style="text-align:center;margin:18px 0 0"><a class="btn outline" href="#/shop">See all '+ps.length+' products</a></p>':''):emptyBox("New products are on the way","We’re adding new stock. Check back soon or ask us on WhatsApp."))+
+  var products='<section class="sec home-products"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Shop single pieces</p><h2>Products</h2></div><a class="link" href="#/shop">View all →</a></div>'+
+    (ps.length?'<div class="grid">'+ps.slice(0,6).map(tile).join("")+'</div>'+(ps.length>12?'<p style="text-align:center;margin:18px 0 0"><a class="btn outline" href="#/shop">See all '+ps.length+' products</a></p>':''):emptyBox("New products are on the way","We’re adding new stock. Check back soon or ask us on WhatsApp."))+
     '</div></section>';
   var trust='<section class="sec"><div class="wrap"><div class="trust"><div><b>🚚</b>Delivery across India</div><div><b>💵</b>Cash on delivery</div><div><b>💬</b>WhatsApp support</div></div></div></section>';
   var help='<section class="sec"><div class="wrap"><div class="help"><div><h3>Need help choosing?</h3><p>Ask us about size, colour or delivery — we reply on WhatsApp.</p></div><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I need help choosing."))+'" target="_blank" rel="noopener">Chat on WhatsApp</a></div></div></section>';
-  return hero+combos+catsSec+products+trust+help+footer();
+  return hero+catsSec+combos+products+trust+help+footer();
 }
 function comboTile(c,i){
   return '<article class="ctile" data-reveal style="--d:'+((i%3)*70)+'ms"><a class="combo-card-link" href="#/combo/'+encodeURIComponent(c.id)+'"><figure>'+(c.images[0]?'<img src="'+esc(c.images[0])+'" alt="'+esc(c.name)+'" loading="eager">':'<div class="ph">'+esc(c.name)+'</div>')+'<span class="tag">'+c.items.length+' in 1</span></figure><div class="info"><h3>'+esc(c.name)+'</h3><div class="price">'+money(c.selling_price)+(c.mrp>c.selling_price?'<del>'+money(c.mrp)+'</del>':'')+'</div></div></a><div class="combo-actions"><button type="button" class="btn buy-now" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Buy Now</button><button type="button" class="btn add-secondary" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add to bag</button></div></article>';
@@ -681,7 +681,7 @@ function comboTile(c,i){
 function tile(p,i){
   var img=p.images[0],img2=p.images[1],one=p.variants.length===1;
   var add=p.stock?(one?'<button class="qadd" data-quick="'+esc(p.variants[0].id)+'" data-name="'+esc(p.name)+'" aria-label="Add '+esc(p.name)+' to bag">+ Add</button>':'<span class="qadd" aria-hidden="true">Sizes</span>'):'<button class="qadd" disabled>Sold out</button>';
-  return '<div class="tile" data-reveal style="--d:'+((i%4)*60)+'ms"><a href="#/product/'+encodeURIComponent(p.slug||p.id)+'"><figure>'+(img?'<img src="'+esc(img)+'" alt="'+esc(p.name)+'" loading="lazy" decoding="async">':'<div class="ph">Photo coming</div>')+(img2?'<img src="'+esc(img2)+'" alt="" loading="lazy" decoding="async">':'')+(p.stock&&p.stock<=3?'<span class="tag">Only '+p.stock+' left</span>':'')+'</figure></a><div class="info">'+(p.category?'<span class="cat-n">'+esc(p.category.name)+'</span>':'')+'<a href="#/product/'+encodeURIComponent(p.slug||p.id)+'"><h3>'+esc(p.name)+'</h3></a><div class="row"><span class="price">'+priceHtml(p.price,p.mrp)+'</span>'+add+'</div></div></div>';
+  return '<div class="tile" data-reveal style="--d:'+((i%4)*60)+'ms"><a href="#/product/'+encodeURIComponent(p.slug||p.id)+'"><figure>'+(img?'<img src="'+esc(img)+'" alt="'+esc(p.name)+'" loading="'+(i<6?'eager':'lazy')+'" decoding="async" '+(i<6?'fetchpriority="high"':'')+'>':'<div class="ph">Photo coming</div>')+(img2?'<img src="'+esc(img2)+'" alt="" loading="lazy" decoding="async">':'')+(p.stock&&p.stock<=3?'<span class="tag">Only '+p.stock+' left</span>':'')+'</figure></a><div class="info">'+(p.category?'<span class="cat-n">'+esc(p.category.name)+'</span>':'')+'<a href="#/product/'+encodeURIComponent(p.slug||p.id)+'"><h3>'+esc(p.name)+'</h3></a><div class="row"><span class="price">'+priceHtml(p.price,p.mrp)+'</span>'+add+'</div></div></div>';
 }
 function emptyBox(h,p){return '<div class="empty"><p class="eyebrow">Coming soon</p><h2>'+esc(h)+'</h2><p>'+esc(p)+'</p><a class="btn wa" href="'+esc(waLink("Hello ShafLivs!"))+'" target="_blank" rel="noopener">Message on WhatsApp</a></div>'}
 function footer(){
@@ -728,8 +728,10 @@ function productPage(slug){
 /* Below a product: other active products from the same category (real data only) */
 function productRelated(p){
   var catId=p.category&&p.category.id;
-  var similar=catId?state.products.filter(function(x){return x.id!==p.id&&x.status==="active"&&x.category&&x.category.id===catId}).slice(0,4):[];
-  if(!similar.length)return '<section class="sec related"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">You may also like</p><h2>Similar Products</h2></div><a class="link" href="#/shop">Explore all →</a></div><p class="hint">More styles coming soon.</p></div></section>';
+  var active=state.products.filter(function(x){return x.id!==p.id&&x.status==="active"});
+  var same=catId?active.filter(function(x){return x.category&&x.category.id===catId}):[];
+  var similar=same.concat(active.filter(function(x){return !same.some(function(y){return y.id===x.id})})).slice(0,6);
+  if(!similar.length)return '';
   return '<section class="sec related"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">You may also like</p><h2>Similar Products</h2></div><a class="link" href="#/shop">Explore all →</a></div><div class="grid">'+similar.map(tile).join("")+'</div></div></section>';
 }
 function comboPage(id){
@@ -6048,6 +6050,33 @@ window.slHeroRemove=async function(i){
 .wrap{max-width:1440px;margin:auto;padding:26px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:26px}.brand{display:flex;gap:13px;align-items:center}.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#7be2c0,#6da9ff);color:#091323;display:grid;place-items:center;font-weight:900;font-size:20px}.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.16em;color:var(--mint);font-weight:800}.brand h1{font-size:20px;margin:2px 0 0}.topright{display:flex;align-items:center;gap:12px}.pill{border:1px solid var(--line);background:#111b2d;border-radius:30px;padding:7px 12px;color:var(--muted);font-size:12px}.btn{border:0;border-radius:10px;padding:10px 14px;background:var(--mint);color:#092016;font-weight:800}.btn.secondary{background:#263752;color:var(--text);border:1px solid #344762}.btn.danger{background:#4b2634;color:#ffdbe0}.layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:22px}.side,.panel,.metric,.loginbox{background:linear-gradient(160deg,#172238,#111a2c);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:18px}.side{padding:14px;height:max-content;position:sticky;top:18px}.side-label{color:#7286a4;font-size:10px;letter-spacing:.16em;text-transform:uppercase;padding:10px}.nav{width:100%;text-align:left;border:0;background:transparent;color:#aab8ce;padding:11px 12px;border-radius:10px;margin:2px 0}.nav.active,.nav:hover{background:#243752;color:white}.nav span{display:inline-block;width:25px;color:var(--mint)}.main{min-width:0}.heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 18px}.heading h2{font-size:26px;letter-spacing:-.03em;margin:0}.sub{color:var(--muted);margin-top:4px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:16px}.metric{padding:17px}.metric .label{color:var(--muted);font-size:12px}.metric .value{font-size:25px;font-weight:800;letter-spacing:-.04em;margin:7px 0 3px}.metric .hint{font-size:11px;color:var(--muted)}.mint{color:var(--mint)}.blue{color:var(--blue)}.gold{color:var(--gold)}.red{color:var(--red)}.two{display:grid;grid-template-columns:1.35fr 1fr;gap:14px;margin-bottom:14px}.panel{padding:18px;margin-bottom:14px}.panel h3{font-size:15px;margin:0 0 14px}.chartbox{height:250px;position:relative}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th{text-align:left;color:#8295b2;font-size:11px;font-weight:700;padding:10px;border-bottom:1px solid var(--line)}td{padding:12px 10px;border-bottom:1px solid #25334a;font-size:12px}tr:last-child td{border:0}.tag{display:inline-block;padding:4px 8px;border-radius:20px;background:#233b42;color:var(--mint);font-size:10px}.tag.warn{background:#493b25;color:var(--gold)}.tag.bad{background:#482a37;color:var(--red)}.insight{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #26344a}.insight:last-child{border:0}.insighticon{width:32px;height:32px;display:grid;place-items:center;background:#243751;border-radius:10px;flex:none}.insight p{margin:2px 0 0;color:var(--muted);font-size:12px}.formrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.field{background:#0d1628;border:1px solid #334661;color:white;border-radius:9px;padding:10px 12px;min-width:0}.field:focus{outline:1px solid var(--mint)}.field.price{width:112px}.login{min-height:80vh;display:grid;place-items:center;padding:20px}.loginbox{width:min(420px,100%);padding:28px}.loginbox h2{font-size:25px;margin:10px 0 3px}.loginbox p{color:var(--muted);margin:0 0 22px}.loginbox label{display:block;color:#aab8cc;font-size:12px;margin:13px 0 6px}.loginbox .field{width:100%}.error{color:var(--red);margin-top:12px;min-height:20px}.empty{padding:30px;text-align:center;color:var(--muted)}.notice{background:#1a2c3c;border:1px solid #335366;padding:12px 14px;border-radius:12px;color:#bcd5e6;font-size:12px;margin-bottom:15px}.footer{color:#6f829f;font-size:11px;text-align:center;padding:22px}.mobilebar{display:none}
 @media(max-width:1050px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.layout{grid-template-columns:190px minmax(0,1fr)}}
 @media(max-width:720px){.wrap{padding:16px}.top{align-items:flex-start}.topright .pill{display:none}.layout{display:block}.side{position:static;display:flex;overflow:auto;gap:4px;padding:8px;margin-bottom:15px}.side-label{display:none}.nav{white-space:nowrap;width:auto;padding:9px 11px}.nav span{width:auto;margin-right:5px}.grid{gap:9px}.metric{padding:13px}.metric .value{font-size:21px}.heading h2{font-size:22px}.heading{align-items:flex-start;flex-direction:column}.topright{gap:6px}.topright .btn{padding:8px 10px}.brand h1{font-size:16px}.logo{width:38px;height:38px}}
+
+/* ShafLivs mobile shopping composition — visual-only refinements */
+@media(max-width:699px){
+  .home-categories{padding-top:12px}
+  .home-categories .sec-head{margin-bottom:9px}
+  .home-categories .cats{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px 8px}
+  .home-categories .cat span.ic{width:min(100%,76px);max-width:76px;height:auto;aspect-ratio:1/1;border-radius:15px;padding:3px}
+  .home-categories .cat span.ic img{width:100%;height:100%;object-fit:cover;border-radius:11px}
+  .home-categories .cat small{font-size:10px;line-height:1.15;min-height:2.2em}
+  .home-combos{padding-top:15px}
+  .home-combos .grid3{display:flex;gap:11px;overflow-x:auto;overflow-y:hidden;padding:0 2px 8px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .home-combos .grid3::-webkit-scrollbar{display:none}
+  .home-combos .ctile{flex:0 0 76%;scroll-snap-align:start;border-radius:16px}
+  .home-combos .ctile figure{aspect-ratio:1.35/1;overflow:hidden}
+  .home-combos .ctile figure img{width:100%;height:100%;object-fit:cover}
+  .home-combos .ctile .info{padding:10px 11px 8px}
+  .home-combos .ctile h3{font-size:14px;min-height:0}
+  .home-combos .ctile .price{font-size:15px}
+  .home-combos .combo-actions{padding:0 10px 10px}
+  .home-products{padding-top:15px}
+  .home-products .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .home-products .tile figure{aspect-ratio:1/1}
+  .home-products .tile .info{padding:8px}
+  .home-products .tile h3{font-size:11.5px}
+  .related .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .related .tile figure{aspect-ratio:1/1}
+}
 </style>
 </head>
 <body>
