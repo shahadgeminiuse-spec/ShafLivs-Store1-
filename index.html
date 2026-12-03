@@ -487,6 +487,54 @@ html[data-theme] .detail-back{border-color:var(--line)}
   body.tabbar-hidden .tabbar{transform:translate3d(0,calc(100% + 24px),0);opacity:0;pointer-events:none}
 }
 
+
+/* ShafLivs Gemini-inspired premium customer storefront */
+html:not(.sl-app-boot){
+ --bg:#f6efe2!important;--bg2:#efe3cd!important;--card:#fbf7ef!important;
+ --text:#161412!important;--text2:#6c6356!important;--accent:#a67b24!important;
+ --accent2:#c89b3c!important;--soft:#f1e6d2!important;--line:#e4d5bc!important;
+}
+html:not(.sl-app-boot) body{background:#f6efe2;color:#161412}
+html:not(.sl-app-boot) .nav{background:rgba(246,239,226,.96);border-color:#e4d5bc}
+html:not(.sl-app-boot) .brand{color:#161412;letter-spacing:.22em}
+html:not(.sl-app-boot) .ibtn{background:#fbf7ef;border-color:#e4d5bc;color:#161412}
+html:not(.sl-app-boot) .hero{height:clamp(168px,26svh,218px);min-height:168px;max-height:218px;border:1px solid #e4d5bc;border-radius:18px;box-shadow:0 5px 18px rgba(72,54,24,.10)}
+html:not(.sl-app-boot) .hero-copy{left:14px;right:14px;bottom:12px}
+html:not(.sl-app-boot) .hero-copy h1{font-size:clamp(22px,6vw,34px);margin:4px 0 8px}
+html:not(.sl-app-boot) .hero-copy .eyebrow{color:#f3d18a}
+html:not(.sl-app-boot) .hero-btns .btn{min-height:30px;padding:0 12px;font-size:10px}
+html:not(.sl-app-boot) .sec{padding:15px 0 3px}
+html:not(.sl-app-boot) .sec-head{margin-bottom:8px}
+html:not(.sl-app-boot) .sec-head h2{font-size:22px;color:#161412}
+html:not(.sl-app-boot) .sec-head .eyebrow{font-size:9px;color:#a67b24}
+html:not(.sl-app-boot) .link{color:#a67b24;font-size:11px}
+html:not(.sl-app-boot) .home-categories .cats{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,auto);gap:9px 8px}
+html:not(.sl-app-boot) .home-categories .cat{min-height:0;padding:6px 5px 8px;gap:5px;border-radius:14px;background:linear-gradient(160deg,#fff 0%,#f1e6d2 100%);border:1px solid rgba(181,141,61,.28);box-shadow:0 3px 10px rgba(72,54,24,.08),inset 0 1px 0 rgba(255,255,255,.9)}
+html:not(.sl-app-boot) .home-categories .cat span.ic{width:100%;max-width:none;height:auto;aspect-ratio:1/1;padding:3px;border:1px solid rgba(181,141,61,.28);border-radius:12px;background:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+html:not(.sl-app-boot) .home-categories .cat span.ic img{border-radius:9px;object-fit:cover}
+html:not(.sl-app-boot) .home-categories .cat span.ic b{font-size:22px;color:#a67b24}
+html:not(.sl-app-boot) .home-categories .cat small{font-size:10px;font-weight:700;color:#161412;line-height:1.15}
+html:not(.sl-app-boot) .home-combos .combo-strip{display:flex;gap:9px;overflow-x:auto;overflow-y:hidden;padding:1px 2px 8px;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+html:not(.sl-app-boot) .home-combos .combo-strip::-webkit-scrollbar{display:none}
+html:not(.sl-app-boot) .home-combos .ctile{flex:0 0 43%;width:43%;min-width:144px;max-width:190px;scroll-snap-align:start;border:1px solid #e4d5bc;border-radius:13px;background:#fbf7ef;box-shadow:0 3px 10px rgba(72,54,24,.08)}
+html:not(.sl-app-boot) .home-combos .ctile figure{aspect-ratio:1/1;background:#fff}
+html:not(.sl-app-boot) .home-combos .ctile figure img{object-fit:cover}
+html:not(.sl-app-boot) .home-combos .ctile .tag{left:6px;top:6px;background:#c89b3c;color:#161412;font-size:8px;padding:3px 6px}
+html:not(.sl-app-boot) .home-combos .ctile .info{padding:7px 7px 5px}
+html:not(.sl-app-boot) .home-combos .ctile h3{font-size:10px;line-height:1.2;min-height:2.4em;color:#161412}
+html:not(.sl-app-boot) .home-combos .ctile .price{font-size:11px;color:#161412}
+html:not(.sl-app-boot) .home-combos .ctile .price del{display:inline;margin-left:5px;font-size:9px;color:#6c6356}
+html:not(.sl-app-boot) .home-combos .combo-actions{gap:4px;padding:0 6px 7px}
+html:not(.sl-app-boot) .home-combos .combo-actions .btn{min-height:27px;padding:0 4px;font-size:8px;border-radius:999px;background:linear-gradient(135deg,#dfc07a 0%,#b58d3d 100%);border:0;color:#161412;box-shadow:0 3px 8px rgba(181,141,61,.22)}
+html:not(.sl-app-boot) .home-combos .combo-actions .btn.add-secondary{background:#161412;color:#f3d18a;border:1px solid #161412}
+html:not(.sl-app-boot) .home-products .tile,html:not(.sl-app-boot) .home-combos .ctile{border-color:#e4d5bc}
+html:not(.sl-app-boot) .home-products .qadd{background:#f1e6d2;color:#a67b24}
+html:not(.sl-app-boot) .tabbar{background:rgba(251,247,239,.96);border-color:#e4d5bc;transform:translate3d(0,0,0);transition:transform .28s ease,opacity .28s ease}
+html:not(.sl-app-boot) body.tabbar-hidden .tabbar{transform:translate3d(0,calc(100% + 24px),0);opacity:0;pointer-events:none}
+html:not(.sl-app-boot) .tabbar .on{color:#a67b24}
+html:not(.sl-app-boot) .btn{border-radius:999px}
+@media(max-width:699px){html:not(.sl-app-boot) .hero{margin:8px 10px 0;width:calc(100% - 20px)}html:not(.sl-app-boot) .home-combos .ctile{flex-basis:43%;min-width:144px}}
+
 </style>
 </head>
 <body>
@@ -702,14 +750,14 @@ function home(){
   var slides=heroSlides(),cs=state.combos,ps=state.products,cats=state.categories.slice().sort(function(a,b){
     function rank(c){var n=String(c.name||c.slug||"").toLowerCase().replace(/[^a-z]/g,"");if(isComboCat(c)||n.indexOf("combo")>=0)return 0;if(n.indexOf("shirt")>=0)return 1;if(n.indexOf("pant")>=0||n.indexOf("trouser")>=0)return 2;if(n.indexOf("belt")>=0)return 3;if(n.indexOf("watch")>=0)return 4;if(n.indexOf("wallet")>=0)return 5;if(n.indexOf("perfume")>=0||n.indexOf("fragrance")>=0)return 6;return 99}
     return rank(a)-rank(b);
-  }).slice(0,9);
+  }).slice(0,6);
   var hero='<section class="hero" aria-label="ShafLivs">'+slides.map(function(sl,i){return '<div class="hs'+(i===0?' on':'')+'" data-kind="'+sl.t+'">'+(sl.t==="v"?'<video src="'+esc(sl.u)+'"'+(/\/media\/hero-unboxing2?-/.test(sl.u)?' poster="'+esc(sl.u.replace(/\.mp4$/,".jpg"))+'"':'')+' muted playsinline preload="'+(i===0?'auto':'metadata')+'"'+(i===0?' autoplay':'')+'></video>':'<img src="'+esc(sl.u)+'" alt="" decoding="async" '+(i===0?'fetchpriority="high"':'loading="lazy"')+' draggable="false">')+'</div>'}).join("")+
     (slides.length>1?'<div class="dots" role="tablist" aria-label="Hero slides">'+slides.map(function(u,i){return '<i class="'+(i===0?'on':'')+'"></i>'}).join("")+'</div>':'')+
     '<div class="hero-copy"><p class="eyebrow">ShafLivs Store</p><h1>The complete look, <em>made easy.</em></h1><div class="hero-btns"><a class="btn light sm" href="#/combos">Shop combos</a><a class="btn sm" href="#/shop" style="background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.6)">All products</a></div></div></section>';
-  // 1) Combos — 3 per row, 2 rows (6)
+  // 1) Best-value combos — horizontal strip powered by the live catalog
   var combos='<section class="sec home-combos"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Best value</p><h2>Combos</h2></div><a class="link" href="#/combos">View all →</a></div>'+
-    (cs.length?'<div class="grid3">'+cs.slice(0,3).map(comboTile).join("")+'</div>':
-      '<div class="grid3" aria-hidden="true">'+[0,1,2].map(function(){return '<div class="ctile"><figure><div class="ph">Coming soon</div></figure><div class="info"><h3>New combo</h3><div class="price" style="color:var(--text2)">—</div></div></div>'}).join("")+'</div><div class="note" style="margin-top:10px"><b>Our first combos are on the way</b>Meanwhile, shop single products below.</div>')+
+    (cs.length?'<div class="combo-strip">'+cs.slice(0,8).map(comboTile).join("")+'</div>':
+      '<div class="combo-strip" aria-hidden="true">'+[0,1,2].map(function(){return '<div class="ctile"><figure><div class="ph">Coming soon</div></figure><div class="info"><h3>New combo</h3><div class="price" style="color:var(--text2)">—</div></div></div>'}).join("")+'</div><div class="note" style="margin-top:10px"><b>Our first combos are on the way</b>Meanwhile, shop single products below.</div>')+
     '</div></section>';
   // 2) Categories — round icons
   var catsSec=cats.length?'<section class="sec home-categories"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Browse</p><h2>Categories</h2></div><a class="link" href="#/shop">All →</a></div><div class="cats">'+
