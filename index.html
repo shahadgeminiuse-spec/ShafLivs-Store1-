@@ -756,6 +756,12 @@ function comboRelated(c){
   var relatedProducts=state.products.filter(function(p){
     return !included[p.id]&&p.stock>0&&p.category&&categories[p.category.id];
   }).slice(0,4);
+  // If every active product is already inside this combo, show its pieces as individual buys.
+  if(!relatedProducts.length){
+    relatedProducts=c.items.map(function(it){return it.product;})
+      .filter(function(p,i,a){return p&&p.stock>0&&a.findIndex(function(x){return x&&x.id===p.id;})===i;})
+      .slice(0,4);
+  }
   /* Always draw other active combos dynamically from the current database state. */
   var otherCombos=state.combos.filter(function(x){return x.id!==c.id&&x.stock>0}).slice(0,6);
   return (otherCombos.length?'<section class="sec"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Explore another complete look</p><h2>More combos</h2></div><a class="link" href="#/combos">View all →</a></div><div class="grid3">'+otherCombos.map(comboTile).join("")+'</div></div></section>':'')+
@@ -800,6 +806,7 @@ function route(){
   $$("[data-nav]").forEach(function(a){a.classList.toggle("on",a.dataset.nav===(parts[0]||""))});
   $$("[data-tab]").forEach(function(a){a.classList.toggle("on",a.dataset.tab===(parts[0]||"home")||(a.dataset.tab==="shop"&&parts[0]==="product")||(a.dataset.tab==="combos"&&parts[0]==="combo"))});
   wire();
+  reveal(); // Reveal newly rendered homepage, product and related-product cards.
   if(lenis)lenis.scrollTo(0,{immediate:true});else window.scrollTo(0,0);
   heroI=0;initHero();
 }
