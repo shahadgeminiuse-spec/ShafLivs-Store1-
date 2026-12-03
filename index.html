@@ -627,6 +627,26 @@ html:not(.sl-app-boot) .btn{border-radius:999px}
 }
 
 </style>
+<style id="sl-liquid">
+html:not(.sl-app-boot)[data-theme]{color-scheme:light}
+html:not(.sl-app-boot) body{background:radial-gradient(ellipse at 12% 12%,var(--card),transparent 48%),radial-gradient(ellipse at 90% 45%,var(--bg2),transparent 65%),var(--bg);background-attachment:fixed;color:var(--text)}
+html:not(.sl-app-boot) :is(.nav,.tabbar,.bag){background:color-mix(in srgb,var(--card) 66%,transparent);backdrop-filter:blur(22px) saturate(155%);-webkit-backdrop-filter:blur(22px) saturate(155%);border-color:rgba(255,255,255,.85);box-shadow:0 8px 24px color-mix(in srgb,var(--text) 13%,transparent),inset 0 1px 2px white}
+html:not(.sl-app-boot) :is(.ibtn,.cat span.ic,.tile,.ctile,.hero.hero-split,.inside a){background:linear-gradient(145deg,color-mix(in srgb,var(--card) 85%,transparent),color-mix(in srgb,var(--bg2) 55%,var(--card)));border:1px solid rgba(255,255,255,.85);box-shadow:0 6px 16px color-mix(in srgb,var(--text) 13%,transparent),inset 0 1px 2px white;color:var(--text)}
+html:not(.sl-app-boot) .tabbar :is(a,button){color:var(--text)}
+html:not(.sl-app-boot) .tabbar .on{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:18px}
+html:not(.sl-app-boot) .tabbar svg{filter:drop-shadow(0 1px 1px white)}
+html:not(.sl-app-boot) .inside a{grid-template-columns:90px 1fr;padding:12px;min-height:112px}
+html:not(.sl-app-boot) .inside img{width:90px;height:96px;object-fit:contain}
+html:not(.sl-app-boot) .related-combos .ctile figure.combo-collage{aspect-ratio:1/1}
+html:not(.sl-app-boot) .related-product-tile figure{min-height:175px}
+@media(max-width:699px){
+html:not(.sl-app-boot) .home-combos .ctile{flex-basis:49%;min-width:165px}
+html:not(.sl-app-boot) .ctile figure.combo-collage{aspect-ratio:1/1}
+html:not(.sl-app-boot) .ctile h3{font-size:12px}
+html:not(.sl-app-boot) .ctile .price{font-size:13px}
+html:not(.sl-app-boot) .combo-actions .btn{font-size:10px;min-height:32px}
+}
+</style>
 </head>
 <body>
 <header class="nav" id="nav"><div class="wrap">
@@ -685,9 +705,18 @@ var safeUrl=function(u){try{var x=new URL(u,location.origin);return (x.protocol=
    Same three keys the admin uses, in soft, warm, light shades.
    mode "auto": rotate every 10/12/15 s · "manual": one fixed palette · "daily": one palette per day (IST). */
 var THEMES={
-  navy:   {bg:"#10151d",bg2:"#171f2b",card:"#202a38",text:"#f4f0e8",text2:"#b5bfcb",accent:"#83a9d8",accent2:"#d2a85f",soft:"#29384b"},
-  plum:   {bg:"#111111",bg2:"#1a1a1a",card:"#252525",text:"#f5f1e9",text2:"#b9b2a7",accent:"#c9a56a",accent2:"#e0c18a",soft:"#332b20"},
-  emerald:{bg:"#0d1915",bg2:"#14251e",card:"#1d3028",text:"#edf4ee",text2:"#a9bdb0",accent:"#79b69a",accent2:"#d1ad68",soft:"#263e33"}
+  navy:{"bg":"#d9e8fb","bg2":"#c4daf6","card":"#ffffff","text":"#12213a","text2":"#12213a","accent":"#2362d6","accent2":"#93641b","soft":"#d9e8fb"},
+  plum:{"bg":"#f8dfec","bg2":"#f0c9de","card":"#ffffff","text":"#3a1530","text2":"#3a1530","accent":"#b0306f","accent2":"#93641b","soft":"#f8dfec"},
+  emerald:{"bg":"#d5f2e3","bg2":"#bde8d3","card":"#ffffff","text":"#0c2a1e","text2":"#0c2a1e","accent":"#0e8050","accent2":"#93641b","soft":"#d5f2e3"},
+  sunset:{"bg":"#ffe2d0","bg2":"#fecdb2","card":"#ffffff","text":"#3a1a0e","text2":"#3a1a0e","accent":"#b83b18","accent2":"#93641b","soft":"#ffe2d0"},
+  lavender:{"bg":"#e6e0fb","bg2":"#d6cdf6","card":"#ffffff","text":"#231750","text2":"#231750","accent":"#6a45d0","accent2":"#93641b","soft":"#e6e0fb"},
+  aqua:{"bg":"#d2f2f6","bg2":"#b9e8ee","card":"#ffffff","text":"#09303a","text2":"#09303a","accent":"#08788c","accent2":"#93641b","soft":"#d2f2f6"},
+  gold:{"bg":"#fbefc9","bg2":"#f5e0a6","card":"#ffffff","text":"#382b08","text2":"#382b08","accent":"#896000","accent2":"#93641b","soft":"#fbefc9"},
+  ruby:{"bg":"#fbd9dc","bg2":"#f6bfc4","card":"#ffffff","text":"#3b0f15","text2":"#3b0f15","accent":"#b3222f","accent2":"#93641b","soft":"#fbd9dc"},
+  lime:{"bg":"#e5f3c9","bg2":"#d3e8a8","card":"#ffffff","text":"#1d2c08","text2":"#1d2c08","accent":"#4f760b","accent2":"#93641b","soft":"#e5f3c9"},
+  orchid:{"bg":"#f3dcf7","bg2":"#e8c3ef","card":"#ffffff","text":"#2e1236","text2":"#2e1236","accent":"#892fa0","accent2":"#93641b","soft":"#f3dcf7"},
+  sand:{"bg":"#f1e8d9","bg2":"#e6d8c0","card":"#ffffff","text":"#2e2416","text2":"#2e2416","accent":"#8a5a2b","accent2":"#93641b","soft":"#f1e8d9"},
+  slate:{"bg":"#e3e7ee","bg2":"#d1d8e3","card":"#ffffff","text":"#1a2233","text2":"#1a2233","accent":"#3b4f7a","accent2":"#93641b","soft":"#e3e7ee"}
 };
 var themeTimer=null;
 function applyTheme(k){
