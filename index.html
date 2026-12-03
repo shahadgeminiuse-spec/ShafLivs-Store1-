@@ -480,6 +480,13 @@ html[data-theme] .detail-back{border-color:var(--line)}
  .home-products.sec{padding-top:14px}
 }
 
+
+/* Reliable tabbar motion on mobile and narrow tablets */
+@media(max-width:899px){
+  .tabbar{transform:translate3d(0,0,0);transition:transform .28s ease,opacity .28s ease;will-change:transform}
+  body.tabbar-hidden .tabbar{transform:translate3d(0,calc(100% + 24px),0);opacity:0;pointer-events:none}
+}
+
 </style>
 </head>
 <body>
@@ -6153,12 +6160,6 @@ window.slHeroRemove=async function(i){
   .home-products .tile .info{padding:5px 6px}
   .home-products .tile h3{font-size:10px;line-height:1.15}
   .home-products .tile .price{font-size:11px}
-}
-
-/* Reliable tabbar motion on mobile and narrow tablets */
-@media(max-width:899px){
-  .tabbar{transform:translate3d(0,0,0);transition:transform .28s ease,opacity .28s ease;will-change:transform}
-  body.tabbar-hidden .tabbar{transform:translate3d(0,calc(100% + 24px),0);opacity:0;pointer-events:none}
 }
 </style>
 </head>
