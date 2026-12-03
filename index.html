@@ -440,6 +440,47 @@ html[data-theme] .detail-back{border-color:var(--line)}
 .cat span.ic{width:100%;max-width:none;height:auto;aspect-ratio:1/1;padding:0;border-radius:16px;overflow:hidden}
 .cat span.ic img{width:100%;height:100%;border-radius:0;object-fit:cover;object-position:center 30%}
 
+
+/* ===== ShafLivs homepage layout: 16:9 hero, categories, one-row combos ===== */
+.hero{width:calc(100% - 2*var(--gut));height:auto;aspect-ratio:16 / 9;min-height:0;max-height:none;margin:10px auto 0}
+@media(min-width:900px){.hero{width:calc(100% - 80px);max-width:1280px;height:auto;aspect-ratio:16 / 9;min-height:0;max-height:none}}
+.home-categories .cats{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}
+.home-categories .cat{gap:6px;padding:7px 6px 9px}
+.home-categories .cat span.ic{width:100%;max-width:88px;aspect-ratio:1/1}
+.home-categories .cat small{font-size:11px;line-height:1.2}
+.home-combos .grid3{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.home-combos .ctile{border-radius:14px}
+.home-combos .ctile figure{aspect-ratio:1/1}
+.home-combos .ctile .info{padding:6px 6px 8px}
+.home-combos .ctile h3{font-size:10.5px;line-height:1.2;min-height:2.4em}
+.home-combos .ctile .price{font-size:11px}
+.home-combos .combo-actions{gap:4px;padding:0 5px 7px}
+.home-combos .combo-actions .btn{min-height:30px;padding:0 3px;font-size:9px}
+@media(max-width:699px){
+ .hero{margin:8px 10px 0;width:calc(100% - 20px);border-radius:16px}
+ .hero-copy{left:12px;right:12px;bottom:10px}
+ .hero-copy h1{font-size:clamp(21px,5.7vw,29px);margin:3px 0 6px}
+ .hero-copy .eyebrow{font-size:8px}
+ .hero-btns .btn{min-height:29px;padding:0 10px;font-size:10px}
+ .home-categories.sec{padding-top:12px}
+ .home-categories .sec-head{margin-bottom:7px}
+ .home-categories .cat span.ic{max-width:82px;padding:3px;border-radius:13px}
+ .home-categories .cat span.ic img{border-radius:10px}
+ .home-categories .cat small{font-size:10px}
+ .home-combos.sec{padding-top:13px}
+ .home-combos .sec-head{margin-bottom:7px}
+ .home-combos .grid3{gap:6px}
+ .home-combos .ctile{border-radius:11px}
+ .home-combos .ctile .tag{font-size:8px;left:4px;top:4px;padding:2px 5px}
+ .home-combos .ctile .info{padding:5px 5px 6px}
+ .home-combos .ctile h3{font-size:9.5px;min-height:2.4em}
+ .home-combos .ctile .price{font-size:10px}
+ .home-combos .combo-actions{display:block;padding:0 4px 5px}
+ .home-combos .combo-actions .btn{width:100%;min-height:27px;font-size:8.5px}
+ .home-combos .combo-actions .add-secondary{display:none}
+ .home-products.sec{padding-top:14px}
+}
+
 </style>
 </head>
 <body>
@@ -655,13 +696,13 @@ function home(){
   var slides=heroSlides(),cs=state.combos,ps=state.products,cats=state.categories.slice().sort(function(a,b){
     function rank(c){var n=String(c.name||c.slug||"").toLowerCase().replace(/[^a-z]/g,"");if(isComboCat(c)||n.indexOf("combo")>=0)return 0;if(n.indexOf("shirt")>=0)return 1;if(n.indexOf("pant")>=0||n.indexOf("trouser")>=0)return 2;if(n.indexOf("belt")>=0)return 3;if(n.indexOf("watch")>=0)return 4;if(n.indexOf("wallet")>=0)return 5;if(n.indexOf("perfume")>=0||n.indexOf("fragrance")>=0)return 6;return 99}
     return rank(a)-rank(b);
-  }).slice(0,7);
+  }).slice(0,9);
   var hero='<section class="hero" aria-label="ShafLivs">'+slides.map(function(sl,i){return '<div class="hs'+(i===0?' on':'')+'" data-kind="'+sl.t+'">'+(sl.t==="v"?'<video src="'+esc(sl.u)+'"'+(/\/media\/hero-unboxing2?-/.test(sl.u)?' poster="'+esc(sl.u.replace(/\.mp4$/,".jpg"))+'"':'')+' muted playsinline preload="'+(i===0?'auto':'metadata')+'"'+(i===0?' autoplay':'')+'></video>':'<img src="'+esc(sl.u)+'" alt="" decoding="async" '+(i===0?'fetchpriority="high"':'loading="lazy"')+' draggable="false">')+'</div>'}).join("")+
     (slides.length>1?'<div class="dots" role="tablist" aria-label="Hero slides">'+slides.map(function(u,i){return '<i class="'+(i===0?'on':'')+'"></i>'}).join("")+'</div>':'')+
     '<div class="hero-copy"><p class="eyebrow">ShafLivs Store</p><h1>The complete look, <em>made easy.</em></h1><div class="hero-btns"><a class="btn light sm" href="#/combos">Shop combos</a><a class="btn sm" href="#/shop" style="background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.6)">All products</a></div></div></section>';
   // 1) Combos — 3 per row, 2 rows (6)
   var combos='<section class="sec home-combos"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Best value</p><h2>Combos</h2></div><a class="link" href="#/combos">View all →</a></div>'+
-    (cs.length?'<div class="grid3">'+cs.slice(0,6).map(comboTile).join("")+'</div>':
+    (cs.length?'<div class="grid3">'+cs.slice(0,3).map(comboTile).join("")+'</div>':
       '<div class="grid3" aria-hidden="true">'+[0,1,2].map(function(){return '<div class="ctile"><figure><div class="ph">Coming soon</div></figure><div class="info"><h3>New combo</h3><div class="price" style="color:var(--text2)">—</div></div></div>'}).join("")+'</div><div class="note" style="margin-top:10px"><b>Our first combos are on the way</b>Meanwhile, shop single products below.</div>')+
     '</div></section>';
   // 2) Categories — round icons
