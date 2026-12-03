@@ -4121,7 +4121,7 @@ function openProduct(id){const p=products.find(x=>String(x.id)===String(id));if(
 
 // The actual POS function signature expects variant_id, and all totals/tax/stock are computed server-side.
 async function renderBills(root){root.innerHTML=adminHead('Billing History')+panel('<p class="muted">Loading permanent bills…</p>');try{let query=db.from('orders').select('*,order_items(*)').eq('channel','pos').order('created_at',{ascending:false}).limit(500);if(currentRole==='staff')query=query.eq('created_by',currentUser.id);const {data,error}=await query;if(error)throw error;root.innerHTML=adminHead('Billing History')+panel(`<div class="table-wrap"><table class="data-table"><thead><tr><th>Bill / Order</th><th>Date</th><th>Customer</th><th>Status</th><th>Total</th><th></th></tr></thead><tbody>${(data||[]).map(o=>`<tr><td>${esc(o.order_number||String(o.id).slice(0,10))}</td><td>${fmtDate(o.created_at)}</td><td>${esc(o.customer_name||'Walk-in')}</td><td>${esc(o.status)}</td><td>${money(o.grand_total)}</td><td><button class="btn outline" onclick="printDatabaseBill('${o.id}')">Print</button></td></tr>`).join('')||tableEmpty(6)}</tbody></table></div><p class="muted">Supabase is the permanent source of truth. The browser cache is only a convenience copy.</p>`);}catch(e){root.innerHTML=adminHead('Billing History')+panel(`<p class="danger">${safeErr(e)}</p>`);}}
-async function printDatabaseBill(orderId){const {data:o,error}=await db.from('orders').select('*,order_items(*)').eq('id',orderId).single();if(error)return toast(error.message);printBill({id:o.order_number||orderId.slice(0,10),date:fmtDate(o.created_at),customer:o.customer_name||'Walk-in',phone:o.customer_phone||'',total:Number(o.grand_total||0),items:(o.order_items||[]).map(i=>({name:i.product_name_snapshot,qty:i.quantity,price:i.unit_price}))});}
+async function printDatabaseBill(orderId){const {data:o,error}=await db.from('orders').select('*,order_items(*)').eq('id',orderId).single();if(error)return toast(error.message);printBill({id:o.order_number||orderId.slice(0,10),date:fmtDate(o.created_at),customer:o.customer_name||'Walk-in',phone:o.customer_phone||'',total:Number(o.grand_total||0),items:(o.order_items||[]).map(i=>({name:i.product_name_snapshot,qty:i.quantity,price:i.unit_price,mrp:i.mrp_snapshot??null,final:i.line_total}))});}
 
 /* =====================================================================
    OWNER-REQUESTED ADMIN ENHANCEMENTS — additive overrides
@@ -4777,7 +4777,7 @@ function renderPOS(root){
  renderPOSResults();renderPOSCart();loadPOSCombos();
 }
 async function loadPOSCombos(){
- try{const {data,error}=await db.from('combo_kits').select('id,combo_code,name,description,selling_price,is_active,combo_kit_items(quantity,variant_id,product_variants(sku,size,color,products(name)))').eq('is_active',true).order('created_at',{ascending:false});if(error)throw error;posActiveCombos=data||[];renderPOSResults();}catch(e){posActiveCombos=[];console.warn('Combo lookup unavailable',e);renderPOSResults();}
+ try{const {data,error}=await db.from('combo_kits').select('id,combo_code,name,description,selling_price,mrp,is_active,combo_kit_items(quantity,variant_id,product_variants(sku,size,color,products(name)))').eq('is_active',true).order('created_at',{ascending:false});if(error)throw error;posActiveCombos=data||[];renderPOSResults();}catch(e){posActiveCombos=[];console.warn('Combo lookup unavailable',e);renderPOSResults();}
 }
 function comboAvailableQty(combo){const items=combo.combo_kit_items||[];if(!items.length)return 0;return Math.min(...items.map(i=>{const v=adminProducts.flatMap(p=>p.variants).find(v=>v.id===i.variant_id);return v?Math.floor(Number(v.stock_quantity||0)/Number(i.quantity||1)):0;}));}
 function togglePOSTheme(){
@@ -4827,11 +4827,12 @@ function buildPOSExpansion(){
 }
 function billPreviewHTML(b){return `<div id="posBillPreview" style="background:#fff;color:#222;padding:22px;border-radius:12px;max-width:620px;margin:auto"><h2 style="text-align:center;margin:0">ShafLivs Store</h2><p style="text-align:center;margin:3px">Rayakottai, Tamil Nadu</p><hr><p>Invoice No: ${esc(b.id||'Preview')}<br>Date: ${esc(b.date)}<br>Customer: ${esc(b.customer)}<br>Mobile: ${esc(b.phone||'—')}</p><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Product</th><th>Qty</th><th>Rate</th><th style="text-align:right">Amount</th></tr></thead><tbody>${b.items.map(i=>`<tr><td style="padding:7px 0">${esc(i.name)}</td><td style="text-align:center">${i.qty}</td><td style="text-align:right">${money(i.price)}</td><td style="text-align:right">${money(i.price*i.qty)}</td></tr>`).join('')}</tbody></table><hr><p style="text-align:right">Subtotal: ${money(b.subtotal)}</p><p style="text-align:right">Discount: −${money(b.discount)}</p><h2 style="text-align:right">Total: ${money(b.total)}</h2><p style="text-align:center">Thank you for shopping with us!</p></div>`;}
 function showBillModal(html,actions){let el=document.getElementById('shafBillModal');if(!el){el=document.createElement('div');el.id='shafBillModal';el.style.cssText='position:fixed;inset:0;background:#0009;z-index:99999;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto';document.body.appendChild(el);}el.innerHTML=`<div style="background:#f6f6f8;border-radius:16px;padding:16px;max-width:760px;width:100%;max-height:95vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Bill preview</h3><button class="btn outline" onclick="document.getElementById('shafBillModal').remove()">×</button></div><div style="margin:14px 0">${html}</div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">${actions}</div></div>`;}
+function slReceiptMRP(x){const v=x.combo_kit_id?(posActiveCombos||[]).find(c=>c.id===x.combo_kit_id):(adminProducts||[]).flatMap(p=>p.variants||[]).find(v=>v.id===x.variant_id);return v&&v.mrp!=null&&Number(v.mrp)>0?Number(v.mrp):null;}
 async function completePOS(){
  if(!posCart.length)return toast('Add at least one item');
  if(posCart.some(x=>(!x.variant_id&&!x.combo_kit_id)||!Number.isInteger(Number(x.qty))||Number(x.qty)<=0))return toast('Remove invalid bill lines and re-add the product or combo.');
  const subtotal=posCart.reduce((n,x)=>n+x.price*x.qty,0),discount=Number(document.getElementById('posDiscount')?.value||0);if(discount<0||discount>subtotal)return toast('Discount cannot exceed subtotal.');
- const bill={id:'Preview',date:new Date().toLocaleString('en-IN'),customer:document.getElementById('posCustomer')?.value||'Walk-in customer',phone:document.getElementById('posPhone')?.value||'',subtotal,discount,total:subtotal-discount,items:posCart.map(x=>({name:x.combo_kit_id?`${x.combo_code} · ${x.name}`:x.name,qty:x.qty,price:x.price}))};
+ const bill={id:'Preview',date:new Date().toLocaleString('en-IN'),customer:document.getElementById('posCustomer')?.value||'Walk-in customer',phone:document.getElementById('posPhone')?.value||'',subtotal,discount,total:subtotal-discount,items:posCart.map(x=>({name:x.combo_kit_id?`${x.combo_code} · ${x.name}`:x.name,qty:x.qty,price:x.price,mrp:slReceiptMRP(x)}))};
  showBillModal(billPreviewHTML(bill),`<button class="btn outline" onclick="document.getElementById('shafBillModal').remove()">Edit bill</button><button class="btn" onclick="confirmPOSCheckout()">Confirm sale</button>`);
 }
 let posCheckoutBusy=false;
@@ -4852,7 +4853,7 @@ async function confirmPOSCheckout(){
   const notes=expanded.comboSales.length?JSON.stringify({combo_sales:expanded.comboSales,manual_discount:manualDiscount,combo_savings:expanded.comboSavings}):null;
   const rpcName=expanded.comboSales.length?'create_pos_combo_sale':'create_pos_sale';const rpcArgs=expanded.comboSales.length?{p_items:expanded.items.map(x=>({variant_id:x.variant_id,quantity:x.quantity})),p_customer_name:customer,p_customer_phone:phone,p_customer_state_code:null,p_discount_amount:manualDiscount,p_payment_method:method,p_payment_amount:Math.max(0,payable),p_notes:notes,p_combo_adjustment:Math.round(expanded.comboMarkup*100)/100,p_combo_discount:Math.round(expanded.comboSavings*100)/100}:{p_items:expanded.items.map(x=>({variant_id:x.variant_id,quantity:x.quantity})),p_customer_name:customer,p_customer_phone:phone,p_customer_state_code:null,p_discount_amount:effectiveDiscount,p_shipping_amount:0,p_payment_method:method,p_payment_amount:Math.max(0,payable),p_notes:notes};const {data,error}=await db.rpc(rpcName,rpcArgs);if(error)throw error;
   const orderId=data.order_id;const [{data:o,error:oe}]=await Promise.all([db.from('orders').select('*').eq('id',orderId).single()]);if(oe)throw oe;
-  const bill={id:data.invoice_number||o.order_number||data.order_number,date:fmtDate(o.created_at),customer:o.customer_name||customer,phone:o.customer_phone||phone,total:Number(o.grand_total||data.grand_total||0),subtotal,discount:manualDiscount,items:posCart.map(x=>({name:x.combo_kit_id?`${x.combo_code} · ${x.name}`:x.name,qty:x.qty,price:Number(x.price)}))};
+  const bill={id:data.invoice_number||o.order_number||data.order_number,date:fmtDate(o.created_at),customer:o.customer_name||customer,phone:o.customer_phone||phone,total:Number(o.grand_total||data.grand_total||0),subtotal,discount:manualDiscount,items:posCart.map(x=>({name:x.combo_kit_id?`${x.combo_code} · ${x.name}`:x.name,qty:x.qty,price:Number(x.price),mrp:slReceiptMRP(x)}))};
   posCart=[];savePOS();await refreshAdminData();await loadProducts();await loadPOSCombos();showBillModal(billPreviewHTML(bill),`<button class="btn outline" onclick="printBill(${esc(JSON.stringify(bill))})">Print bill</button><button class="btn" onclick="shareBillImage(${esc(JSON.stringify(bill))})">WhatsApp bill image</button><button class="btn outline" onclick="downloadBillImage(${esc(JSON.stringify(bill))})">Download JPG</button><button class="btn outline" onclick="document.getElementById('shafBillModal').remove();adminPage('pos')">Done</button>`);toast('Sale saved. Combo component stock updated.');
  }catch(e){toast('Sale not completed: '+(e.message||e));}
  finally{posCheckoutBusy=false;}
@@ -5920,6 +5921,7 @@ window.processReturn = async function (id, action) {
   .dashboard-grid{grid-template-columns:1fr!important}
 }
 body.sl-menu-open{overflow:hidden}
+.admin-shell .sl-burger{background:#ffffffa0;border-color:var(--line);color:var(--sl-ink)}.admin-shell .sl-side-head{background:color-mix(in srgb,white 78%,var(--sl-bg));border-color:var(--line)}.admin-shell .sl-side-head strong,.admin-shell .sl-side-x{color:var(--sl-ink)}.admin-shell .sl-grp-btn.has-active{color:var(--sl-accent)}.admin-shell .sl-sub{border-color:var(--line)}.admin-shell .admin-side{background:color-mix(in srgb,white 78%,var(--sl-bg))}.admin-shell .slx-kpi{background:color-mix(in srgb,white 85%,var(--sl-bg));border-color:var(--line)}.admin-shell .slx-chips button.on{background:var(--sl-accent);border-color:var(--sl-accent)}.sl-report-detail{margin:0 0 12px;background:#ffffffaa;border:1px solid var(--line);border-radius:14px}.sl-report-detail>summary{padding:15px;cursor:pointer;font-weight:650;color:var(--sl-ink)}.sl-report-detail>.panel{margin:0;box-shadow:none}.slx-grid2>.sl-report-detail{min-width:0}.admin-main .slx-stmt td{white-space:normal;line-height:1.55}.admin-main .slx-stmt td:last-child{white-space:nowrap}
 </style><script id="sl-admin-menu-js">
 /* Grouped menu behaviour: expand/collapse, open the group of the current page, mobile drawer. */
 (function(){
@@ -6034,16 +6036,17 @@ async function loadPL(){
     db.from('expenses').select('expense_date,category,description,amount').limit(10000),
     db.from('returns').select('refund_amount,status,created_at').in('status',['refunded','completed']).limit(10000),
     db.from('product_variants').select('id,selling_price,variant_costs(purchase_cost),stock_levels(quantity)').eq('is_active',true).limit(5000),
-    db.from('combo_kits').select('id,name').limit(1000)
+    db.from('combo_kits').select('id,name').limit(1000),
+    db.from('shipments').select('order_id,shipping_cost,status').limit(10000)
   ]);
-  r.forEach(function(x){if(x.error)throw x.error});
+  r.slice(0,6).forEach(function(x){if(x.error)throw x.error});
   var orders=r[0].data||[],done=orders.filter(function(o){return ['completed','paid','delivered'].indexOf(String(o.status||'').toLowerCase())>-1});
   var ids=new Set(done.map(function(o){return o.id}));
   var lines=allocate(done,(r[1].data||[]).filter(function(i){return ids.has(i.order_id)}));
   var byId=new Map(done.map(function(o){return [o.id,o]}));
   lines.forEach(function(l){var o=byId.get(l.order_id);l._day=IST(o.created_at);l._o=o});
   done.forEach(function(o){o._day=IST(o.created_at)});
-  return {orders:orders,done:done,lines:lines,expenses:r[2].data||[],returns:(r[3].data||[]).map(function(x){x._day=IST(x.created_at);return x}),variants:r[4].data||[],combos:new Map((r[5].data||[]).map(function(c){return [c.id,c.name]}))};
+  return {shipments:r[6].data||[],shipmentUnavailable:!!r[6].error,orders:orders,done:done,lines:lines,expenses:r[2].data||[],returns:(r[3].data||[]).map(function(x){x._day=IST(x.created_at);return x}),variants:r[4].data||[],combos:new Map((r[5].data||[]).map(function(c){return [c.id,c.name]}))};
 }
 function calc(D,from,to){
   var inR=function(d){return d>=from&&d<=to};
@@ -6056,7 +6059,11 @@ function calc(D,from,to){
   var discounts=done.reduce(function(n,o){return n+N(o.discount_amount)+N(o.combo_discount_amount)},0);
   var refunds=rt.reduce(function(n,x){return n+N(x.refund_amount)},0),expenses=ex.reduce(function(n,e){return n+N(e.amount)},0);
   var gross=costedSales-cogs;
-  return {done:done,lines:lines,ex:ex,sales:sales,costedSales:costedSales,cogs:cogs,discounts:discounts,refunds:refunds,expenses:expenses,gross:gross,net:gross-refunds-expenses,missing:lines.length-known.length,bills:done.length};
+  var comboQty=0,unclearCombos=0;done.forEach(function(o){var cs=noteOf(o).combo_sales;if(Array.isArray(cs))cs.forEach(function(c){comboQty+=Math.max(0,N(c.quantity)||1)});else if(N(o.combo_discount_amount)||N(o.combo_adjustment_amount))unclearCombos++});
+  var ids=new Set(done.map(function(o){return o.id})),deliveryRows=D.shipments.filter(function(x){return ids.has(x.order_id)}),shipCost=deliveryRows.reduce(function(n,x){return n+Math.max(0,N(x.shipping_cost))},0),boxEstimate=comboQty*300;
+  var boxRecorded=0,deliveryRecorded=0;ex.forEach(function(e){var cat=String(e.category||'').toLowerCase().trim();if(/^(packaging|packing|gift box|combo box|box|box cost|packaging cost)$/.test(cat))boxRecorded+=N(e.amount);else if(/^(delivery|shipping|courier|delivery charges|shipping charges|delivery cost|shipping cost|courier charges)$/.test(cat))deliveryRecorded+=N(e.amount)});
+  var boxCost=Math.max(boxEstimate,boxRecorded),deliveryCost=Math.max(shipCost,deliveryRecorded),otherExpenses=expenses-boxRecorded-deliveryRecorded,net=gross-boxCost-deliveryCost-refunds-otherExpenses;
+  return {comboQty:comboQty,unclearCombos:unclearCombos,boxCost:boxCost,boxEstimate:boxEstimate,boxRecorded:boxRecorded,deliveryCost:deliveryCost,deliveryRecorded:deliveryRecorded,shipCost:shipCost,otherExpenses:otherExpenses,done:done,lines:lines,ex:ex,sales:sales,costedSales:costedSales,cogs:cogs,discounts:discounts,refunds:refunds,expenses:expenses,gross:gross,net:net,missing:lines.length-known.length,bills:done.length};
 }
 function pct(a,b){return b>0?(a/b*100).toFixed(1)+'%':'—'}
 function cls(n){return n<0?'neg':(n>0?'pos':'')}
@@ -6073,23 +6080,25 @@ window.renderProfit=async function(rootEl){
     var kpi=function(t,v,sub,c){return '<div class="slx-kpi '+(c||'')+'"><small>'+t+'</small><b>'+v+'</b>'+(sub?'<i>'+sub+'</i>':'')+'</div>'};
     var html='<div class="slx-chips">'+chips+'</div><p class="muted" style="margin:-4px 0 12px;font-size:12.5px">'+H(label)+'</p>';
     if(C.missing)html+='<div class="slx-warn">⚠ '+C.missing+' sold item(s) have no purchase cost saved, so their profit is not counted. Add the purchase price in Products → edit product.</div>';
-    html+='<div class="slx-kpis">'+kpi('Sales',M(C.sales),C.bills+' bills · avg '+M(C.bills?C.sales/C.bills:0))+kpi('Purchase cost of sold items',M(C.cogs))+kpi('Gross profit',M(C.gross),'Margin '+pct(C.gross,C.costedSales),C.gross<0?'bad':'good')+kpi('Net profit',M(C.net),'after refunds & expenses',C.net<0?'bad':'good')+'</div>';
+    html+='<div class="slx-kpis">'+kpi('Sales',M(C.sales),C.bills+' bills · avg '+M(C.bills?C.sales/C.bills:0))+kpi('Product purchase cost',M(C.cogs))+kpi('Total direct costs',M(C.cogs+C.boxCost+C.deliveryCost),'Products + box + delivery')+kpi('Estimated net profit',M(C.net),'After all recorded costs',C.net<0?'bad':'good')+'</div>';
     // statement
     var expCat={};C.ex.forEach(function(e){var k=e.category||'Other';expCat[k]=(expCat[k]||0)+N(e.amount)});
     html+=box('<h3>Profit statement</h3><table class="slx-stmt"><tr><td>Sales (completed bills & orders)</td><td>'+M(C.sales)+'</td></tr>'+
-      '<tr class="sub"><td>Discounts already given (included above)</td><td>'+M(C.discounts)+'</td></tr>'+
+      '<tr class="sub"><td>Sales with known product costs</td><td>'+M(C.costedSales)+'</td></tr>'+
       '<tr><td>− Purchase cost of items sold</td><td>'+M(C.cogs)+'</td></tr>'+
-      '<tr class="tot"><td>Gross profit</td><td class="'+cls(C.gross)+'">'+M(C.gross)+'</td></tr>'+
+      '<tr><td>− Black gift boxes ('+C.comboQty+' × ₹300 estimate)</td><td>'+M(C.boxCost)+'</td></tr>'+
+      '<tr><td>− Delivery / courier</td><td>'+M(C.deliveryCost)+'</td></tr>'+
+      '<tr class="tot"><td>Profit after direct costs</td><td class="'+cls(C.gross-C.boxCost-C.deliveryCost)+'">'+M(C.gross-C.boxCost-C.deliveryCost)+'</td></tr>'+
       '<tr><td>− Refunds</td><td>'+M(C.refunds)+'</td></tr>'+
-      '<tr><td>− Shop expenses</td><td>'+M(C.expenses)+'</td></tr>'+
-      Object.keys(expCat).sort(function(a,b){return expCat[b]-expCat[a]}).map(function(k){return '<tr class="sub"><td>'+H(k)+'</td><td>'+M(expCat[k])+'</td></tr>'}).join('')+
-      '<tr class="tot"><td>Net profit</td><td class="'+cls(C.net)+'">'+M(C.net)+'</td></tr></table>');
+      '<tr><td>− Other shop expenses</td><td>'+M(C.otherExpenses)+'</td></tr>'+
+      ''+
+      '<tr class="tot"><td>Estimated net profit</td><td class="'+cls(C.net)+'">'+M(C.net)+'</td></tr></table><p class="muted">Box cost uses ₹300 per recorded combo. To reduce double-counting, the larger of the matching expense-category total and estimated box / shipment cost is used; overlapping or separately incurred expenses require reconciliation. Delivery recorded in shipments: '+M(C.shipCost)+'. '+(D.shipmentUnavailable?'Shipment cost could not be loaded. ':'')+(C.unclearCombos?'Some combo orders have no quantity snapshot. ':'')+'Missing costs or unrecorded deliveries mean this is an estimate.</p>');
     // month-wise (last 12 months)
     var months=[],t=TODAY();for(var i=11;i>=0;i--){var d=new Date(t.slice(0,7)+'-15T12:00:00+05:30');d.setMonth(d.getMonth()-i);months.push(IST(d).slice(0,7))}
     var mrows=months.map(function(m){var e=new Date(m+'-15T12:00:00+05:30');e.setMonth(e.getMonth()+1);e.setDate(0);var c=calc(D,m+'-01',IST(e));return {m:m,c:c}}).filter(function(x,idx,arr){return x.c.bills||x.c.expenses||x.c.refunds||idx>=arr.length-3});
     var maxNet=Math.max.apply(null,[1].concat(mrows.map(function(x){return Math.abs(x.c.net)})));
     html+=box('<h3>Month-wise</h3><div class="slx-wrap"><table class="slx-t"><thead><tr><th>Month</th><th class="r">Bills</th><th class="r">Sales</th><th class="r">Cost</th><th class="r">Gross profit</th><th class="r">Expenses</th><th class="r">Refunds</th><th>Net profit</th></tr></thead><tbody>'+
-      mrows.slice().reverse().map(function(x){var c=x.c;return '<tr><td>'+monthName(x.m)+'</td><td class="r">'+c.bills+'</td><td class="r">'+M(c.sales)+'</td><td class="r">'+M(c.cogs)+'</td><td class="r '+cls(c.gross)+'">'+M(c.gross)+'</td><td class="r">'+M(c.expenses)+'</td><td class="r">'+M(c.refunds)+'</td><td class="'+cls(c.net)+'"><span class="slx-bar" style="width:'+Math.round(Math.abs(c.net)/maxNet*60)+'px;background:'+(c.net<0?'#e59aa5':'#8fc9a6')+'"></span>'+M(c.net)+'</td></tr>'}).join('')+'</tbody></table></div>');
+      mrows.slice().reverse().map(function(x){var c=x.c;return '<tr><td>'+monthName(x.m)+'</td><td class="r">'+c.bills+'</td><td class="r">'+M(c.sales)+'</td><td class="r">'+M(c.cogs)+'</td><td class="r '+cls(c.gross)+'">'+M(c.gross)+'</td><td class="r">'+M(c.otherExpenses+c.boxCost+c.deliveryCost)+'</td><td class="r">'+M(c.refunds)+'</td><td class="'+cls(c.net)+'"><span class="slx-bar" style="width:'+Math.round(Math.abs(c.net)/maxNet*60)+'px;background:'+(c.net<0?'#e59aa5':'#8fc9a6')+'"></span>'+M(c.net)+'</td></tr>'}).join('')+'</tbody></table></div>');
     // product-wise
     var prod={};C.lines.forEach(function(l){var k=l.product_name_snapshot||'Unknown',p=prod[k]||(prod[k]={n:k,u:0,s:0,c:0,miss:false});p.u+=N(l.quantity);p.s+=N(l.realized_line_total!=null?l.realized_line_total:l.line_total);if(l.purchase_cost_snapshot==null)p.miss=true;else p.c+=N(l.purchase_cost_snapshot)*N(l.quantity)});
     var pl=Object.values(prod).sort(function(a,b){return (b.s-b.c)-(a.s-a.c)});
@@ -6097,10 +6106,10 @@ window.renderProfit=async function(rootEl){
       pl.map(function(p){var pr=p.s-p.c;return '<tr><td style="white-space:normal;min-width:160px">'+H(p.n)+'</td><td class="r">'+p.u+'</td><td class="r">'+M(p.s)+'</td><td class="r">'+(p.miss&&!p.c?'—':M(p.c))+'</td><td class="r '+(p.miss?'':cls(pr))+'">'+(p.miss?'Cost missing':M(pr))+'</td><td class="r">'+(p.miss?'—':pct(pr,p.s))+'</td></tr>'}).join('')+'</tbody></table></div>':'<p class="muted">No sales in this period.</p>'));
     // combo-wise
     var combo={};
-    C.done.forEach(function(o){var n=noteOf(o);(n.combo_sales||[]).forEach(function(cs){var vids=new Set((cs.components||[]).map(function(x){return x.variant_id}));var name=D.combos.get(cs.combo_kit_id)||cs.name||'Combo';var k=cs.combo_kit_id||name;var c=combo[k]||(combo[k]={n:name,q:0,s:0,c:0,miss:false});c.q+=N(cs.quantity)||1;C.lines.filter(function(l){return l.order_id===o.id&&vids.has(l.variant_id)}).forEach(function(l){c.s+=N(l.realized_line_total!=null?l.realized_line_total:l.line_total);if(l.purchase_cost_snapshot==null)c.miss=true;else c.c+=N(l.purchase_cost_snapshot)*N(l.quantity)})})});
+    C.done.forEach(function(o){var n=noteOf(o),remaining=C.lines.filter(function(l){return l.order_id===o.id}).map(function(l){return {line:l,left:N(l.quantity)}});(Array.isArray(n.combo_sales)?n.combo_sales:[]).forEach(function(cs){var name=D.combos.get(cs.combo_kit_id)||cs.name||'Combo',k=cs.combo_kit_id||name,c=combo[k]||(combo[k]={n:name,q:0,s:0,c:0,miss:false});var q=N(cs.quantity)||1;c.q+=q;if(!Array.isArray(cs.components)||!cs.components.length)c.miss=true;(cs.components||[]).forEach(function(comp){var need=N(comp.quantity)*q;remaining.filter(function(z){return z.line.variant_id===comp.variant_id}).forEach(function(z){var l=z.line,take=Math.min(need,z.left);if(take<=0)return;need-=take;z.left-=take;c.s+=N(l.realized_line_total!=null?l.realized_line_total:l.line_total)*take/N(l.quantity);if(l.purchase_cost_snapshot==null)c.miss=true;else c.c+=N(l.purchase_cost_snapshot)*take});if(need>0)c.miss=true})})});
     var cl=Object.values(combo).sort(function(a,b){return b.s-a.s});
-    html+=box('<h3>Combo-wise</h3>'+(cl.length?'<div class="slx-wrap"><table class="slx-t"><thead><tr><th>Combo</th><th class="r">Combos sold</th><th class="r">Sales</th><th class="r">Cost</th><th class="r">Profit</th><th class="r">Margin</th></tr></thead><tbody>'+
-      cl.map(function(c){var pr=c.s-c.c;return '<tr><td style="white-space:normal;min-width:150px">'+H(c.n)+'</td><td class="r">'+c.q+'</td><td class="r">'+M(c.s)+'</td><td class="r">'+M(c.c)+'</td><td class="r '+(c.miss?'':cls(pr))+'">'+(c.miss?'Cost missing':M(pr))+'</td><td class="r">'+(c.miss?'—':pct(pr,c.s))+'</td></tr>'}).join('')+'</tbody></table></div>':'<p class="muted">No combos sold in this period.</p>'));
+    html+=box('<h3>Combo-wise · includes ₹300 box per combo</h3><p class="muted">Profit before delivery and shared shop expenses. Missing component snapshots are marked incomplete.</p>'+(cl.length?'<div class="slx-wrap"><table class="slx-t"><thead><tr><th>Combo</th><th class="r">Combos sold</th><th class="r">Sales</th><th class="r">Cost</th><th class="r">Profit</th><th class="r">Margin</th></tr></thead><tbody>'+
+      cl.map(function(c){var pr=c.s-c.c-c.q*300;return '<tr><td style="white-space:normal;min-width:150px">'+H(c.n)+'</td><td class="r">'+c.q+'</td><td class="r">'+M(c.s)+'</td><td class="r">'+M(c.c+c.q*300)+'</td><td class="r '+(c.miss?'':cls(pr))+'">'+(c.miss?'Cost missing':M(pr))+'</td><td class="r">'+(c.miss?'—':pct(pr,c.s))+'</td></tr>'}).join('')+'</tbody></table></div>':'<p class="muted">No combos sold in this period.</p>'));
     // channel + stock
     var ch={};C.done.forEach(function(o){var k={pos:'Shop (POS)',storefront:'Website',whatsapp:'WhatsApp',manual:'Manual'}[o.channel]||(o.channel||'Other');var x=ch[k]||(ch[k]={b:0,s:0});x.b++;x.s+=N(o.grand_total)});
     var units=0,sc=0,ss=0;D.variants.forEach(function(v){var q=Array.isArray(v.stock_levels)?N(v.stock_levels[0]&&v.stock_levels[0].quantity):N(v.stock_levels&&v.stock_levels.quantity);var c=Array.isArray(v.variant_costs)?(v.variant_costs[0]||{}).purchase_cost:(v.variant_costs||{}).purchase_cost;units+=q;sc+=N(c)*q;ss+=N(v.selling_price)*q});
@@ -6108,9 +6117,13 @@ window.renderProfit=async function(rootEl){
       box('<h3>Stock in hand (today)</h3><table class="slx-stmt"><tr><td>Units in stock</td><td>'+units+'</td></tr><tr><td>Purchase value</td><td>'+M(sc)+'</td></tr><tr><td>Selling value</td><td>'+M(ss)+'</td></tr><tr class="tot"><td>Expected profit when sold</td><td class="'+cls(ss-sc)+'">'+M(ss-sc)+'</td></tr></table>')+'</div>';
     html+='<p class="muted" style="font-size:12px;margin-top:6px">Sales count only completed bills and orders. Purchase cost is the price saved on each product when it was sold.</p>';
     rootEl.innerHTML=head('Profit & Loss',acts)+html;
+    Array.from(rootEl.querySelectorAll('.panel')).forEach(function(p){var h=p.querySelector('h3');if(!h||! /^(Month-wise|Product-wise|Combo-wise|Sales by channel|Stock in hand)/.test(h.textContent))return;var d=document.createElement('details'),sum=document.createElement('summary');sum.textContent=h.textContent;h.remove();p.parentNode.insertBefore(d,p);d.className='sl-report-detail';d.appendChild(sum);d.appendChild(p)});
   }catch(e){rootEl.innerHTML=head('Profit & Loss',acts)+box('<p class="danger">Could not load profit report: '+errText(e)+'</p>')}
 };
 
+// Keep all existing analytics, but surface the same adjusted estimate first.
+var oldAnalytics=window.renderReports;
+if(typeof oldAnalytics==='function')window.renderReports=async function(rootEl){rootEl=rootEl||root();await oldAnalytics.apply(this,arguments);try{var D=await loadPL(),C=calc(D,'2000-01-01',TODAY());var detail=document.createElement('details');detail.className='sl-report-detail';var sum=document.createElement('summary');sum.textContent='Detailed analytics · original metrics before box / delivery adjustment';detail.appendChild(sum);Array.from(rootEl.children).slice(1).forEach(function(el){detail.appendChild(el)});var summary=document.createElement('section');summary.className='panel';summary.innerHTML='<h3>Business overview · all time</h3><table class="slx-stmt"><tr><td>Total sales</td><td>'+M(C.sales)+'</td></tr><tr><td>Product cost</td><td>'+M(C.cogs)+'</td></tr><tr><td>Box cost</td><td>'+M(C.boxCost)+'</td></tr><tr><td>Delivery cost</td><td>'+M(C.deliveryCost)+'</td></tr><tr><td>Other expenses / refunds</td><td>'+M(C.otherExpenses+C.refunds)+'</td></tr><tr class="tot"><td>Estimated net profit</td><td>'+M(C.net)+'</td></tr></table><p class="muted">Same cost assumptions as Profit &amp; Loss. Missing purchase costs: '+C.missing+'. '+(D.shipmentUnavailable?'Shipment data unavailable.':'')+' See Profit &amp; Loss for reconciliation details.</p>';rootEl.appendChild(summary);rootEl.appendChild(detail)}catch(e){rootEl.insertAdjacentHTML('beforeend',box('<p class="muted">Adjusted profit summary unavailable: '+errText(e)+'</p>'))}};
 /* ============ 2. AI BUSINESS AGENT ============ */
 var AI={msgs:[],busy:false};
 try{AI.msgs=JSON.parse(sessionStorage.getItem('slx_ai_msgs')||'[]')}catch(e){AI.msgs=[]}
@@ -6225,11 +6238,12 @@ function words(n){n=Math.round(Number(n)||0);if(!n)return 'Zero';var a=['','One'
   var out=[],cr=Math.floor(n/1e7),lk=Math.floor(n/1e5)%100,th=Math.floor(n/1e3)%100,r=n%1000;
   if(cr)out.push(three(cr)+' Crore');if(lk)out.push(two(lk)+' Lakh');if(th)out.push(two(th)+' Thousand');if(r)out.push(three(r));return out.join(' ')}
 function norm(b){
-  var items=(b.items||[]).map(function(i){return {name:i.name,qty:Number(i.qty)||0,price:Number(i.price)||0}});
+  var items=(b.items||[]).map(function(i){return {name:i.name,qty:Number(i.qty)||0,price:Number(i.price)||0,mrp:i.mrp!=null&&Number(i.mrp)>0?Number(i.mrp):null,final:i.final!=null?Number(i.final):null}});
   var sub=b.subtotal!=null?Number(b.subtotal):items.reduce(function(n,i){return n+i.qty*i.price},0);
   var disc=Number(b.discount)||0,total=b.total!=null?Number(b.total):sub-disc;
   if(!disc&&sub>total)disc=sub-total;
-  return {id:b.id||'Preview',date:b.date||new Date().toLocaleString('en-IN'),customer:b.customer||'Walk-in customer',phone:b.phone||'',items:items,sub:sub,disc:disc,total:total,qty:items.reduce(function(n,i){return n+i.qty},0)};
+  var base=items.reduce(function(n,i){return n+(i.final==null?i.price*i.qty:i.final)},0),target=Math.min(Math.round(base*100),Math.max(0,Math.round(total*100))),left=target,remaining=base;items.forEach(function(i,k){var v=i.final==null?i.price*i.qty:i.final;var cents=k===items.length-1?left:Math.min(left,Math.max(0,Math.round(remaining>0?left*v/remaining:0)));i.final=cents/100;left-=cents;remaining-=v});var extra=Math.max(0,Math.round(total*100)-target)/100;
+  return {extra:extra,id:b.id||'Preview',date:b.date||new Date().toLocaleString('en-IN'),customer:b.customer||'Walk-in customer',phone:b.phone||'',items:items,sub:sub,disc:disc,total:total,qty:items.reduce(function(n,i){return n+i.qty},0)};
 }
 var CSS='.slb{position:relative;overflow:hidden;background:#fff;color:'+BRAND.ink+';max-width:620px;margin:auto;border-radius:14px;font-family:Inter,Arial,sans-serif;box-shadow:0 1px 0 #eee;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
 '.slb-wm{position:absolute;left:50%;top:58%;width:78%;max-width:440px;transform:translate(-50%,-50%);opacity:.09;pointer-events:none;z-index:0}'+
@@ -6258,10 +6272,10 @@ function billHTML(raw){
   return '<style>'+CSS+'</style><div class="slb" id="posBillPreview"><img class="slb-wm" src="'+WM+'" alt="">'+
    '<div class="slb-top"><img src="'+LOGO+'" alt="ShafLivs"><div><h2>'+BRAND.name+'</h2><span class="of">★ '+BRAND.tag+' ★</span><span class="pl">'+BRAND.place+'</span></div><div class="inv">INVOICE<b>'+H(b.id)+'</b></div></div>'+
    '<div class="slb-meta"><div><small>Date</small><span>'+H(b.date)+'</span></div><div><small>Items</small><span>'+b.qty+'</span></div><div><small>Customer</small><span>'+H(b.customer)+'</span></div><div><small>Mobile</small><span>'+H(b.phone||'—')+'</span></div></div>'+
-   '<div class="slb-body"><table><thead><tr><th>Product</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>'+b.items.map(function(i){return '<tr><td>'+H(i.name)+'</td><td>'+i.qty+'</td><td>'+M(i.price)+'</td><td>'+M(i.price*i.qty)+'</td></tr>'}).join('')+'</tbody></table></div>'+
+   '<div class="slb-body"><table><thead><tr><th>Product</th><th>Qty</th><th>MRP / unit</th><th>Final amount</th></tr></thead><tbody>'+b.items.map(function(i){return '<tr><td>'+H(i.name)+'</td><td>'+i.qty+'</td><td>'+(i.mrp==null?'—':M(i.mrp))+'</td><td>'+M(i.final)+'</td></tr>'}).join('')+'</tbody></table></div>'+
    '<div class="slb-rule"></div><div class="slb-sum"><div class="slb-words"><small>Amount in words</small><i>Rupees '+words(b.total)+' Only</i><br><small style="margin-top:8px">Items / Quantity</small>'+b.items.length+' item'+(b.items.length>1?'s':'')+' · '+b.qty+' pcs</div>'+
-   '<div class="slb-tot"><div><span>Subtotal</span><span>'+M(b.sub)+'</span></div>'+(b.disc>0?'<div><span>Discount</span><span>−'+M(b.disc)+'</span></div>':'')+'<div class="slb-grand"><span>TOTAL</span><span>'+M(b.total)+'</span></div></div></div>'+
-   (b.disc>0?'<div class="slb-save">🎉 You saved '+M(b.disc)+' today!</div>':'')+
+   '<div class="slb-tot">'+(b.extra>0?'<div><span>Other charges</span><span>'+M(b.extra)+'</span></div>':'')+'<div class="slb-grand"><span>TOTAL</span><span>'+M(b.total)+'</span></div></div></div>'+
+   (b.disc>0?'<div class="slb-save">🎁 ShafLivs Special Courtesy · With our compliments</div>':'')+
    '<div class="slb-foot"><b>Thank you for shopping with us!</b><small>'+BRAND.name+' '+BRAND.tag.charAt(0)+BRAND.tag.slice(1).toLowerCase()+' · '+BRAND.place+' · WhatsApp '+BRAND.wa+'</small></div><div class="slb-strip"></div></div>';
 }
 window.billPreviewHTML=function(b){return billHTML(b)};
@@ -6287,16 +6301,15 @@ window.makeBillImage=async function(raw){
   x.textAlign='right';x.font='15px Arial';x.fillText('INVOICE',W-36,70);x.font='bold 22px Arial';x.fillText(String(b.id),W-36,100);
   x.fillStyle=BRAND.soft;x.fillRect(0,177,W,120);x.textAlign='left';
   [['DATE',b.date,40,215],['ITEMS',String(b.qty),480,215],['CUSTOMER',b.customer,40,270],['MOBILE',b.phone||'—',480,270]].forEach(function(m){x.fillStyle='#8a7683';x.font='bold 14px Arial';x.fillText(m[0],m[2],m[3]-24);x.fillStyle=BRAND.ink;x.font='600 21px Arial';x.fillText(String(m[1]).slice(0,34),m[2],m[3])});
-  var y=345;x.fillStyle='#8a7683';x.font='bold 15px Arial';x.fillText('PRODUCT',40,y);x.textAlign='right';x.fillText('QTY',600,y);x.fillText('RATE',730,y);x.fillText('AMOUNT',W-40,y);
+  var y=345;x.fillStyle='#8a7683';x.font='bold 15px Arial';x.fillText('PRODUCT',40,y);x.textAlign='right';x.fillText('QTY',600,y);x.fillText('MRP / UNIT',730,y);x.fillText('FINAL AMOUNT',W-40,y);
   x.fillStyle=BRAND.gold;x.fillRect(40,y+12,W-80,3);y+=48;
-  b.items.forEach(function(i,k){var ls=rows[k];x.textAlign='left';x.fillStyle=BRAND.ink;x.font='500 22px Arial';ls.forEach(function(l,j){x.fillText(l,40,y+j*28)});x.textAlign='right';x.fillText(String(i.qty),600,y);x.fillText(M(i.price),730,y);x.font='bold 22px Arial';x.fillText(M(i.price*i.qty),W-40,y);y+=Math.max(1,ls.length)*28;x.strokeStyle='#e8dbe3';x.setLineDash([6,5]);x.beginPath();x.moveTo(40,y);x.lineTo(W-40,y);x.stroke();x.setLineDash([]);y+=26});
+  b.items.forEach(function(i,k){var ls=rows[k];x.textAlign='left';x.fillStyle=BRAND.ink;x.font='500 22px Arial';ls.forEach(function(l,j){x.fillText(l,40,y+j*28)});x.textAlign='right';x.fillText(String(i.qty),600,y);x.fillText(i.mrp==null?'—':M(i.mrp),730,y);x.font='bold 22px Arial';x.fillText(M(i.final),W-40,y);y+=Math.max(1,ls.length)*28;x.strokeStyle='#e8dbe3';x.setLineDash([6,5]);x.beginPath();x.moveTo(40,y);x.lineTo(W-40,y);x.stroke();x.setLineDash([]);y+=26});
   y=Math.max(y,393+260);y+=10;x.fillStyle=BRAND.ink;x.fillRect(40,y,W-80,3);x.fillRect(40,y+7,W-80,1);y+=44;
   var wy=y;x.textAlign='left';x.fillStyle='#8a7683';x.font='bold 14px Arial';x.fillText('AMOUNT IN WORDS',40,wy-6);x.fillStyle=BRAND.ink;x.font='italic 600 19px Georgia';var wl=('Rupees '+words(b.total)+' Only').match(/.{1,34}(\s|$)/g)||[];wl.slice(0,3).forEach(function(l,j){x.fillText(l.trim(),40,wy+20+j*25)});
   x.fillStyle='#8a7683';x.font='bold 14px Arial';x.fillText('ITEMS / QUANTITY',40,wy+20+Math.min(3,wl.length)*25+18);x.fillStyle=BRAND.ink;x.font='18px Arial';x.fillText(b.items.length+' items · '+b.qty+' pcs',40,wy+20+Math.min(3,wl.length)*25+42);
-  x.textAlign='right';x.fillStyle=BRAND.ink;x.font='22px Arial';x.fillText('Subtotal   '+M(b.sub),W-40,y);
-  if(b.disc>0){y+=34;x.fillText('Discount   −'+M(b.disc),W-40,y)}
+  x.textAlign='right';x.fillStyle=BRAND.ink;x.font='22px Arial';if(b.extra>0){x.fillText('Other charges   '+M(b.extra),W-40,y);y+=34}
   y+=24;x.fillStyle=BRAND.plum;var bx=W-420;x.beginPath();if(x.roundRect)x.roundRect(bx,y,380,62,14);else x.rect(bx,y,380,62);x.fill();x.fillStyle=BRAND.gold;x.font='bold 30px Arial';x.textAlign='left';x.fillText('TOTAL',bx+22,y+42);x.textAlign='right';x.fillText(M(b.total),W-62,y+42);y+=62;y=Math.max(y,wy+140);
-  if(b.disc>0){y+=24;x.fillStyle='#fff6e6';x.fillRect(40,y,W-80,50);x.strokeStyle=BRAND.gold;x.setLineDash([7,5]);x.strokeRect(40,y,W-80,50);x.setLineDash([]);x.fillStyle='#8a5a12';x.font='bold 21px Arial';x.textAlign='center';x.fillText('You saved '+M(b.disc)+' today!',W/2,y+33);y+=50}
+  if(b.disc>0){y+=24;x.fillStyle='#fff6e6';x.fillRect(40,y,W-80,50);x.strokeStyle=BRAND.gold;x.setLineDash([7,5]);x.strokeRect(40,y,W-80,50);x.setLineDash([]);x.fillStyle='#8a5a12';x.font='bold 21px Arial';x.textAlign='center';x.fillText('ShafLivs Special Courtesy · With our compliments',W/2,y+33);y+=50}
   y+=56;x.textAlign='center';x.fillStyle='#9a7426';x.font='italic bold 27px Georgia';x.fillText('Thank you for shopping with us!',W/2,y);
   y+=32;x.fillStyle='#8a7683';x.font='17px Arial';x.fillText(BRAND.name+' Official · '+BRAND.place+' · WhatsApp '+BRAND.wa,W/2,y);
   for(var sx=0;sx<W;sx+=24){x.fillStyle=BRAND.plum;x.fillRect(sx,H2-10,18,10);x.fillStyle=BRAND.gold;x.fillRect(sx+18,H2-10,6,10)}
