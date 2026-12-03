@@ -20,7 +20,15 @@
            (h.indexOf("#/insights")===0||h==="#insights"?"insights":"store");
   window.__SL_MODE=mode;
   if(mode!=="store") document.documentElement.className="sl-app-boot";
-  else document.documentElement.classList.add("sl-store-boot");
+  else {
+    document.documentElement.classList.add("sl-store-boot");
+    /* Fail open: never leave the storefront hidden if startup JS stalls or throws. */
+    document.addEventListener("DOMContentLoaded",function(){
+      window.setTimeout(function(){document.documentElement.classList.remove("sl-store-boot")},2500);
+    },{once:true});
+    window.addEventListener("error",function(){document.documentElement.classList.remove("sl-store-boot")},{once:true});
+    window.addEventListener("unhandledrejection",function(){document.documentElement.classList.remove("sl-store-boot")},{once:true});
+  }
 })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
