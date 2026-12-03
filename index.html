@@ -488,52 +488,143 @@ html[data-theme] .detail-back{border-color:var(--line)}
 }
 
 
-/* ShafLivs Gemini-inspired premium customer storefront */
-html:not(.sl-app-boot){
- --bg:#f6efe2!important;--bg2:#efe3cd!important;--card:#fbf7ef!important;
- --text:#161412!important;--text2:#6c6356!important;--accent:#a67b24!important;
- --accent2:#c89b3c!important;--soft:#f1e6d2!important;--line:#e4d5bc!important;
+/* ShafLivs split-card hero + fixed category icons + multi-image combos + 3x2 product grid */
+html:not(.sl-app-boot) body{background:var(--bg);color:var(--text);padding-top:50px}
+html:not(.sl-app-boot) .nav{height:50px;background:color-mix(in srgb,var(--bg) 94%,transparent);border-color:var(--line)}
+html:not(.sl-app-boot) .searchbar{top:50px}
+html:not(.sl-app-boot) .brand{color:var(--text);font-size:19px;letter-spacing:.22em}
+html:not(.sl-app-boot) .ibtn{width:36px;height:36px;background:var(--card);border-color:var(--line);color:var(--text)}
+
+/* 16:9 Split Hero Banner: Left Square Media + Right Square Combo Details & Actions */
+html:not(.sl-app-boot) .hero.hero-split{
+  aspect-ratio:16/9;height:auto;min-height:178px;max-height:250px;
+  border:1px solid var(--line);border-radius:16px;
+  background:linear-gradient(135deg,var(--card) 0%,var(--bg2) 100%);
+  box-shadow:0 8px 24px rgba(0,0,0,.26);
 }
-html:not(.sl-app-boot) body{background:#f6efe2;color:#161412}
-html:not(.sl-app-boot) .nav{background:rgba(246,239,226,.96);border-color:#e4d5bc}
-html:not(.sl-app-boot) .brand{color:#161412;letter-spacing:.22em}
-html:not(.sl-app-boot) .ibtn{background:#fbf7ef;border-color:#e4d5bc;color:#161412}
-html:not(.sl-app-boot) .hero{height:clamp(168px,26svh,218px);min-height:168px;max-height:218px;border:1px solid #e4d5bc;border-radius:18px;box-shadow:0 5px 18px rgba(72,54,24,.10)}
-html:not(.sl-app-boot) .hero-copy{left:14px;right:14px;bottom:12px}
-html:not(.sl-app-boot) .hero-copy h1{font-size:clamp(22px,6vw,34px);margin:4px 0 8px}
-html:not(.sl-app-boot) .hero-copy .eyebrow{color:#f3d18a}
-html:not(.sl-app-boot) .hero-btns .btn{min-height:30px;padding:0 12px;font-size:10px}
-html:not(.sl-app-boot) .sec{padding:15px 0 3px}
-html:not(.sl-app-boot) .sec-head{margin-bottom:8px}
-html:not(.sl-app-boot) .sec-head h2{font-size:22px;color:#161412}
-html:not(.sl-app-boot) .sec-head .eyebrow{font-size:9px;color:#a67b24}
-html:not(.sl-app-boot) .link{color:#a67b24;font-size:11px}
-html:not(.sl-app-boot) .home-categories .cats{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,auto);gap:9px 8px}
-html:not(.sl-app-boot) .home-categories .cat{min-height:0;padding:6px 5px 8px;gap:5px;border-radius:14px;background:linear-gradient(160deg,#fff 0%,#f1e6d2 100%);border:1px solid rgba(181,141,61,.28);box-shadow:0 3px 10px rgba(72,54,24,.08),inset 0 1px 0 rgba(255,255,255,.9)}
-html:not(.sl-app-boot) .home-categories .cat span.ic{width:100%;max-width:none;height:auto;aspect-ratio:1/1;padding:3px;border:1px solid rgba(181,141,61,.28);border-radius:12px;background:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
-html:not(.sl-app-boot) .home-categories .cat span.ic img{border-radius:9px;object-fit:cover}
-html:not(.sl-app-boot) .home-categories .cat span.ic b{font-size:22px;color:#a67b24}
-html:not(.sl-app-boot) .home-categories .cat small{font-size:10px;font-weight:700;color:#161412;line-height:1.15}
-html:not(.sl-app-boot) .home-combos .combo-strip{display:flex;gap:9px;overflow-x:auto;overflow-y:hidden;padding:1px 2px 8px;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+html:not(.sl-app-boot) .hero.hero-split::after{display:none}
+html:not(.sl-app-boot) .hero.hero-split .hs{
+  display:grid;grid-template-columns:1fr 1.12fr;gap:8px;padding:8px;align-items:stretch;
+}
+html:not(.sl-app-boot) .hero-media-box{
+  position:relative;border-radius:12px;overflow:hidden;background:var(--bg2);
+  border:1px solid var(--line);aspect-ratio:1/1;width:100%;height:100%;
+}
+html:not(.sl-app-boot) .hero-media-box img,
+html:not(.sl-app-boot) .hero-media-box video{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:none!important;
+}
+html:not(.sl-app-boot) .hero-badge{
+  position:absolute;left:6px;top:6px;z-index:2;padding:2px 6px;border-radius:999px;
+  background:var(--accent2);color:#141210;font-size:8.5px;font-weight:700;
+}
+html:not(.sl-app-boot) .hero-info-box{
+  display:flex;flex-direction:column;justify-content:space-between;min-width:0;
+  padding:4px 4px 2px 2px;text-align:left;
+}
+html:not(.sl-app-boot) .hero-info-box .eyebrow{font-size:8.5px;color:var(--accent2);margin:0;letter-spacing:.12em}
+html:not(.sl-app-boot) .hero-info-box h2{
+  font:700 clamp(13.5px,3.8vw,18px)/1.18 var(--serif);color:var(--text);margin:2px 0;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+html:not(.sl-app-boot) .hero-info-box .hero-sub{
+  font-size:10px;color:var(--text2);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+html:not(.sl-app-boot) .hero-info-box .hero-price-row{
+  display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;margin:3px 0;
+}
+html:not(.sl-app-boot) .hero-info-box .hero-price-row strong{font-size:15px;color:var(--text);font-weight:700}
+html:not(.sl-app-boot) .hero-info-box .hero-price-row del{font-size:10.5px;color:var(--text2)}
+html:not(.sl-app-boot) .hero-info-box .hero-price-row .save{font-size:9px;padding:1px 5px;margin-left:0}
+html:not(.sl-app-boot) .hero-info-box .hero-actions{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+html:not(.sl-app-boot) .hero-info-box .hero-actions .btn{
+  min-height:28px;padding:0 6px;font-size:10px;font-weight:700;border-radius:999px;white-space:nowrap;
+}
+html:not(.sl-app-boot) .hero-info-box .hero-actions .btn.buy-now{
+  background:var(--accent2);border-color:var(--accent2);color:#141210;
+}
+html:not(.sl-app-boot) .hero-info-box .hero-actions .btn.add-secondary{
+  background:var(--soft);border-color:var(--line);color:var(--text);
+}
+html:not(.sl-app-boot) .hero.hero-split .dots{right:10px;top:8px}
+
+/* Sections & Compact 3x2 Fixed Category Icons */
+html:not(.sl-app-boot) .sec{padding:11px 0 2px}
+html:not(.sl-app-boot) .sec-head{margin-bottom:6px}
+html:not(.sl-app-boot) .sec-head h2{font-size:19px;color:var(--text)}
+html:not(.sl-app-boot) .sec-head .eyebrow{font-size:8.5px;color:var(--accent2)}
+html:not(.sl-app-boot) .link{color:var(--accent);font-size:11px;padding:2px 0}
+html:not(.sl-app-boot) .home-categories .cats{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,auto);gap:7px}
+html:not(.sl-app-boot) .home-categories .cat{
+  min-height:0;padding:6px 4px;gap:4px;border-radius:12px;
+  background:linear-gradient(155deg,var(--card) 0%,var(--soft) 100%);
+  border:1px solid var(--line);box-shadow:0 3px 10px rgba(0,0,0,.16);
+}
+html:not(.sl-app-boot) .home-categories .cat span.ic{
+  width:46px;height:46px;max-width:46px;aspect-ratio:1/1;padding:0;
+  border:1px solid var(--line);border-radius:11px;background:var(--bg2);overflow:hidden;
+}
+html:not(.sl-app-boot) .home-categories .cat span.ic img{width:100%;height:100%;object-fit:cover;border-radius:0}
+html:not(.sl-app-boot) .home-categories .cat small{font-size:10px;font-weight:600;color:var(--text);line-height:1.15}
+
+/* Multi-Image Combo Cards Strip */
+html:not(.sl-app-boot) .home-combos .combo-strip{
+  display:flex;gap:9px;overflow-x:auto;overflow-y:hidden;padding:1px 2px 6px;
+  scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
 html:not(.sl-app-boot) .home-combos .combo-strip::-webkit-scrollbar{display:none}
-html:not(.sl-app-boot) .home-combos .ctile{flex:0 0 43%;width:43%;min-width:144px;max-width:190px;scroll-snap-align:start;border:1px solid #e4d5bc;border-radius:13px;background:#fbf7ef;box-shadow:0 3px 10px rgba(72,54,24,.08)}
-html:not(.sl-app-boot) .home-combos .ctile figure{aspect-ratio:1/1;background:#fff}
-html:not(.sl-app-boot) .home-combos .ctile figure img{object-fit:cover}
-html:not(.sl-app-boot) .home-combos .ctile .tag{left:6px;top:6px;background:#c89b3c;color:#161412;font-size:8px;padding:3px 6px}
-html:not(.sl-app-boot) .home-combos .ctile .info{padding:7px 7px 5px}
-html:not(.sl-app-boot) .home-combos .ctile h3{font-size:10px;line-height:1.2;min-height:2.4em;color:#161412}
-html:not(.sl-app-boot) .home-combos .ctile .price{font-size:11px;color:#161412}
-html:not(.sl-app-boot) .home-combos .ctile .price del{display:inline;margin-left:5px;font-size:9px;color:#6c6356}
-html:not(.sl-app-boot) .home-combos .combo-actions{gap:4px;padding:0 6px 7px}
-html:not(.sl-app-boot) .home-combos .combo-actions .btn{min-height:27px;padding:0 4px;font-size:8px;border-radius:999px;background:linear-gradient(135deg,#dfc07a 0%,#b58d3d 100%);border:0;color:#161412;box-shadow:0 3px 8px rgba(181,141,61,.22)}
-html:not(.sl-app-boot) .home-combos .combo-actions .btn.add-secondary{background:#161412;color:#f3d18a;border:1px solid #161412}
-html:not(.sl-app-boot) .home-products .tile,html:not(.sl-app-boot) .home-combos .ctile{border-color:#e4d5bc}
-html:not(.sl-app-boot) .home-products .qadd{background:#f1e6d2;color:#a67b24}
-html:not(.sl-app-boot) .tabbar{background:rgba(251,247,239,.96);border-color:#e4d5bc;transform:translate3d(0,0,0);transition:transform .28s ease,opacity .28s ease}
+html:not(.sl-app-boot) .home-combos .ctile{
+  flex:0 0 47%;width:47%;min-width:158px;max-width:210px;scroll-snap-align:start;
+  border:1px solid var(--line);border-radius:13px;background:var(--card);box-shadow:0 5px 16px rgba(0,0,0,.22);
+}
+html:not(.sl-app-boot) .ctile figure.combo-collage{aspect-ratio:5/4;background:var(--bg2);position:relative;overflow:hidden}
+html:not(.sl-app-boot) .combo-multi-grid{
+  display:grid;grid-template-columns:1.35fr 1fr;grid-template-rows:1fr 1fr;gap:2px;
+  width:100%;height:100%;background:var(--line);
+}
+html:not(.sl-app-boot) .combo-multi-grid img{position:static!important;width:100%;height:100%;object-fit:cover}
+html:not(.sl-app-boot) .combo-multi-grid img:first-child{grid-row:1/3}
+html:not(.sl-app-boot) .ctile .tag{left:6px;top:6px;background:var(--accent2);color:#141210;font-size:8.5px;font-weight:700;padding:2px 6px;z-index:2}
+html:not(.sl-app-boot) .ctile .info{padding:6px 7px 4px}
+html:not(.sl-app-boot) .ctile h3{font-size:10.5px;line-height:1.22;min-height:2.44em;color:var(--text)}
+html:not(.sl-app-boot) .ctile .price{font-size:11.5px;color:var(--text)}
+html:not(.sl-app-boot) .ctile .price del{display:inline;margin-left:4px;font-size:9.5px;color:var(--text2)}
+html:not(.sl-app-boot) .combo-actions{gap:4px;padding:0 6px 6px}
+html:not(.sl-app-boot) .combo-actions .btn{
+  min-height:28px;padding:0 5px;font-size:9.5px;font-weight:700;border-radius:999px;
+  background:var(--accent2);border:1px solid var(--accent2);color:#141210;
+}
+html:not(.sl-app-boot) .combo-actions .btn.add-secondary{background:var(--soft);color:var(--text);border:1px solid var(--line)}
+
+/* Compact 3x2 (6 Products) Grid on Homepage */
+html:not(.sl-app-boot) .home-products .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+html:not(.sl-app-boot) .home-products .tile{border-radius:11px;border-color:var(--line)}
+html:not(.sl-app-boot) .home-products .tile figure{aspect-ratio:1/1}
+html:not(.sl-app-boot) .home-products .tile .tag{font-size:7.5px;padding:2px 5px;top:4px;left:4px}
+html:not(.sl-app-boot) .home-products .tile .info{padding:5px 6px 6px;gap:3px}
+html:not(.sl-app-boot) .home-products .tile .cat-n{font-size:8px}
+html:not(.sl-app-boot) .home-products .tile h3{font-size:9.5px;line-height:1.2;min-height:2.4em}
+html:not(.sl-app-boot) .home-products .tile .price{font-size:10.5px}
+html:not(.sl-app-boot) .home-products .tile .price del,
+html:not(.sl-app-boot) .home-products .tile .price .save{display:none}
+html:not(.sl-app-boot) .home-products .qadd{background:var(--soft);color:var(--accent);font-size:9px;padding:3px 7px;min-height:22px}
+
+/* Bottom Tabbar */
+html:not(.sl-app-boot) .tabbar{background:color-mix(in srgb,var(--card) 95%,transparent);border-color:var(--line);transform:translate3d(0,0,0);transition:transform .28s ease,opacity .28s ease}
 html:not(.sl-app-boot) body.tabbar-hidden .tabbar{transform:translate3d(0,calc(100% + 24px),0);opacity:0;pointer-events:none}
-html:not(.sl-app-boot) .tabbar .on{color:#a67b24}
+html:not(.sl-app-boot) .tabbar .on{color:var(--accent2)}
 html:not(.sl-app-boot) .btn{border-radius:999px}
-@media(max-width:699px){html:not(.sl-app-boot) .hero{margin:8px 10px 0;width:calc(100% - 20px)}html:not(.sl-app-boot) .home-combos .ctile{flex-basis:43%;min-width:144px}}
+@media(min-width:900px){
+  html:not(.sl-app-boot) body{padding-top:64px}
+  html:not(.sl-app-boot) .nav{height:64px}
+  html:not(.sl-app-boot) .searchbar{top:64px}
+  html:not(.sl-app-boot) .hero.hero-split{max-height:320px}
+  html:not(.sl-app-boot) .home-products .grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+}
+@media(max-width:699px){
+  html:not(.sl-app-boot) .hero.hero-split{margin:6px 10px 0;width:calc(100% - 20px)}
+  html:not(.sl-app-boot) .home-combos .ctile{flex-basis:47%;min-width:158px}
+}
 
 </style>
 </head>
@@ -607,10 +698,16 @@ function applyTheme(k){
 }
 function startThemes(v){
   v=v||{};clearInterval(themeTimer);
-  var keys=Object.keys(THEMES),start=Math.max(0,keys.indexOf(v.theme||"navy")),i=start;
+  var keys=Object.keys(THEMES),mode=v.mode||"auto",start=Math.max(0,keys.indexOf(v.theme||"navy")),i=start;
+  if(mode==="manual"){applyTheme(keys[start]);return}
+  if(mode==="daily"){
+    var dayKey=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date());
+    applyTheme(keys[Number(dayKey.replace(/-/g,""))%keys.length]);
+    return;
+  }
   applyTheme(keys[i]);
-  /* UI-only palette rotation: cycle the three existing theme slots every 3 seconds. */
-  themeTimer=setInterval(function(){if(document.hidden)return;i=(i+1)%keys.length;applyTheme(keys[i])},3000);
+  var ms=[10,12,15].indexOf(Number(v.interval))>-1?Number(v.interval)*1000:12000;
+  themeTimer=setInterval(function(){if(document.hidden)return;i=(i+1)%keys.length;applyTheme(keys[i])},ms);
 }
 
 /* ===== Data (Supabase REST) ===== */
@@ -728,50 +825,92 @@ function renderBag(){
   $$("#bag a").forEach(function(a){a.addEventListener("click",function(){closeBag()})});
 }
 var lastFocus=null;
-function openBag(){renderBag();lastFocus=document.activeElement;$("#bag").classList.add("open");$("#scrim").classList.add("open");$("#bag").setAttribute("aria-hidden","false");if(lenis)lenis.stop();setTimeout(function(){$("#bagClose").focus()},50)}
-function closeBag(){if(!$("#bag").classList.contains("open"))return;$("#bag").classList.remove("open");$("#scrim").classList.remove("open");$("#bag").setAttribute("aria-hidden","true");if(lenis)lenis.start();if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+function openBag(){document.body.classList.remove("tabbar-hidden");renderBag();lastFocus=document.activeElement;$("#bag").classList.add("open");$("#scrim").classList.add("open");$("#bag").setAttribute("aria-hidden","false");if(lenis)lenis.stop();setTimeout(function(){$("#bagClose").focus()},50)}
+function closeBag(){if(!$("#bag").classList.contains("open"))return;document.body.classList.remove("tabbar-hidden");$("#bag").classList.remove("open");$("#scrim").classList.remove("open");$("#bag").setAttribute("aria-hidden","true");if(lenis)lenis.start();if(lastFocus&&lastFocus.focus)lastFocus.focus()}
 
 /* ===== Toast / zoom ===== */
 function toast(s){var t=$("#toast");t.textContent=s;t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove("show")},2400)}
-function openZoom(src,alt){$("#zoomImg").src=src;$("#zoomImg").alt=alt||"";$("#zoom").classList.add("open");if(lenis)lenis.stop()}
-function closeZoom(){if(!$("#zoom").classList.contains("open"))return;$("#zoom").classList.remove("open");if(lenis)lenis.start()}
+function openZoom(src,alt){document.body.classList.remove("tabbar-hidden");$("#zoomImg").src=src;$("#zoomImg").alt=alt||"";$("#zoom").classList.add("open");if(lenis)lenis.stop()}
+function closeZoom(){if(!$("#zoom").classList.contains("open"))return;document.body.classList.remove("tabbar-hidden");$("#zoom").classList.remove("open");if(lenis)lenis.start()}
 
 /* ===== Home: small hero → combos (3 × 2) → categories → products ===== */
+var FIXED_CAT_ICONS={
+  combo:"https://images.unsplash.com/photo-1617137968427-85924c800a22?auto=format&fit=crop&w=240&q=80",
+  shirt:"https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=240&q=80",
+  pant:"https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&w=240&q=80",
+  belt:"https://images.unsplash.com/photo-1624222247344-550fb60583dc?auto=format&fit=crop&w=240&q=80",
+  watch:"https://images.unsplash.com/photo-1524592094714-0f0654e20314?auto=format&fit=crop&w=240&q=80",
+  wallet:"https://images.unsplash.com/photo-1627123424574-724758594e93?auto=format&fit=crop&w=240&q=80",
+  perfume:"https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=240&q=80"
+};
+function fixedCatIcon(c){
+  var n=String(c.name||c.slug||"").toLowerCase().replace(/[^a-z]/g,"");
+  if(isComboCat(c)||n.indexOf("combo")>=0)return FIXED_CAT_ICONS.combo;
+  if(n.indexOf("shirt")>=0)return FIXED_CAT_ICONS.shirt;
+  if(n.indexOf("pant")>=0||n.indexOf("trouser")>=0)return FIXED_CAT_ICONS.pant;
+  if(n.indexOf("belt")>=0)return FIXED_CAT_ICONS.belt;
+  if(n.indexOf("watch")>=0)return FIXED_CAT_ICONS.watch;
+  if(n.indexOf("wallet")>=0)return FIXED_CAT_ICONS.wallet;
+  if(n.indexOf("perfume")>=0||n.indexOf("fragrance")>=0||n.indexOf("attar")>=0)return FIXED_CAT_ICONS.perfume;
+  return c.image_url||FIXED_CAT_ICONS.combo;
+}
+function comboGalleryImages(c){
+  var imgs=uniq((c.images||[]).concat((c.items||[]).map(function(it){return it.product&&it.product.images&&it.product.images[0]}).filter(Boolean)));
+  return imgs.length?imgs:[FIXED_CAT_ICONS.combo];
+}
 function heroSlides(){
+  if(state.combos.length){
+    return state.combos.slice(0,5).map(function(c){
+      var imgs=comboGalleryImages(c);
+      var sub=c.items.map(function(it){return it.product&&it.product.name}).filter(Boolean).slice(0,4).join(" · ")||c.description||"Complete curated combo kit";
+      return {t:c.video?"v":"i",u:c.video||imgs[0],poster:imgs[0],combo:c,sub:sub};
+    });
+  }
   var pool=[];
-  state.combos.forEach(function(c){pool=pool.concat(c.images.slice(0,2))});
   state.products.forEach(function(p){pool=pool.concat(p.images.slice(0,2))});
-  state.categories.forEach(function(c){pool.push(c.image_url)});
-  var vids=(state.heroVideos||[]).slice(0,2).map(function(u){return {t:"v",u:u}});
-  if(vids.length)return vids; // videos only — product photos appear only when there is no video
-  return uniq(pool).slice(0,6).map(function(u){return {t:"i",u:u}});
+  var imgs=uniq(pool);
+  return [{t:"i",u:imgs[0]||FIXED_CAT_ICONS.combo,poster:imgs[0]||FIXED_CAT_ICONS.combo,combo:null,sub:"Shirts, Trousers, Watches, Belts & Perfumes"}];
 }
 function home(){
   var slides=heroSlides(),cs=state.combos,ps=state.products,cats=state.categories.slice().sort(function(a,b){
     function rank(c){var n=String(c.name||c.slug||"").toLowerCase().replace(/[^a-z]/g,"");if(isComboCat(c)||n.indexOf("combo")>=0)return 0;if(n.indexOf("shirt")>=0)return 1;if(n.indexOf("pant")>=0||n.indexOf("trouser")>=0)return 2;if(n.indexOf("belt")>=0)return 3;if(n.indexOf("watch")>=0)return 4;if(n.indexOf("wallet")>=0)return 5;if(n.indexOf("perfume")>=0||n.indexOf("fragrance")>=0)return 6;return 99}
     return rank(a)-rank(b);
   }).slice(0,6);
-  var hero='<section class="hero" aria-label="ShafLivs">'+slides.map(function(sl,i){return '<div class="hs'+(i===0?' on':'')+'" data-kind="'+sl.t+'">'+(sl.t==="v"?'<video src="'+esc(sl.u)+'"'+(/\/media\/hero-unboxing2?-/.test(sl.u)?' poster="'+esc(sl.u.replace(/\.mp4$/,".jpg"))+'"':'')+' muted playsinline preload="'+(i===0?'auto':'metadata')+'"'+(i===0?' autoplay':'')+'></video>':'<img src="'+esc(sl.u)+'" alt="" decoding="async" '+(i===0?'fetchpriority="high"':'loading="lazy"')+' draggable="false">')+'</div>'}).join("")+
-    (slides.length>1?'<div class="dots" role="tablist" aria-label="Hero slides">'+slides.map(function(u,i){return '<i class="'+(i===0?'on':'')+'"></i>'}).join("")+'</div>':'')+
-    '<div class="hero-copy"><p class="eyebrow">ShafLivs Store</p><h1>The complete look, <em>made easy.</em></h1><div class="hero-btns"><a class="btn light sm" href="#/combos">Shop combos</a><a class="btn sm" href="#/shop" style="background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.6)">All products</a></div></div></section>';
-  // 1) Best-value combos — horizontal strip powered by the live catalog
+  var hero='<section class="hero hero-split" aria-label="Best Selling Combos">'+slides.map(function(sl,i){
+    var c=sl.combo;
+    var mediaHtml=sl.t==="v"
+      ?'<video src="'+esc(sl.u)+'" poster="'+esc(sl.poster||"")+'" muted playsinline preload="'+(i===0?'auto':'metadata')+'"'+(i===0?' autoplay':'')+'></video>'
+      :'<img src="'+esc(sl.u)+'" alt="'+esc(c?c.name:"ShafLivs Store")+'" decoding="async" '+(i===0?'fetchpriority="high"':'loading="lazy"')+' draggable="false">';
+    var badge=c?(c.items.length+' in 1'):'BEST SELLER';
+    var rightHtml=c
+      ?'<div class="hero-info-box"><div><p class="eyebrow">Best Selling Combo</p><h2><a href="#/combo/'+encodeURIComponent(c.id)+'">'+esc(c.name)+'</a></h2><p class="hero-sub">'+esc(sl.sub)+'</p></div><div><div class="hero-price-row"><strong>'+money(c.selling_price)+'</strong>'+(c.mrp>c.selling_price?'<del>'+money(c.mrp)+'</del><span class="save">'+Math.round((1-c.selling_price/c.mrp)*100)+'% off</span>':'')+'</div><div class="hero-actions"><button type="button" class="btn buy-now" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Buy Now</button><button type="button" class="btn add-secondary" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add to bag</button></div></div></div>'
+      :'<div class="hero-info-box"><div><p class="eyebrow">ShafLivs Store</p><h2>The complete look, <em>made easy.</em></h2><p class="hero-sub">'+esc(sl.sub)+'</p></div><div class="hero-actions"><a class="btn buy-now" href="#/combos">Shop combos</a><a class="btn add-secondary" href="#/shop">All products</a></div></div>';
+    return '<div class="hs'+(i===0?' on':'')+'" data-kind="'+sl.t+'"><div class="hero-media-box"><span class="hero-badge">'+esc(badge)+'</span>'+mediaHtml+'</div>'+rightHtml+'</div>';
+  }).join("")+
+    (slides.length>1?'<div class="dots" role="tablist" aria-label="Featured combos">'+slides.map(function(_,i){return '<i class="'+(i===0?'on':'')+'"></i>'}).join("")+'</div>':'')+
+  '</section>';
+  // 1) Fixed crisp category icons (3x2 grid)
+  var catsSec=cats.length?'<section class="sec home-categories"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Browse</p><h2>Categories</h2></div><a class="link" href="#/shop">All →</a></div><div class="cats">'+
+    cats.map(function(c){var icUrl=fixedCatIcon(c);return '<a class="cat" href="'+(isComboCat(c)?'#/combos':'#/shop/'+encodeURIComponent(c.slug||c.id))+'"><span class="ic"><img src="'+esc(icUrl)+'" alt="'+esc(c.name)+'" loading="eager"></span><small>'+esc(c.name)+'</small></a>'}).join("")+'</div></div></section>':'';
+  // 2) Best-value combos — multi-image collage cards
   var combos='<section class="sec home-combos"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Best value</p><h2>Combos</h2></div><a class="link" href="#/combos">View all →</a></div>'+
     (cs.length?'<div class="combo-strip">'+cs.slice(0,8).map(comboTile).join("")+'</div>':
       '<div class="combo-strip" aria-hidden="true">'+[0,1,2].map(function(){return '<div class="ctile"><figure><div class="ph">Coming soon</div></figure><div class="info"><h3>New combo</h3><div class="price" style="color:var(--text2)">—</div></div></div>'}).join("")+'</div><div class="note" style="margin-top:10px"><b>Our first combos are on the way</b>Meanwhile, shop single products below.</div>')+
     '</div></section>';
-  // 2) Categories — round icons
-  var catsSec=cats.length?'<section class="sec home-categories"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Browse</p><h2>Categories</h2></div><a class="link" href="#/shop">All →</a></div><div class="cats">'+
-    cats.map(function(c){return '<a class="cat" href="'+(isComboCat(c)?'#/combos':'#/shop/'+encodeURIComponent(c.slug||c.id))+'"><span class="ic">'+(c.image_url?'<img src="'+esc(c.image_url)+'" alt="" loading="eager">':'<b>'+esc(initials(c.name))+'</b>')+'</span><small>'+esc(c.name)+'</small></a>'}).join("")+'</div></div></section>':'';
-  // 3) Products
+  // 3) Single Products — 3x2 grid (6 items)
   var products='<section class="sec home-products"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Shop single pieces</p><h2>Products</h2></div><a class="link" href="#/shop">View all →</a></div>'+
-    (ps.length?'<div class="grid">'+ps.slice(0,6).map(tile).join("")+'</div>'+(ps.length>12?'<p style="text-align:center;margin:18px 0 0"><a class="btn outline" href="#/shop">See all '+ps.length+' products</a></p>':''):emptyBox("New products are on the way","We’re adding new stock. Check back soon or ask us on WhatsApp."))+
+    (ps.length?'<div class="grid">'+ps.slice(0,6).map(tile).join("")+'</div>'+(ps.length>6?'<p style="text-align:center;margin:12px 0 0"><a class="btn outline sm" href="#/shop">See all '+ps.length+' products</a></p>':''):emptyBox("New products are on the way","We’re adding new stock. Check back soon or ask us on WhatsApp."))+
     '</div></section>';
   var trust='<section class="sec"><div class="wrap"><div class="trust"><div><b>🚚</b>Delivery across India</div><div><b>💵</b>Cash on delivery</div><div><b>💬</b>WhatsApp support</div></div></div></section>';
   var help='<section class="sec"><div class="wrap"><div class="help"><div><h3>Need help choosing?</h3><p>Ask us about size, colour or delivery — we reply on WhatsApp.</p></div><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I need help choosing."))+'" target="_blank" rel="noopener">Chat on WhatsApp</a></div></div></section>';
   return hero+catsSec+combos+products+trust+help+footer();
 }
 function comboTile(c,i){
-  return '<article class="ctile" data-reveal style="--d:'+((i%3)*70)+'ms"><a class="combo-card-link" href="#/combo/'+encodeURIComponent(c.id)+'"><figure>'+(c.images[0]?'<img src="'+esc(c.images[0])+'" alt="'+esc(c.name)+'" loading="eager">':'<div class="ph">'+esc(c.name)+'</div>')+'<span class="tag">'+c.items.length+' in 1</span></figure><div class="info"><h3>'+esc(c.name)+'</h3><div class="price">'+money(c.selling_price)+(c.mrp>c.selling_price?'<del>'+money(c.mrp)+'</del>':'')+'</div></div></a><div class="combo-actions"><button type="button" class="btn buy-now" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Buy Now</button><button type="button" class="btn add-secondary" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add to bag</button></div></article>';
+  var imgs=comboGalleryImages(c);
+  var visual=imgs.length>=3
+    ?'<div class="combo-multi-grid">'+imgs.slice(0,3).map(function(u,idx){return '<img src="'+esc(u)+'" alt="'+esc(c.name)+(idx===0?'':' piece')+'" loading="eager">'}).join("")+'</div>'
+    :'<img src="'+esc(imgs[0])+'" alt="'+esc(c.name)+'" loading="eager">';
+  return '<article class="ctile" data-reveal style="--d:'+((i%3)*70)+'ms"><a class="combo-card-link" href="#/combo/'+encodeURIComponent(c.id)+'"><figure class="combo-collage">'+visual+'<span class="tag">'+c.items.length+' in 1</span></figure><div class="info"><h3>'+esc(c.name)+'</h3><div class="price">'+money(c.selling_price)+(c.mrp>c.selling_price?'<del>'+money(c.mrp)+'</del>':'')+'</div></div></a><div class="combo-actions"><button type="button" class="btn buy-now" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Buy Now</button><button type="button" class="btn add-secondary" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add to bag</button></div></article>';
 }
 function tile(p,i){
   var img=p.images[0],img2=p.images[1],one=p.variants.length===1;
@@ -831,20 +970,18 @@ function productRelated(p){
 }
 function comboPage(id){
   var c=comboById(id);if(!c)return notFound();
-  return '<section class="page"><div class="wrap"><button class="back" onclick="location.hash=\'#/combos\'">← All combos</button><div class="pd"><div>'+gallery(c.images,c.video?[c.video]:[],c.name)+'</div><div class="pd-copy"><p class="eyebrow">Combo · '+c.items.length+' pieces</p><h1>'+esc(c.name)+'</h1><p class="desc">'+esc(c.description||"A coordinated look, brought together as one combo.")+'</p><div class="price">'+priceHtml(c.selling_price,c.mrp)+'</div><p class="stock">'+(c.stock?c.stock+" combo"+(c.stock>1?"s":"")+" ready":"Currently unavailable")+'</p><div class="buy-row"><button class="btn buy-now" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Buy Now</button><button class="btn add-secondary" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add combo to bag</button><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I'm interested in the combo: "+c.name))+'" target="_blank" rel="noopener">Ask on WhatsApp</a></div><div class="inside"><p class="eyebrow" style="margin:16px 0 8px">Inside this combo</p>'+c.items.map(function(it){return '<a href="#/product/'+encodeURIComponent(it.product.slug||it.product.id)+'">'+(it.product.images[0]?'<img src="'+esc(it.product.images[0])+'" alt="">':'<div></div>')+'<div><strong>'+esc(it.product.name)+'</strong><small>'+esc([it.variant.size&&"Size "+it.variant.size,it.variant.color,"Qty "+it.quantity].filter(Boolean).join(" · "))+'</small></div></a>'}).join("")+'</div></div></div></section>'+comboRelated(c)+footer();
+  var galImgs=comboGalleryImages(c);
+  return '<section class="page"><div class="wrap"><button class="back" onclick="location.hash=\'#/combos\'">← All combos</button><div class="pd"><div>'+gallery(galImgs,c.video?[c.video]:[],c.name)+'</div><div class="pd-copy"><p class="eyebrow">Combo · '+c.items.length+' pieces</p><h1>'+esc(c.name)+'</h1><p class="desc">'+esc(c.description||"A coordinated look, brought together as one combo.")+'</p><div class="price">'+priceHtml(c.selling_price,c.mrp)+'</div><p class="stock">'+(c.stock?c.stock+" combo"+(c.stock>1?"s":"")+" ready":"Currently unavailable")+'</p><div class="buy-row"><button class="btn buy-now" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Buy Now</button><button class="btn add-secondary" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add combo to bag</button><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I'm interested in the combo: "+c.name))+'" target="_blank" rel="noopener">Ask on WhatsApp</a></div><div class="inside"><p class="eyebrow" style="margin:16px 0 8px">Included in this combo</p>'+c.items.map(function(it){return '<a href="#/product/'+encodeURIComponent(it.product.slug||it.product.id)+'">'+(it.product.images[0]?'<img src="'+esc(it.product.images[0])+'" alt="">':'<div></div>')+'<div><strong>'+esc(it.product.name)+'</strong><small>'+esc([it.variant.size&&"Size "+it.variant.size,it.variant.color,"Qty "+it.quantity].filter(Boolean).join(" · "))+'</small></div></a>'}).join("")+'</div></div></div></section>'+comboRelated(c)+footer();
 }
-/* Below a combo: its pieces sold separately, then other combos */
+/* Below a combo: suggest other combos first, then mixed single products */
 function comboRelated(c){
-  var seen={},pieces=[];
-  c.items.forEach(function(it){var id=it.product&&it.product.id;if(!id||seen[id])return;seen[id]=1;var p=state.products.filter(function(x){return x.id===id})[0];if(p)pieces.push(p)});
-  var categoryIds={};
-  pieces.forEach(function(p){if(p.category&&p.category.id)categoryIds[p.category.id]=1});
-  var similar=state.products.filter(function(p){return p.status==="active"&&!seen[p.id]&&p.category&&categoryIds[p.category.id]}).slice(0,4);
-  var others=state.combos.filter(function(x){return x.id!==c.id}).slice(0,3);
-  if(!similar.length&&pieces.length)similar=state.products.filter(function(p){return p.status==="active"&&!seen[p.id]}).slice(0,4);
-  return (pieces.length?'<section class="sec related"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Inside this combo · also sold separately</p><h2>Shop the pieces</h2></div><a class="link" href="#/shop">All products →</a></div><div class="grid">'+pieces.map(tile).join("")+'</div></div></section>':'')+
-    (similar.length?'<section class="sec related"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">You may also like</p><h2>Similar Products</h2></div><a class="link" href="#/shop">Explore all →</a></div><div class="grid">'+similar.map(tile).join("")+'</div></div></section>':'')+
-    (others.length?'<section class="sec related-combos"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Complete another look</p><h2>More combos</h2></div><a class="link" href="#/combos">View all →</a></div><div class="grid3">'+others.map(comboTile).join("")+'</div></div></section>':'');
+  var seen={};
+  c.items.forEach(function(it){if(it.product&&it.product.id)seen[it.product.id]=1});
+  var others=state.combos.filter(function(x){return x.id!==c.id}).slice(0,6);
+  var similar=state.products.filter(function(p){return p.status==="active"&&!seen[p.id]}).slice(0,4);
+  if(!similar.length)similar=state.products.filter(function(p){return p.status==="active"}).slice(0,4);
+  return (others.length?'<section class="sec related-combos"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Explore more sets</p><h2>More Combos</h2></div><a class="link" href="#/combos">View all →</a></div><div class="grid3">'+others.map(comboTile).join("")+'</div></div></section>':'')+
+    (similar.length?'<section class="sec related"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Mix &amp; match</p><h2>Similar Products</h2></div><a class="link" href="#/shop">Explore all →</a></div><div class="grid">'+similar.map(tile).join("")+'</div></div></section>':'');
 }
 function checkoutPage(){
   var lines=bagLines(),total=lines.reduce(function(a,l){return a+l.price*l.qty},0);
@@ -1029,7 +1166,22 @@ document.addEventListener("keydown",function(e){
 });
 $("#searchBtn").onclick=function(){var s=$("#searchbar"),o=!s.classList.contains("open");s.classList.toggle("open",o);this.setAttribute("aria-expanded",o);if(o)$("#searchInput").focus()};
 $("#searchInput").addEventListener("keydown",function(e){if(e.key==="Enter"){var q=this.value.trim();location.hash="#/shop?q="+encodeURIComponent(q);$("#searchbar").classList.remove("open")}});
-window.addEventListener("hashchange",route);
+window.addEventListener("hashchange",function(){document.body.classList.remove("tabbar-hidden");route()});
+(function(){
+  var lastY=window.scrollY||0,ticking=false;
+  window.addEventListener("scroll",function(){
+    if(ticking)return;
+    ticking=true;
+    requestAnimationFrame(function(){
+      var y=window.scrollY||0,dy=y-lastY;
+      var overlayOpen=$("#bag").classList.contains("open")||$("#zoom").classList.contains("open");
+      if(overlayOpen||y<=48){document.body.classList.remove("tabbar-hidden")}
+      else if(dy>8){document.body.classList.add("tabbar-hidden")}
+      else if(dy<-6){document.body.classList.remove("tabbar-hidden")}
+      lastY=y;ticking=false;
+    });
+  },{passive:true});
+})();
 window.addEventListener("load",initLenis);
 initLenis();
 requestAnimationFrame(loop);
