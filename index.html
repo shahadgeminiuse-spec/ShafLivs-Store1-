@@ -746,9 +746,10 @@ function comboRelated(c){
   pieces.forEach(function(p){if(p.category&&p.category.id)categoryIds[p.category.id]=1});
   var similar=state.products.filter(function(p){return p.status==="active"&&!seen[p.id]&&p.category&&categoryIds[p.category.id]}).slice(0,4);
   var others=state.combos.filter(function(x){return x.id!==c.id}).slice(0,3);
+  if(!similar.length&&pieces.length)similar=state.products.filter(function(p){return p.status==="active"&&!seen[p.id]}).slice(0,4);
   return (pieces.length?'<section class="sec related"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Inside this combo · also sold separately</p><h2>Shop the pieces</h2></div><a class="link" href="#/shop">All products →</a></div><div class="grid">'+pieces.map(tile).join("")+'</div></div></section>':'')+
     (similar.length?'<section class="sec related"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">You may also like</p><h2>Similar Products</h2></div><a class="link" href="#/shop">Explore all →</a></div><div class="grid">'+similar.map(tile).join("")+'</div></div></section>':'')+
-    (others.length?'<section class="sec"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Complete another look</p><h2>More combos</h2></div><a class="link" href="#/combos">View all →</a></div><div class="grid3">'+others.map(comboTile).join("")+'</div></div></section>':'');
+    (others.length?'<section class="sec related-combos"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Complete another look</p><h2>More combos</h2></div><a class="link" href="#/combos">View all →</a></div><div class="grid3">'+others.map(comboTile).join("")+'</div></div></section>':'');
 }
 function checkoutPage(){
   var lines=bagLines(),total=lines.reduce(function(a,l){return a+l.price*l.qty},0);
@@ -6053,23 +6054,25 @@ window.slHeroRemove=async function(i){
 
 /* ShafLivs mobile shopping composition — visual-only refinements */
 @media(max-width:699px){
-  .home-categories{padding-top:12px}
-  .home-categories .sec-head{margin-bottom:9px}
-  .home-categories .cats{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px 8px}
-  .home-categories .cat span.ic{width:min(100%,76px);max-width:76px;height:auto;aspect-ratio:1/1;border-radius:15px;padding:3px}
-  .home-categories .cat span.ic img{width:100%;height:100%;object-fit:cover;border-radius:11px}
-  .home-categories .cat small{font-size:10px;line-height:1.15;min-height:2.2em}
-  .home-combos{padding-top:15px}
-  .home-combos .grid3{display:flex;gap:11px;overflow-x:auto;overflow-y:hidden;padding:0 2px 8px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-  .home-combos .grid3::-webkit-scrollbar{display:none}
-  .home-combos .ctile{flex:0 0 76%;scroll-snap-align:start;border-radius:16px}
-  .home-combos .ctile figure{aspect-ratio:1.35/1;overflow:hidden}
-  .home-combos .ctile figure img{width:100%;height:100%;object-fit:cover}
-  .home-combos .ctile .info{padding:10px 11px 8px}
-  .home-combos .ctile h3{font-size:14px;min-height:0}
-  .home-combos .ctile .price{font-size:15px}
-  .home-combos .combo-actions{padding:0 10px 10px}
-  .home-products{padding-top:15px}
+  .home-categories{padding-top:10px}
+  .home-categories .sec-head{margin-bottom:7px}
+  .home-categories .cats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 7px}
+  .home-categories .cat span.ic{width:min(100%,60px);max-width:60px;height:auto;aspect-ratio:1/1;border-radius:13px;padding:2px}
+  .home-categories .cat span.ic img{width:100%;height:100%;object-fit:cover;border-radius:10px}
+  .home-categories .cat small{font-size:9.5px;line-height:1.1;min-height:2.1em}
+  .home-combos{padding-top:12px}
+  .home-combos .grid3,.related-combos .grid3{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:0 2px 7px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .home-combos .grid3::-webkit-scrollbar,.related-combos .grid3::-webkit-scrollbar{display:none}
+  .home-combos .ctile,.related-combos .ctile{flex:0 0 84%;display:grid;grid-template-columns:42% minmax(0,1fr);align-items:stretch;scroll-snap-align:start;border-radius:15px}
+  .home-combos .combo-card-link,.related-combos .combo-card-link{display:contents}
+  .home-combos .ctile figure,.related-combos .ctile figure{grid-column:1;grid-row:1 / span 2;min-height:126px;aspect-ratio:auto;overflow:hidden}
+  .home-combos .ctile figure img,.related-combos .ctile figure img{width:100%;height:100%;object-fit:cover}
+  .home-combos .ctile .info,.related-combos .ctile .info{grid-column:2;grid-row:1;padding:12px 10px 5px;align-self:end}
+  .home-combos .ctile h3,.related-combos .ctile h3{font-size:13px;min-height:0}
+  .home-combos .ctile .price,.related-combos .ctile .price{font-size:14px}
+  .home-combos .combo-actions,.related-combos .combo-actions{grid-column:2;grid-row:2;display:grid;grid-template-columns:1fr;padding:4px 9px 9px;gap:5px;align-content:start}
+  .home-combos .combo-actions .btn,.related-combos .combo-actions .btn{min-height:31px;font-size:10px}
+  .home-products{padding-top:12px}
   .home-products .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .home-products .tile figure{aspect-ratio:1/1}
   .home-products .tile .info{padding:8px}
