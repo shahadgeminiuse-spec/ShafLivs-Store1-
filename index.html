@@ -20,6 +20,7 @@
            (h.indexOf("#/insights")===0||h==="#insights"?"insights":"store");
   window.__SL_MODE=mode;
   if(mode!=="store") document.documentElement.className="sl-app-boot";
+  else document.documentElement.classList.add("sl-store-boot");
 })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -49,6 +50,8 @@
 }
 html.sl-app-boot body>*{display:none!important}
 html.sl-app-boot body{background:#f6f7fb}
+html.sl-store-boot{background:#10151d!important}
+html.sl-store-boot body{visibility:hidden!important}
 *{box-sizing:border-box}
 html{background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.55;overflow-x:clip;padding-top:60px}
@@ -525,7 +528,7 @@ function load(){
     optional(api("categories?select=id,name,slug,image_url,sort_order,is_active&is_active=eq.true&order=sort_order.asc"),[]),
     api("products?select=id,name,slug,category_id,description,brand,status,is_featured,created_at&status=eq.active&order=created_at.desc"),
     optional(api("product_variants?select=id,product_id,size,color,selling_price,mrp,is_active&is_active=eq.true"),[]),
-    optional(api("product_images?select=id,product_id,image_url,alt_text,position,is_primary&order=position.asc"),[]),
+    optional(api("product_images?select=id,product_id,image_url,storage_path,alt_text,position,is_primary&order=position.asc"),[]),
     optional(rpc("storefront_stock",{}),[]),
     optional(api("product_details?select=product_id,highlights,fabric,wash_care"),[]),
     optional(api("combo_kits?select=id,name,description,combo_code,selling_price,mrp,is_active&is_active=eq.true&order=created_at.desc"),[]),
@@ -534,9 +537,10 @@ function load(){
     optional(api("product_showcase_videos?select=id,product_id,video_url,poster_url,position&order=position.asc"),[]),
     optional(rpc("storefront_whatsapp_contact",{}),null),
     optional(api("app_settings?select=value&key=eq.storefront_theme"),[])
-  ]).then(function(r){
+  ]).then(async function(r){
     var th=r[11]&&r[11][0]&&r[11][0].value;startThemes(th);state.heroVideos=((th&&th.hero_videos)||[]).map(safeUrl).filter(function(u){return u&&/\.(mp4|webm)(\?|$)/i.test(u)});if(!state.heroVideos.length){var hv=window.matchMedia&&matchMedia("(min-width:900px) and (orientation:landscape)").matches?"d":"m";state.heroVideos=["hero-unboxing","hero-unboxing2"].map(function(n){return safeUrl("/media/"+n+"-"+hv+".mp4")})}
     var cats=r[0]||[],products=r[1]||[],variants=r[2]||[],images=r[3]||[],stock=r[4]||[],details=r[5]||[],combos=r[6]||[],citems=r[7]||[],cmedia=r[8]||[],videos=r[9]||[],wa=r[10];
+    if(products.length&&!images.length){try{images=await api("product_images?select=product_id,image_url,storage_path,is_primary,position&order=position.asc");}catch(imageRetryError){console.warn("[ShafLivs] Product photo records could not be loaded:",imageRetryError);}}
     var group=function(list,key){var m={};list.forEach(function(x){(m[x[key]]=m[x[key]]||[]).push(x)});return m};
     var stockMap={};stock.forEach(function(s){stockMap[s.variant_id]=Number(s.quantity)||0});
     var imgMap=group(images,"product_id"),varMap=group(variants,"product_id"),vidMap=group(videos,"product_id"),detMap={};
@@ -544,7 +548,7 @@ function load(){
     var catMap={};cats.forEach(function(c){catMap[c.id]=c});
     state.categories=cats.map(function(c){return Object.assign({},c,{image_url:safeUrl(c.image_url)})});
     state.products=products.map(function(p){
-      var imgs=(imgMap[p.id]||[]).slice().sort(function(a,b){return (Number(b.is_primary)-Number(a.is_primary))||(a.position-b.position)}).map(function(x){return safeUrl(x.image_url)}).filter(Boolean);
+      var imgs=(imgMap[p.id]||[]).slice().sort(function(a,b){return (Number(b.is_primary)-Number(a.is_primary))||(a.position-b.position)}).map(function(x){return safeUrl(x.image_url)||(x.storage_path?safeUrl(SUPABASE_URL+"/storage/v1/object/public/product-images/"+String(x.storage_path).replace(/^\\/+/, "")):"")}).filter(Boolean);
       var vs=(varMap[p.id]||[]).map(function(v){return Object.assign({},v,{stock:stockMap[v.id]||0,selling_price:Number(v.selling_price)||0,mrp:Number(v.mrp)||0})})
         .sort(function(a,b){return sizeRank(a.size)-sizeRank(b.size)});
       var prices=vs.map(function(v){return v.selling_price}).filter(Boolean);
@@ -942,7 +946,7 @@ function consent(){
 
 /* ===== Boot ===== */
 function boot(){
-  return load().catch(function(e){console.error("[ShafLivs] load failed:",e);state.error=e.message||"load failed"}).then(route);
+  return load().catch(function(e){console.error("[ShafLivs] load failed:",e);state.error=e.message||"load failed"}).then(function(){route();document.documentElement.classList.remove("sl-store-boot")});
 }
 document.documentElement.classList.remove("sl-booting");
 if("scrollRestoration" in history)history.scrollRestoration="manual";
