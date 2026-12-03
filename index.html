@@ -349,6 +349,97 @@ body{
  .cat,.tile,.ctile,.tabbar a,.tabbar button{transition:none}
 }
 
+UI 2.0 mobile correction: compact editorial home + adaptive tabbar ===== */
+@media(max-width:699px){
+  .hero{height:25svh;min-height:155px;max-height:205px;margin:8px 12px 0;border-radius:18px}
+  .hero-copy{left:13px;right:13px;bottom:12px}
+  .hero-copy h1{font-size:clamp(23px,6vw,31px);margin:4px 0 8px}
+  .hero-copy .eyebrow{font-size:9px}
+  .hero-btns .btn{min-height:32px;padding:0 13px;font-size:11px}
+  .sec{padding:17px 0 4px}
+  .sec-head{margin-bottom:10px}
+  .sec-head h2{font-size:clamp(23px,5.5vw,30px)}
+  .cats{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 9px}
+  .cat{gap:5px}
+  .cat span.ic{width:100%;height:auto;aspect-ratio:1/1;max-width:86px;border-radius:19px;border:1px solid color-mix(in srgb,var(--accent) 18%,transparent);padding:5px;background:linear-gradient(145deg,var(--card),var(--soft));box-shadow:0 5px 13px color-mix(in srgb,var(--text) 10%,transparent),inset 0 1px 0 #ffffff}
+  .cat span.ic img{border-radius:14px;object-fit:cover}
+  .cat small{font-size:10.5px;font-weight:600}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .tile{border-radius:15px}
+  .tile figure{aspect-ratio:1/1}
+  .tile .info{padding:7px 8px 9px;gap:4px}
+  .tile .cat-n{font-size:9px}
+  .tile h3{font-size:11px;line-height:1.22;-webkit-line-clamp:2}
+  .tile .price{font-size:12px}
+  .qadd{font-size:10px;padding:5px 8px}
+  .tile .tag{font-size:9px;top:6px;left:6px;padding:2px 6px}
+  .tabbar{transform:translateY(0);transition:transform .28s ease,opacity .28s ease}
+  body.tabbar-hidden .tabbar{transform:translateY(115%);opacity:0;pointer-events:none}
+}
+.detail-back{position:fixed;top:calc(12px + env(safe-area-inset-top));left:14px;z-index:90;display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 13px;border:1px solid #ffffffaa;border-radius:999px;background:color-mix(in srgb,var(--card) 94%,transparent);color:var(--text);box-shadow:0 4px 18px #0002;font-size:13px;font-weight:650;backdrop-filter:blur(12px)}
+.detail-back svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:900px){.detail-back{top:20px;left:22px}}
+
+
+/* Dark luxury palette support and tighter category rhythm */
+@media(max-width:699px){
+  .cats{gap:6px 6px}
+  .cat{gap:3px}
+  .cat span.ic{max-width:72px;padding:4px;border-radius:15px;box-shadow:0 4px 10px color-mix(in srgb,var(--text) 14%,transparent),inset 0 1px 0 #ffffff18}
+  .cat span.ic img{border-radius:11px}
+  .cat small{font-size:9.5px;line-height:1.15}
+  .sec-head{margin-bottom:8px}
+}
+html[data-theme="navy"],html[data-theme="navy"],html[data-theme="navy"],html[data-theme="navy"],html[data-theme="navy"],html[data-theme="navy"]{
+  color-scheme:dark;
+}
+html[data-theme] body,html[data-theme] .nav,html[data-theme] .tabbar,html[data-theme] .bag{
+  background-color:var(--bg);
+  color:var(--text);
+}
+html[data-theme] .cat,html[data-theme] .tile,html[data-theme] .ctile,html[data-theme] .trust,html[data-theme] .help{
+  background:var(--card);color:var(--text);border-color:var(--line);
+}
+html[data-theme] .cat span.ic{background:linear-gradient(145deg,var(--card),var(--soft))}
+html[data-theme] .detail-back{border-color:var(--line)}
+
+
+/* Related product cards: direct cart and buy actions */
+.related-product-tile .info{gap:7px}
+.related-variant-label{display:block;font-size:10px;color:var(--text2);margin-top:2px}
+.related-variant{width:100%;min-height:34px;padding:6px 9px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--text);font:inherit;font-size:11px}
+.related-buy-row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.related-buy-row .qadd{width:100%;min-height:34px;padding:6px 5px;font-size:10px;white-space:nowrap}
+.related-buy-row .related-buy-now{background:var(--accent2);color:#17130d;border:1px solid var(--accent2)}
+
+
+/* Homepage image reliability + product-to-product discovery flow */
+.tile figure.image-missing:after{content:"SHAFLIVS";position:absolute;inset:0;display:grid;place-items:center;color:var(--text2);font:600 12px/1 var(--sans);letter-spacing:.18em;background:linear-gradient(145deg,var(--bg2),var(--card))}
+.related .tile figure{aspect-ratio:1/1}
+
+
+/* Ensure related product photos are visible and loaded immediately */
+.related-product-tile figure{position:relative;display:block;min-height:150px;overflow:hidden;background:var(--bg2)}
+.related-product-tile figure img{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;opacity:1!important;visibility:visible!important;object-fit:cover!important;z-index:0}
+.related-product-tile figure .ph{position:absolute;inset:0;display:grid;place-items:center}
+.related-product-tile figure.image-missing:after{content:"SHAFLIVS";position:absolute;inset:0;display:grid;place-items:center;color:var(--text2);letter-spacing:.18em;background:linear-gradient(145deg,var(--bg2),var(--card))}
+
+
+/* Live theme keys remain compatible with the existing admin palette rotation. */
+html[data-theme="navy"],html[data-theme="plum"],html[data-theme="emerald"]{color-scheme:dark}
+html[data-theme] body,html[data-theme] .nav,html[data-theme] .tabbar,html[data-theme] .bag{background-color:var(--bg);color:var(--text)}
+html[data-theme] .cat,html[data-theme] .tile,html[data-theme] .ctile,html[data-theme] .trust,html[data-theme] .help{background:var(--card);color:var(--text);border-color:var(--line)}
+html[data-theme] .cat span.ic{background:linear-gradient(145deg,var(--card),var(--soft))}
+html[data-theme] .detail-back{border-color:var(--line)}
+/* User-approved image visibility and full-bleed category photos. */
+.tile[data-reveal],.ctile[data-reveal],.related-product-tile[data-reveal]{opacity:1!important;transform:none!important}
+.tile figure,.ctile figure,.related-product-tile figure{position:relative;overflow:hidden;transform:translateZ(0);isolation:isolate}
+.ctile figure img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+@media(hover:none){.tile figure img+img{display:none}}
+@media(max-width:699px){.cats{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 9px}}
+.cat span.ic{width:100%;max-width:none;height:auto;aspect-ratio:1/1;padding:0;border-radius:16px;overflow:hidden}
+.cat span.ic img{width:100%;height:100%;border-radius:0;object-fit:cover;object-position:center 30%}
+
 </style>
 </head>
 <body>
@@ -561,7 +652,10 @@ function heroSlides(){
   return uniq(pool).slice(0,6).map(function(u){return {t:"i",u:u}});
 }
 function home(){
-  var slides=heroSlides(),cs=state.combos,ps=state.products,cats=state.categories;
+  var slides=heroSlides(),cs=state.combos,ps=state.products,cats=state.categories.slice().sort(function(a,b){
+    function rank(c){var n=String(c.name||c.slug||"").toLowerCase().replace(/[^a-z]/g,"");if(isComboCat(c)||n.indexOf("combo")>=0)return 0;if(n.indexOf("shirt")>=0)return 1;if(n.indexOf("pant")>=0||n.indexOf("trouser")>=0)return 2;if(n.indexOf("belt")>=0)return 3;if(n.indexOf("watch")>=0)return 4;if(n.indexOf("wallet")>=0)return 5;if(n.indexOf("perfume")>=0||n.indexOf("fragrance")>=0)return 6;return 99}
+    return rank(a)-rank(b);
+  }).slice(0,7);
   var hero='<section class="hero" aria-label="ShafLivs">'+slides.map(function(sl,i){return '<div class="hs'+(i===0?' on':'')+'" data-kind="'+sl.t+'">'+(sl.t==="v"?'<video src="'+esc(sl.u)+'"'+(/\/media\/hero-unboxing2?-/.test(sl.u)?' poster="'+esc(sl.u.replace(/\.mp4$/,".jpg"))+'"':'')+' muted playsinline preload="'+(i===0?'auto':'metadata')+'"'+(i===0?' autoplay':'')+'></video>':'<img src="'+esc(sl.u)+'" alt="" decoding="async" '+(i===0?'fetchpriority="high"':'loading="lazy"')+' draggable="false">')+'</div>'}).join("")+
     (slides.length>1?'<div class="dots" role="tablist" aria-label="Hero slides">'+slides.map(function(u,i){return '<i class="'+(i===0?'on':'')+'"></i>'}).join("")+'</div>':'')+
     '<div class="hero-copy"><p class="eyebrow">ShafLivs Store</p><h1>The complete look, <em>made easy.</em></h1><div class="hero-btns"><a class="btn light sm" href="#/combos">Shop combos</a><a class="btn sm" href="#/shop" style="background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.6)">All products</a></div></div></section>';
@@ -572,7 +666,7 @@ function home(){
     '</div></section>';
   // 2) Categories — round icons
   var catsSec=cats.length?'<section class="sec"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Browse</p><h2>Categories</h2></div><a class="link" href="#/shop">All →</a></div><div class="cats">'+
-    cats.map(function(c){return '<a class="cat" href="'+(isComboCat(c)?'#/combos':'#/shop/'+encodeURIComponent(c.slug||c.id))+'"><span class="ic">'+(c.image_url?'<img src="'+esc(c.image_url)+'" alt="" loading="lazy">':'<b>'+esc(initials(c.name))+'</b>')+'</span><small>'+esc(c.name)+'</small></a>'}).join("")+'</div></div></section>':'';
+    cats.map(function(c){return '<a class="cat" href="'+(isComboCat(c)?'#/combos':'#/shop/'+encodeURIComponent(c.slug||c.id))+'"><span class="ic">'+(c.image_url?'<img src="'+esc(c.image_url)+'" alt="" loading="eager">':'<b>'+esc(initials(c.name))+'</b>')+'</span><small>'+esc(c.name)+'</small></a>'}).join("")+'</div></div></section>':'';
   // 3) Products
   var products='<section class="sec"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Shop single pieces</p><h2>Products</h2></div><a class="link" href="#/shop">View all →</a></div>'+
     (ps.length?'<div class="grid">'+ps.slice(0,12).map(tile).join("")+'</div>'+(ps.length>12?'<p style="text-align:center;margin:18px 0 0"><a class="btn outline" href="#/shop">See all '+ps.length+' products</a></p>':''):emptyBox("New products are on the way","We’re adding new stock. Check back soon or ask us on WhatsApp."))+
@@ -582,7 +676,7 @@ function home(){
   return hero+combos+catsSec+products+trust+help+footer();
 }
 function comboTile(c,i){
-  return '<article class="ctile" data-reveal style="--d:'+((i%3)*70)+'ms"><a class="combo-card-link" href="#/combo/'+encodeURIComponent(c.id)+'"><figure>'+(c.images[0]?'<img src="'+esc(c.images[0])+'" alt="'+esc(c.name)+'" loading="lazy">':'<div class="ph">'+esc(c.name)+'</div>')+'<span class="tag">'+c.items.length+' in 1</span></figure><div class="info"><h3>'+esc(c.name)+'</h3><div class="price">'+money(c.selling_price)+(c.mrp>c.selling_price?'<del>'+money(c.mrp)+'</del>':'')+'</div></div></a><div class="combo-actions"><button type="button" class="btn buy-now" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Buy Now</button><button type="button" class="btn add-secondary" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add to bag</button></div></article>';
+  return '<article class="ctile" data-reveal style="--d:'+((i%3)*70)+'ms"><a class="combo-card-link" href="#/combo/'+encodeURIComponent(c.id)+'"><figure>'+(c.images[0]?'<img src="'+esc(c.images[0])+'" alt="'+esc(c.name)+'" loading="eager">':'<div class="ph">'+esc(c.name)+'</div>')+'<span class="tag">'+c.items.length+' in 1</span></figure><div class="info"><h3>'+esc(c.name)+'</h3><div class="price">'+money(c.selling_price)+(c.mrp>c.selling_price?'<del>'+money(c.mrp)+'</del>':'')+'</div></div></a><div class="combo-actions"><button type="button" class="btn buy-now" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Buy Now</button><button type="button" class="btn add-secondary" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add to bag</button></div></article>';
 }
 function tile(p,i){
   var img=p.images[0],img2=p.images[1],one=p.variants.length===1;
@@ -6240,5 +6334,22 @@ window.slHeroRemove=async function(i){
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
 })();
 </script>
+<script>
+/* ShafLivs mobile tabbar: hide while scrolling down; reveal while scrolling up. */
+(function(){
+  if(window.__SL_MODE!=="store"||!window.matchMedia("(max-width:699px)").matches)return;
+  var lastY=window.scrollY||0, ticking=false;
+  function update(){
+    var y=window.scrollY||0, delta=y-lastY;
+    if(y<70){document.body.classList.remove('tabbar-hidden');}
+    else if(delta>5){document.body.classList.add('tabbar-hidden');}
+    else if(delta<-5){document.body.classList.remove('tabbar-hidden');}
+    lastY=y;ticking=false;
+  }
+  window.addEventListener('scroll',function(){if(!ticking){ticking=true;window.requestAnimationFrame(update);}},{passive:true});
+  window.addEventListener('hashchange',function(){document.body.classList.remove('tabbar-hidden');lastY=window.scrollY||0;});
+})();
+</script>
+
 </body>
 </html>
