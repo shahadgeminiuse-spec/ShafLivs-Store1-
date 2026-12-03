@@ -1902,6 +1902,46 @@ body{background:#f5f7fa;color:#172033}.announcement{background:#10284d;font-size
 @media(min-width:761px){#productDetail .detail-photo{height:100dvh!important;min-height:600px!important;padding:3vw!important;}#productDetail #detailHeroImage{height:70vh!important;max-height:780px!important;}}
 </style>
 %%SL_CMT%% Combined build: QC returns/P&L/theme/combos + restored legacy AI chat, enquiries, cash-flow, promotions, shipments and reporting modules. Supabase schema/RLS/RPC/Edge Function compatibility still requires live read-only verification. -->
+
+<style id="sl-admin-liquid-theme">
+@property --sl-bg{syntax:"<color>";inherits:true;initial-value:#d9e8fb}
+@property --sl-bg2{syntax:"<color>";inherits:true;initial-value:#c4daf6}
+@property --sl-ink{syntax:"<color>";inherits:true;initial-value:#12213a}
+@property --sl-accent{syntax:"<color>";inherits:true;initial-value:#2362d6}
+@keyframes slAdminPalette{0.00000%,7.22222%{--sl-bg:#d9e8fb;--sl-bg2:#c4daf6;--sl-ink:#12213a;--sl-accent:#2362d6;}
+8.33333%,15.55556%{--sl-bg:#f8dfec;--sl-bg2:#f0c9de;--sl-ink:#3a1530;--sl-accent:#b0306f;}
+16.66667%,23.88889%{--sl-bg:#d5f2e3;--sl-bg2:#bde8d3;--sl-ink:#0c2a1e;--sl-accent:#0e8050;}
+25.00000%,32.22222%{--sl-bg:#ffe2d0;--sl-bg2:#fecdb2;--sl-ink:#3a1a0e;--sl-accent:#b83b18;}
+33.33333%,40.55556%{--sl-bg:#e6e0fb;--sl-bg2:#d6cdf6;--sl-ink:#231750;--sl-accent:#6a45d0;}
+41.66667%,48.88889%{--sl-bg:#d2f2f6;--sl-bg2:#b9e8ee;--sl-ink:#09303a;--sl-accent:#08788c;}
+50.00000%,57.22222%{--sl-bg:#fbefc9;--sl-bg2:#f5e0a6;--sl-ink:#382b08;--sl-accent:#896000;}
+58.33333%,65.55556%{--sl-bg:#fbd9dc;--sl-bg2:#f6bfc4;--sl-ink:#3b0f15;--sl-accent:#b3222f;}
+66.66667%,73.88889%{--sl-bg:#e5f3c9;--sl-bg2:#d3e8a8;--sl-ink:#1d2c08;--sl-accent:#4f760b;}
+75.00000%,82.22222%{--sl-bg:#f3dcf7;--sl-bg2:#e8c3ef;--sl-ink:#2e1236;--sl-accent:#892fa0;}
+83.33333%,90.55556%{--sl-bg:#f1e8d9;--sl-bg2:#e6d8c0;--sl-ink:#2e2416;--sl-accent:#8a5a2b;}
+91.66667%,98.88889%{--sl-bg:#e3e7ee;--sl-bg2:#d1d8e3;--sl-ink:#1a2233;--sl-accent:#3b4f7a;}100%{--sl-bg:#d9e8fb;--sl-bg2:#c4daf6;--sl-ink:#12213a;--sl-accent:#2362d6;}}
+:root{--sl-bg:#d9e8fb;--sl-bg2:#c4daf6;--sl-ink:#12213a;--sl-accent:#2362d6;--bg:var(--sl-bg);--paper:#fff;--ink:var(--sl-ink);--muted:color-mix(in srgb,var(--sl-ink) 75%,white);--brand:var(--sl-accent);--brand2:color-mix(in srgb,var(--sl-accent) 80%,black);--soft:var(--sl-bg2);--line:color-mix(in srgb,var(--sl-ink) 15%,transparent);color-scheme:light;animation:slAdminPalette 144s linear infinite}
+body,.admin-shell{background:radial-gradient(ellipse at 12% 12%,#fff,transparent 48%),radial-gradient(ellipse at 90% 45%,var(--sl-bg2),transparent 65%),var(--sl-bg);background-attachment:fixed;color:var(--sl-ink)}
+.admin-shell{--admin-bg:var(--sl-bg);--admin-card:#fff;--admin-ink:var(--sl-ink);--admin-muted:var(--muted);--admin-line:var(--line)}
+.admin-top,.admin-side,.admin-login,.admin-main .panel,.admin-main .stat{background:color-mix(in srgb,white 77%,var(--sl-bg));color:var(--sl-ink);border-color:var(--line);box-shadow:0 6px 20px color-mix(in srgb,var(--sl-ink) 10%,transparent),inset 0 1px 2px white}
+.admin-top,.admin-side{background:color-mix(in srgb,white 66%,var(--sl-bg));backdrop-filter:blur(18px) saturate(145%);-webkit-backdrop-filter:blur(18px) saturate(145%)}
+.admin-nav{color:var(--sl-ink)}
+.admin-nav.active,.admin-nav:hover{background:color-mix(in srgb,var(--sl-accent) 13%,white);color:var(--sl-accent);border-color:var(--line)}
+.admin-shell .btn:not(.danger):not(.outline){background:var(--sl-accent);color:white}
+.admin-shell .btn.outline:not(.danger){color:var(--sl-ink);border-color:var(--line);background:#ffffff70}
+.admin-shell .field :is(input,select,textarea){background:#ffffffdd;color:var(--sl-ink);border-color:var(--line)}
+.admin-shell .data-table th{background:color-mix(in srgb,white 70%,var(--sl-bg));color:var(--sl-ink)}
+.admin-shell .data-table td{border-color:var(--line)}
+.admin-main .data-table tbody tr:hover{background:color-mix(in srgb,white 65%,var(--sl-bg))}
+.admin-main .stat:before,.dashboard-legend:before{background:var(--sl-accent)}
+.dashboard-bar-track{background:var(--sl-bg2)}
+.dashboard-bar{background:linear-gradient(180deg,var(--sl-bg2),var(--sl-accent))}
+.admin-shell :focus-visible{outline-color:var(--sl-accent)}
+.admin-shell .ai-chat-messages{background:color-mix(in srgb,white 80%,var(--sl-bg))}
+.admin-shell .ai-chat-bubble.user{background:var(--sl-bg2);color:var(--sl-ink)}
+.admin-shell .pos-workspace[data-theme="dark"] .btn.outline{background:transparent;color:var(--pos-ink);border-color:var(--pos-line)}
+@media(prefers-reduced-motion:reduce){:root{animation:none}}
+</style>
 </head>
 <body>
 
