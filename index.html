@@ -4744,7 +4744,7 @@ function renderPOS(root){
     <section class="pos-panel">
       <h3>▦ Products</h3>
       <div class="pos-searchbar"><input id="posSearch" autofocus oninput="renderPOSResults()" placeholder="Search / Scan SKU / Barcode / Product"></div>
-      <div id="posResults" class="pos-results-grid"></div>
+      <div id="posResults" class="pos-gallery" tabindex="0" aria-label="Combo kits and individual products"></div>
     </section>
     <section class="pos-panel">
       <h3>🧾 Retail Bill</h3>
@@ -5069,12 +5069,46 @@ loadPOSCombos=async function(){
 };
 
 function renderPOSResults(){
- const q=(document.getElementById('posSearch')?.value||'').toLowerCase().trim(),el=document.getElementById('posResults');if(!el)return;
- const combos=(posActiveCombos||[]).filter(c=>comboAvailableQty(c)>0&&[c.name,c.combo_code,c.description].join(' ').toLowerCase().includes(q));
- const rows=adminProducts.filter(p=>p.status==='active').flatMap(p=>p.variants.filter(v=>v.stock_quantity>0).map(v=>({p,v}))).filter(x=>[x.p.name,x.v.sku,x.v.barcode,x.v.size,x.v.color].join(' ').toLowerCase().includes(q));
- const comboHtml=combos.map(c=>{const media=(c.combo_kit_media||[]).slice().sort((a,b)=>Number(a.position||0)-Number(b.position||0));const pic=media.find(m=>m.media_type==='image'),vid=media.find(m=>m.media_type==='video');const visual=pic?`<img src="${esc(pic.media_url)}" alt="${esc(c.name)}" loading="lazy">`:vid?`<video src="${esc(vid.media_url)}" muted playsinline preload="metadata"></video>`:'<div class="pos-no-image">🎁</div>';return `<button class="pos-product" onclick="addPOSCombo('${c.id}')">${visual}<strong>${esc(c.name)}</strong><small>Combo No: ${esc(c.combo_code||'')}</small><small>${(c.combo_kit_items||[]).length} component lines · Available combos: ${comboAvailableQty(c)}</small><span class="pos-price">${money(c.selling_price)} ${Number(c.mrp||0)>Number(c.selling_price||0)?`<small><del>${money(c.mrp)}</del></small>`:''}</span></button>`;}).join('');
- const productHtml=rows.map(x=>{const image=x.p.image_url?`<img src="${esc(x.p.image_url)}" alt="${esc(x.p.name)}" loading="lazy" onerror="this.outerHTML='<div class=&quot;pos-no-image&quot;>🛍️</div>'>`:'<div class="pos-no-image">🛍️</div>';return `<button class="pos-product" onclick="addPOSVariant('${x.v.id}')">${image}<strong>${esc(x.p.name)}</strong><small>SKU: ${esc(x.v.sku||'—')} · Barcode: ${esc(x.v.barcode||'—')}</small><small>${esc([x.v.size,x.v.color].filter(Boolean).join(' · ')||'Default')} · Available: ${x.v.stock_quantity}</small><span class="pos-price">${money(x.v.selling_price)} ${Number(x.v.mrp||0)>Number(x.v.selling_price||0)?`<small><del>${money(x.v.mrp)}</del></small>`:''}</span></button>`;}).join('');
- el.innerHTML=(comboHtml?`<div style="grid-column:1/-1;font-weight:800;color:var(--pos-accent);padding:3px 0">🎁 COMBO KITS</div>${comboHtml}`:'')+(productHtml?`${comboHtml?'<div style="grid-column:1/-1;font-weight:800;color:var(--pos-muted);padding:7px 0 3px">INDIVIDUAL PRODUCTS</div>':''}${productHtml}`:'')||'<p class="muted">No active in-stock matching SKU / barcode / product / combo number.</p>';
+ const search=document.getElementById('posSearch'),el=document.getElementById('posResults');
+ if(!el||!search)return;
+ const terms=search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+ const matches=(...fields)=>{const hay=fields.filter(Boolean).join(' ').toLowerCase();return terms.every(q=>hay.includes(q));};
+ const liveCombos=(posActiveCombos||[]).filter(c=>c.is_active!==false&&matches(c.name,c.combo_code,c.description));
+ const rows=adminProducts.filter(p=>p.status==='active').flatMap(p=>(p.variants||[]).filter(v=>v.is_active!==false).map(v=>({p,v}))).filter(({p,v})=>matches(p.name,v.sku,v.barcode,v.size,v.color,p.category));
+ function refMediaUrl(v){
+  try{const url=new URL(v,location.href);return ['http:','https:'].includes(url.protocol)?esc(url.href):'';}catch{return '';}
+ }
+ const posNum=n=>Number.isFinite(Number(n))?Number(n):0;
+ function media(raw,icon){
+  const src=raw?refMediaUrl(raw):'';
+  return `<span class="pos-gallery-media"><span aria-hidden="true" class="pos-gallery-placeholder">${icon}</span>${src?`<img src="${src}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}</span>`;
+ }
+ function prices(price,mrp){
+  const p=posNum(price),m=posNum(mrp);
+  return `<span class="pos-gallery-price"><strong>${p>0?money(p):'Price not set'}</strong>${m>p&&p>0?`<del aria-label="MRP ${esc(money(m))}">${money(m)}</del>`:''}</span>`;
+ }
+ function button(attrs,pic,name,detail,stock,price,mrp,type){
+  const available=Number.isFinite(stock)&&stock>0&&posNum(price)>0;
+  return `<button type="button" class="bank-tile ref-pos-choice pos-gallery-card ${type==='combo'?'ref-pos-kit':''}" ${attrs} ${available?'':'disabled'}>
+  ${pic}<span class="pos-gallery-copy"><b>${esc(name)}</b><small>${esc(detail)}</small>
+  <small class="${available?'pos-gallery-in':'pos-gallery-out'}">${stock>0?(type==='combo'?stock+' kits available':stock+' in stock'):'Out of stock'}</small>
+  ${prices(price,mrp)}</span></button>`;
+ }
+ function group(label,list){
+  return list.length?`<section class="pos-gallery-group"><h4>${label} <span>${list.length}</span></h4><div class="pos-gallery-grid">${list.join('')}</div></section>`:'';
+ }
+ const combos=liveCombos.map(c=>{
+  const cover=[...(c.combo_kit_media||[])].sort((a,b)=>posNum(a.position)-posNum(b.position)).find(m=>m.media_type==='image'&&m.media_url);
+  const components=(c.combo_kit_items||[]).length;
+  return button(`data-ref-kit="${esc(c.id)}"`,media(cover?.media_url,'🎁'),c.name||'Combo kit',[c.combo_code,components?components+' items':'Combo kit'].filter(Boolean).join(' · '),comboAvailableQty(c),c.selling_price,c.mrp,'combo');
+ });
+ const products=rows.map(({p,v})=>button(`data-ref-variant="${esc(v.id)}"`,
+   media(p.image_url||p.product_showcase_videos?.find(m=>m.poster_url)?.poster_url,'👕'),p.name||'Product',
+   [v.sku,v.color,v.size&&'Size '+v.size].filter(Boolean).join(' · ')||'Default variant',posNum(v.stock_quantity),v.selling_price,v.mrp,'product'));
+ el.innerHTML=group('Combo kits',combos)+group('Individual products',products)||'<p class="muted">No matching products or combos.</p>';
+ el.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||!['admin','staff'].includes(currentRole))return;
+  try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches)navigator.vibrate?.(10);}catch(_e){} if(b.dataset.refKit)addPOSCombo(b.dataset.refKit);else if(b.dataset.refVariant)addPOSVariant(b.dataset.refVariant);
+ };
 }
 
 // Preserve existing business/GST settings alongside the new storefront theme controls.
@@ -6420,6 +6454,32 @@ setInterval(syncMascot,800);document.addEventListener('DOMContentLoaded',syncMas
 })();
 
 %%SL_END_SCRIPT%%>
+
+<style id="shaf-pos-photo-gallery-release">
+#adminView .pos-gallery#posResults{display:block;max-height:56dvh;overflow:auto;overscroll-behavior:contain;padding:4px;scrollbar-width:thin}
+#adminView .pos-gallery-group+.pos-gallery-group{margin-top:12px}
+#adminView .pos-gallery-group h4{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;line-height:1.2;letter-spacing:.035em;text-transform:uppercase;margin:0 0 7px}
+#adminView .pos-gallery-group h4 span{background:var(--pos-soft,#eaf0f8);color:var(--pos-muted,#526783);border-radius:999px;padding:2px 6px;letter-spacing:0}
+#adminView .pos-gallery-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#adminView .pos-gallery .pos-gallery-card{display:flex;align-items:stretch;justify-content:flex-start;flex-direction:column;text-align:left;gap:0;padding:0;min-width:0;border-radius:13px;overflow:hidden;background:var(--pos-card,#fff);border-color:var(--pos-line,#d5dfec);color:var(--pos-ink,#101f38);min-height:0}
+#adminView .pos-gallery .pos-gallery-card.ref-pos-kit{border-width:1.5px;border-color:var(--pos-accent,#bd964d)}
+#adminView .pos-gallery-card:disabled{cursor:not-allowed;opacity:.64;transform:none;box-shadow:none}
+#adminView .pos-gallery-media{width:100%;aspect-ratio:4/3;max-height:150px;position:relative;display:grid;place-items:center;background:var(--pos-soft,#eaf0f8);overflow:hidden}
+#adminView .pos-gallery-media img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--pos-soft,#eaf0f8)}
+#adminView .pos-gallery-placeholder{font-size:26px;color:var(--pos-muted,#526783)}
+#adminView .pos-gallery-copy{padding:7px 8px 8px;display:grid;gap:3px;min-width:0;flex:1}
+#adminView .pos-gallery-copy b{font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+#adminView .pos-gallery-copy small{font-size:10.5px;line-height:1.25;color:var(--pos-muted,#47566c)}
+#adminView .pos-gallery-price{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+#adminView .pos-gallery-price strong{font-size:13px;color:var(--pos-accent,#2362d6)}
+#adminView .pos-gallery-price del{font-size:10px;color:var(--pos-muted,#526783)}
+@media(max-width:400px){#adminView .pos-gallery#posResults{max-height:49dvh}#adminView .pos-gallery-grid{gap:6px}#adminView .pos-gallery-copy{padding:6px}}
+
+
+#adminView .pos-gallery .pos-gallery-card:focus-visible{outline:2px solid var(--pos-accent,#2362d6);outline-offset:-2px}
+@media(prefers-reduced-motion:reduce){#adminView .pos-gallery .pos-gallery-card{transition:none}}
+
+</style>
 </body>
 </html>
 
