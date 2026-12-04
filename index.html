@@ -2871,7 +2871,7 @@ async function enterAdmin() {
 
 async function adminLogout() {
   await db.auth.signOut();
-  document.querySelectorAll('#adminContent dialog,dialog[data-ref-order-dialog],dialog.sl-bank-combo-sheet,#shafBillModal').forEach(x=>x.remove());
+  document.querySelectorAll('#adminContent dialog,dialog[data-ref-order-dialog],dialog.sl-bank-combo-sheet,dialog.shaf-exchange,#shafBillModal').forEach(x=>x.remove());
   document.getElementById('homeHubContainer')?.replaceChildren();
   document.getElementById('adminContent')?.replaceChildren();
   document.getElementById('screenTopActions')?.replaceChildren();
@@ -4281,6 +4281,11 @@ async function renderBills(root){
     const bill={id:o.order_number||String(o.id).slice(0,10),date:fmtDate(o.created_at),customer:o.customer_name||'Walk-in',phone:o.customer_phone||'',total:Number(o.grand_total||0),discount:Number(o.discount_amount||0),method:o.payment_method,tax:o.tax_amount,items:(o.order_items||[]).map(i=>({name:i.product_name_snapshot,qty:i.quantity,price:i.unit_price,mrp:i.mrp_snapshot??null,final:i.line_total}))};
     showBillModal(billPreviewHTML(bill),'<button type="button" class="ref-button" data-ref-reprint>Print Receipt</button>');
     document.querySelector('#shafBillModal [data-ref-reprint]').onclick=()=>{if(valid())printBill(bill);};
+    if(role==='admin'){
+      const print=document.querySelector('#shafBillModal [data-ref-reprint]');
+      const next=document.createElement('button');next.type='button';next.className='btn outline';next.textContent='Return / Exchange';
+      next.onclick=()=>{if(valid())shafReturnFromBill(row.id);};print.after(next);
+    }
    }catch(e){if(valid())toast('Could not open the receipt.');}finally{b.disabled=false;}
   };
  }catch(e){if(valid())host.textContent='Saved bills could not load.';}
@@ -5126,9 +5131,99 @@ async function deleteComboKit(id,label){
  }catch(e){toast(e.message||String(e));}
 }
 
+// Exchange review reads the selected original sale and replacement stock only.
+// No return, stock movement, replacement invoice, payment or reservation is written here.
+const shafExchangeAuthorized=()=>currentRole==='admin'&&!!currentUser&&!!document.querySelector('.admin-nav.active[data-page="returns"]');
+const shafExchangePaid=new Set(['completed','paid','delivered']);
+const shafExchangeCents=n=>Math.round(Number(n)*100);
+let shafReturnEntry=null;
+function shafReturnFromBill(orderId){
+ if(currentRole!=='admin'||!currentUser||!orderId)return;
+ shafReturnEntry={orderId,user:currentUser.id};adminPage('returns');
+}
+async function shafOpenExchange(orderId,itemId){
+ if(!shafExchangeAuthorized()||!orderId||!itemId)return;
+ const admin=currentUser.id,returnHost=document.getElementById('returnSearchResults');
+ if(!returnHost)return;
+ if(document.querySelector('dialog.shaf-exchange[open]'))return;
+ const dialog=document.createElement('dialog');dialog.className='slbk-dialog shaf-exchange';
+ dialog.setAttribute('aria-labelledby','shafExchangeTitle');
+ dialog.innerHTML='<div class="slbk-dialog-head"><h2 id="shafExchangeTitle">Exchange one sold item</h2><button type="button" class="ref-button" aria-label="Close exchange">Close</button></div><div class="slbk-dialog-body" aria-live="polite">Checking the bill and available replacements…</div>';
+ dialog.querySelector('button').onclick=()=>dialog.close();
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ document.body.append(dialog);dialog.showModal();
+ const body=dialog.querySelector('.slbk-dialog-body');
+ const valid=()=>shafExchangeAuthorized()&&currentUser.id===admin&&returnHost.isConnected&&dialog.open&&dialog.isConnected;
+ try{
+  const [order,items,returns]=await Promise.all([
+   db.from('orders').select('id,order_number,status,combo_discount_amount,combo_adjustment_amount,notes').eq('id',orderId).single(),
+   db.from('order_items').select('id,order_id,variant_id,product_name_snapshot,sku_snapshot,quantity,line_total').eq('order_id',orderId),
+   db.from('returns').select('status,return_items(order_item_id,quantity)').eq('order_id',orderId)
+  ]);
+  if(!valid())return;
+  for(const r of [order,items,returns])if(r.error)throw r.error;
+  if(!order.data||!shafExchangePaid.has(String(order.data.status||'').toLowerCase()))throw Error('Only paid, completed or delivered bills qualify for an exchange.');
+  const row=(items.data||[]).find(x=>x.id===itemId);
+  if(!row||!row.variant_id)throw Error('The original stock variant could not be found.');
+  const already=(returns.data||[]).filter(r=>r.status!=='rejected').flatMap(r=>r.return_items||[]).filter(i=>i.order_item_id===itemId).reduce((n,i)=>n+Number(i.quantity||0),0);
+  const qty=Number(row.quantity);const remaining=qty-already;
+  if(!Number.isSafeInteger(remaining)||remaining<1)throw Error('This item has no remaining quantity to exchange.');
+  const adjusted=shopLivsAllocateComboAdjustment([order.data],items.data||[]).find(x=>x.id===itemId);
+  if(!adjusted||!Number.isFinite(Number(adjusted.realized_line_total)))throw Error('The original line value could not be calculated.');
+  const oneCredit=Math.max(0,shafExchangeCents(Number(adjusted.realized_line_total)/qty));
+  const rows=[],pageSize=250;
+  let continuation=false;
+  // Keep price/stock display inputs only. Do not copy internal purchase data into this panel.
+  for(let offset=0;offset<2500;offset+=pageSize){
+   const result=await db.from('product_variants').select('id,sku,barcode,size,color,selling_price,products!inner(name,status),stock_levels(quantity)').eq('is_active',true).eq('products.status','active').order('id').range(offset,offset+pageSize-1);
+   if(!valid())return;if(result.error)throw result.error;
+   const page=result.data||[];rows.push(...page);
+   if(page.length<pageSize)break;if(offset===2500-pageSize)continuation=true;
+  }
+  const variants=rows.filter(v=>v.id!==row.variant_id).map(v=>({...v,stock:Number(Array.isArray(v.stock_levels)?v.stock_levels[0]?.quantity:v.stock_levels?.quantity),price:shafExchangeCents(v.selling_price)})).filter(v=>Number.isSafeInteger(v.stock)&&v.stock>0&&Number.isSafeInteger(v.price)&&v.price>0);
+  const defaultSearch=(variants.some(v=>String(v.products?.name||'').toLowerCase()===String(row.product_name_snapshot||'').toLowerCase())?row.product_name_snapshot:'');
+  if(!valid())return;
+  body.innerHTML=`<div class="shaf-exchange-original"><small>Original invoice · ${esc(order.data.order_number||'Saved bill')}</small>
+   <b>${esc(row.product_name_snapshot||'Original item')}</b><small>${esc(row.sku_snapshot||'')} · ${remaining} available to exchange</small></div>
+   <label class="ref-input-label">Find replacement<input class="ref-input" data-ex-filter type="search" autocomplete="off" placeholder="Product, SKU, barcode, size or colour"></label>
+   <div class="shaf-exchange-results" data-ex-results aria-label="Replacement options"></div>
+   <section class="shaf-exchange-summary" aria-live="polite"><h3>Exchange estimate</h3><small data-ex-selected>Choose a replacement to compare prices.</small>
+    <dl><div><dt>Credit for 1 original item</dt><dd>${money(oneCredit/100)}</dd></div><div><dt>Replacement price</dt><dd data-ex-price>—</dd></div><div><dt data-ex-delta-label>Difference</dt><dd data-ex-delta>—</dd></div></dl>
+   </section>
+   <p class="muted shaf-exchange-warning">Preview only. No refund, stock change, or replacement invoice will be saved. The original bill stays unchanged.</p>`;
+  const field=body.querySelector('[data-ex-filter]'),out=body.querySelector('[data-ex-results]');
+  const price=body.querySelector('[data-ex-price]'),delta=body.querySelector('[data-ex-delta]'),label=body.querySelector('[data-ex-delta-label]');
+  let selected=null,currentMatches=[];
+  function show(){
+   const parts=field.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+   currentMatches=variants.filter(v=>{const joined=[v.products?.name,v.sku,v.barcode,v.size,v.color].join(' ').toLowerCase();return parts.every(p=>joined.includes(p));});
+   out.innerHTML=currentMatches.slice(0,45).map((v,i)=>`<button type="button" class="bank-tile shaf-exchange-choice" data-ex-pick="${i}" aria-pressed="${v.id===selected?.id}">
+    <span><b>${esc(v.products?.name||'Product')}</b><small>${esc([v.sku,v.size,v.color].filter(Boolean).join(' · '))} · ${v.stock} in stock</small></span><strong>${money(v.price/100)}</strong>
+   </button>`).join('')||'<p class="muted">No in-stock replacement matches.</p>';
+   if(currentMatches.length>45||continuation)out.insertAdjacentHTML('beforeend','<p class="muted">Showing the first available matches. Narrow your search.</p>');
+  }
+  function review(){
+   body.querySelector('[data-ex-selected]').textContent=selected?[selected.products?.name,selected.sku,selected.size,selected.color].filter(Boolean).join(' · '):'Choose a replacement to compare prices.';
+   price.textContent=selected?money(selected.price/100):'—';
+   const diff=selected?selected.price-oneCredit:0;
+   label.textContent=selected?(diff>0?'Extra to collect':diff<0?'Difference to refund':'No amount due'):'Difference';
+   delta.textContent=selected?money(Math.abs(diff)/100):'—';
+  }
+  field.value=defaultSearch;field.addEventListener('input',show);
+  out.addEventListener('click',e=>{const button=e.target.closest('[data-ex-pick]');if(!button||!valid())return;
+   const v=currentMatches[Number(button.dataset.exPick)];if(!v)return;
+   selected=v;for(const b of out.querySelectorAll('[data-ex-pick]'))b.setAttribute('aria-pressed',String(b===button));review();
+  });
+  show();review();
+ }catch(e){if(valid())body.textContent=e?.message||'Could not open exchange review.';}
+}
+
 // Return lookup by bill/order number, customer mobile or SKU. Use existing atomic
 // process_return RPC for approval, stock restock and refund lifecycle.
-async function renderReturns(root){root.innerHTML=adminHead('Returns & Refunds')+panel(`<div class="form-grid"><div class="field full"><label>Search bill / invoice number or customer mobile</label><input id="returnSearch" placeholder="Enter invoice / bill number or mobile"><button class="btn" onclick="searchReturnOrders()">Search bill</button></div><div id="returnSearchResults" class="field full"></div></div>`)+panel('<h3>Return history</h3><div id="returnHistory" class="muted">Loading return records…</div>');loadReturnHistory();}
+async function renderReturns(root){root.innerHTML=adminHead('Returns & Refunds')+panel(`<div class="form-grid"><div class="field full"><label>Search bill / invoice number or customer mobile</label><input id="returnSearch" placeholder="Enter invoice / bill number or mobile"><button class="btn" onclick="searchReturnOrders()">Search bill</button></div><div id="returnSearchResults" class="field full"></div></div>`)+panel('<h3>Return history</h3><div id="returnHistory" class="muted">Loading return records…</div>');loadReturnHistory();
+ const source=shafReturnEntry;shafReturnEntry=null;
+ if(source?.user===currentUser?.id&&currentRole==='admin')showReturnItems(source.orderId);
+}
 async function searchReturnOrders(){const q=(document.getElementById('returnSearch')?.value||'').trim();if(!q)return toast('Enter a bill number or customer mobile number.');const el=document.getElementById('returnSearchResults');el.textContent='Searching…';try{
  const [{data:byOrder,error:e1},{data:byPhone,error:e2},{data:invoiceRows,error:e3}]=await Promise.all([
   db.from('orders').select('id,order_number,customer_name,customer_phone,created_at,grand_total,status').ilike('order_number',`%${q}%`).order('created_at',{ascending:false}).limit(30),
@@ -5140,19 +5235,31 @@ async function searchReturnOrders(){const q=(document.getElementById('returnSear
  const rows=[...new Map([...(byOrder||[]),...(byPhone||[]),...byInvoice].map(x=>[x.id,{...x,invoice_number:invoiceByOrder[x.id]||null}])).values()];
  el.innerHTML=rows.length?`<div class="table-wrap"><table class="data-table"><thead><tr><th>Bill / invoice number</th><th>Date</th><th>Customer / Mobile</th><th>Total</th><th>Items</th></tr></thead><tbody>${rows.map(o=>`<tr><td>${esc(o.invoice_number||o.order_number||o.id)}</td><td>${fmtDate(o.created_at)}</td><td>${esc(o.customer_name||'')}<br>${esc(o.customer_phone||'')}</td><td>${money(o.grand_total)}</td><td><button class="btn" onclick="showReturnItems('${o.id}')">Select items to return</button></td></tr>`).join('')}</tbody></table></div>`:'No matching bills found.';
  }catch(e){el.innerHTML=`<p class="danger">${safeErr(e)}</p>`;}}
-async function showReturnItems(orderId){const el=document.getElementById('returnSearchResults');if(!el)return;document.getElementById('returnSelectPanel')?.remove();try{
+async function showReturnItems(orderId){const el=document.getElementById('returnSearchResults');if(!el||!shafExchangeAuthorized())return;document.getElementById('returnSelectPanel')?.remove();const token=Symbol();el.shafReturnToken=token;try{
  const [{data:items,error:ie},{data:prior,error:pe},{data:order,error:oe}]=await Promise.all([
   db.from('order_items').select('id,order_id,variant_id,product_name_snapshot,sku_snapshot,quantity,unit_price,line_total').eq('order_id',orderId),
   db.from('returns').select('id,status,return_items(order_item_id,quantity)').eq('order_id',orderId),
-  db.from('orders').select('id,order_number,combo_discount_amount,combo_adjustment_amount,notes').eq('id',orderId).single()
- ]);if(ie)throw ie;if(pe)throw pe;if(oe)throw oe;
+  db.from('orders').select('id,order_number,status,combo_discount_amount,combo_adjustment_amount,notes').eq('id',orderId).single()
+ ]);if(ie)throw ie;if(pe)throw pe;if(oe)throw oe;if(!el.isConnected||el.shafReturnToken!==token||!shafExchangeAuthorized())return;
  const returned={};(prior||[]).filter(r=>!['rejected'].includes(r.status)).forEach(r=>(r.return_items||[]).forEach(i=>returned[i.order_item_id]=(returned[i.order_item_id]||0)+Number(i.quantity||0)));
  const noteData=typeof order?.notes==='string'?(()=>{try{return JSON.parse(order.notes)}catch{return {}}})():(order?.notes||{}),comboIds=new Set((noteData.combo_sales||[]).flatMap(c=>(c.components||[]).map(x=>x.variant_id))),comboLines=(items||[]).filter(i=>comboIds.has(i.variant_id)),baseComboTotal=comboLines.reduce((n,i)=>n+Number(i.line_total||0),0),comboNetAdjustment=Number(order?.combo_discount_amount||0)-Number(order?.combo_adjustment_amount||0);
  const available=(items||[]).map(i=>{const remaining=Math.max(0,Number(i.quantity)-Number(returned[i.id]||0)),line=Number(i.line_total||0),inCombo=comboIds.size?comboIds.has(i.variant_id):true,allocated=inCombo&&baseComboTotal>0?comboNetAdjustment*(line/baseComboTotal):0;return {...i,remaining,unitRefund:Math.max(0,(line-allocated)/Math.max(1,Number(i.quantity)))};});
- el.innerHTML+=`<div class="panel" id="returnSelectPanel"><h3>Choose the exact product(s) to refund</h3><p class="muted">No product is preselected. Select only the items the customer is returning. Combo contents can be returned one item at a time. Combo discount/adjustment is allocated proportionally to the selected component value.</p><div class="table-wrap"><table class="data-table"><thead><tr><th>Select</th><th>Product / SKU</th><th>Sold</th><th>Already returned</th><th>Return qty</th><th>Refund</th></tr></thead><tbody>${available.map(i=>`<tr data-unit-refund="${i.unitRefund}"><td><input type="checkbox" class="return-item-check" data-item="${i.id}" ${i.remaining<1?'disabled':''} onchange="toggleReturnItem('${i.id}',this.checked)"></td><td>${esc(i.product_name_snapshot)}<br><small>${esc(i.sku_snapshot||'')}</small></td><td>${i.quantity}</td><td>${Number(i.quantity)-i.remaining}</td><td><input id="return-qty-${i.id}" type="number" min="1" max="${i.remaining}" value="1" disabled style="width:70px" oninput="updateReturnEstimate()"></td><td id="return-refund-${i.id}">${money(0)}</td></tr>`).join('')||tableEmpty(6)}</tbody></table></div><div class="field" style="margin-top:12px"><label>Return reason *</label><input id="returnReason" placeholder="Reason for return"></div><p id="returnEstimate" class="muted">Estimated refund: ₹0</p><button class="btn" onclick="submitSelectedReturn('${orderId}')">Create selected return request</button></div>`;
- }catch(e){el.innerHTML+=`<p class="danger">${safeErr(e)}</p>`;}}
+ el.innerHTML+=`<div class="panel shaf-return-compact" id="returnSelectPanel">
+<h3>Items on ${esc(order.order_number||'saved bill')}</h3>
+<p class="muted">Choose an item to refund, or tap Exchange item to review a replacement. Other items stay on the original bill.</p>
+<div class="shaf-return-items">${available.map(i=>`<div class="shaf-return-card" data-unit-refund="${i.unitRefund}">
+ <label class="shaf-return-name"><input aria-label="Select ${esc(i.product_name_snapshot||'item')} for refund" type="checkbox" class="return-item-check" data-item="${esc(i.id)}" ${i.remaining<1?'disabled':''} onchange="toggleReturnItem('${i.id}',this.checked)">
+  <span><b>${esc(i.product_name_snapshot||'Item')}</b><small>${esc(i.sku_snapshot||'')} · ${i.remaining} of ${i.quantity} remaining</small></span></label>
+ <div class="shaf-return-controls"><label>Refund qty<input aria-label="Refund quantity for ${esc(i.product_name_snapshot||'item')}" id="return-qty-${esc(i.id)}" type="number" min="1" max="${i.remaining}" value="1" disabled oninput="updateReturnEstimate()"></label>
+  <strong id="return-refund-${esc(i.id)}">${money(0)}</strong>
+  ${i.remaining>0&&i.variant_id&&shafExchangePaid.has(String(order.status||'').toLowerCase())?`<button type="button" class="btn outline" data-exchange-item="${esc(i.id)}">Exchange item</button>`:''}</div>
+ </div>`).join('')||'<p class="muted">No items were found on this bill.</p>'}</div>
+<div class="field shaf-return-footer"><label for="returnReason">Refund reason</label><input id="returnReason" placeholder="Reason for return"></div>
+<p id="returnEstimate" class="muted">Estimated refund: ₹0</p><button type="button" data-return-submit class="btn" onclick="submitSelectedReturn('${orderId}')">Create selected return request</button></div>`;
+ const current=el.querySelector('#returnSelectPanel');if(current)current.addEventListener('click',e=>{const button=e.target.closest('[data-exchange-item]');if(button)shafOpenExchange(orderId,button.dataset.exchangeItem);});
+ }catch(e){if(el.isConnected&&el.shafReturnToken===token)el.innerHTML+=`<p class="danger">${safeErr(e)}</p>`;}}
 function toggleReturnItem(id,checked){const q=document.getElementById('return-qty-'+id);if(q)q.disabled=!checked;updateReturnEstimate();}
-function updateReturnEstimate(){let total=0;document.querySelectorAll('.return-item-check:checked').forEach(c=>{const id=c.dataset.item,q=Number(document.getElementById('return-qty-'+id)?.value||0);const row=c.closest('tr');const cells=row?.querySelectorAll('td');const sold=Number(cells?.[2]?.textContent||0);const refundCell=row?.querySelector('[id^="return-refund-"]');const unit=Number(row?.dataset.unitRefund||0);const estimate=unit*q;total+=estimate;if(refundCell)refundCell.textContent=money(estimate);});const out=document.getElementById('returnEstimate');if(out)out.textContent='Estimated refund: '+money(total);}
+function updateReturnEstimate(){let total=0;document.querySelectorAll('.return-item-check:checked').forEach(c=>{const id=c.dataset.item,q=Number(document.getElementById('return-qty-'+id)?.value||0);const row=c.closest('[data-unit-refund]');const refundCell=row?.querySelector('[id^="return-refund-"]');const unit=Number(row?.dataset.unitRefund||0);const estimate=unit*q;total+=estimate;if(refundCell)refundCell.textContent=money(estimate);});const out=document.getElementById('returnEstimate');if(out)out.textContent='Estimated refund: '+money(total);}
 async function submitSelectedReturn(orderId){const reason=(document.getElementById('returnReason')?.value||'').trim();if(!reason)return toast('Enter the return reason.');const selected=[...document.querySelectorAll('.return-item-check:checked')];if(!selected.length)return toast('Select at least one product.');try{
  const ids=selected.map(x=>x.dataset.item);
  const [{data:items,error:ie},{data:order,error:oe},{data:prior,error:pe}]=await Promise.all([
@@ -7051,6 +7158,29 @@ body:has(.shaf-ref-app) #sl-dashboard-mascot{display:none}
 #adminView #screenTopActions{max-width:100%}
 @media(max-width:420px){#adminView #adminIdentity{max-width:45vw;overflow:hidden;text-overflow:ellipsis}}
 
+.shaf-exchange{overflow:hidden}
+.shaf-exchange .slbk-dialog-body{max-height:calc(90dvh - 55px);overflow:auto;display:grid;gap:11px}
+.shaf-exchange-original,.shaf-exchange-summary{display:grid;gap:4px;background:var(--shaf-ex-card,#eff5ff);color:var(--shaf-ex-ink,#173154);border:1px solid var(--shaf-ex-line,#dce7f5);padding:10px;border-radius:11px}
+.shaf-exchange-original small{font-size:11px}
+.shaf-exchange .ref-input-label{font-size:12px;font-weight:750}
+.shaf-exchange .ref-input{width:100%;min-height:42px}
+.shaf-exchange-results{display:grid;gap:6px;max-height:28dvh;overflow:auto;padding:2px;align-content:start}
+.shaf-exchange .shaf-exchange-choice{border-radius:11px;background:var(--shaf-ex-card,#fff);color:var(--shaf-ex-ink,#173154);border:1px solid var(--shaf-ex-line,#dce7f5);display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:left;padding:8px 9px;min-height:42px}
+.shaf-exchange .shaf-exchange-choice[aria-pressed=true]{border-color:#7ab4ff;box-shadow:inset 0 0 0 1px #7ab4ff}
+.shaf-exchange-choice small{display:block;font-size:11px}
+.shaf-exchange-summary h3,.shaf-exchange-summary dl,.shaf-exchange-warning{margin:0}
+.shaf-exchange-summary dl>div{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:4px 0}
+.shaf-exchange-summary dd{margin:0;font-weight:750;white-space:nowrap}
+.shaf-exchange-warning{font-size:12px}
+.shaf-return-items{display:grid;gap:7px}
+.shaf-return-card{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 12px;border:1px solid var(--shaf-ex-line,#dce7f5);border-radius:11px;padding:8px 10px}
+.shaf-return-name{display:flex;align-items:center;gap:8px;flex:1 1 150px;min-width:0}
+.shaf-return-name small{display:block;font-size:11px;overflow-wrap:anywhere}
+.shaf-return-controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.shaf-return-controls label{display:flex;align-items:center;gap:5px;font-size:11px;white-space:nowrap}
+.shaf-return-controls input{width:52px;min-height:37px;border:1px solid var(--shaf-ex-line,#cbd5e1);border-radius:8px;padding:4px}
+.shaf-return-footer{margin-top:10px}
+
 </style>
 <script id="sl-bank-controls">
 
@@ -7312,7 +7442,7 @@ window.adminPage=function(page,elem){
  screen.classList.remove(anim);void screen.offsetWidth;screen.classList.add(anim);
  document.getElementById('screenTopActions').replaceChildren();
  document.getElementById('screenTitle').textContent=titles[target]||'ShafLivs Store';
- for(const el of document.querySelectorAll('dialog[data-ref-order-dialog],#shafBillModal'))el.remove();
+ for(const el of document.querySelectorAll('dialog[data-ref-order-dialog],dialog.shaf-exchange,#shafBillModal'))el.remove();
  const former=root;root=former.cloneNode(false);former.replaceWith(root);
  watchRoot.disconnect();watchRoot.observe(root,{childList:true});
  const result=existingRoute.call(this,target,elem);
@@ -7848,6 +7978,83 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
   }
   return result;
  };
+})();
+
+
+(() => {
+  'use strict';
+  const view = document.getElementById('adminView'), app = document.getElementById('adminApp');
+  if (!view || !app || !app.classList.contains('shaf-ref-app')) return;
+  const header = app.querySelector(':scope > header > div');
+  const actions = header?.lastElementChild;
+  if (!actions) return;
+  const key = 'shaf-admin-device-theme-v1';
+  const palettes = ['night','slate','light'];
+  const labels = {night:'Night',slate:'Slate',light:'Light',auto:'Auto'};
+  const pref = (() => {try{return localStorage.getItem(key);}catch{return null;}})();
+  let mode = Object.hasOwn(labels,pref) ? pref : 'night';
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const osDark = matchMedia('(prefers-color-scheme: dark)');
+  let autoIndex = osDark.matches ? 0 : 2, timer = null;
+  const control = document.createElement('select');
+  control.className = 'sl-bank-theme-control';
+  control.setAttribute('aria-label','Admin and Staff theme');
+  control.title = 'Dashboard theme. Auto rotates every minute while open.';
+  for (const value of [...palettes,'auto']) {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = labels[value];
+    control.append(option);
+  }
+  control.value = mode;
+  control.hidden = true;
+  actions.prepend(control);
+  const style = document.createElement('style');
+  style.id = 'sl-bank-device-theme-style';
+  style.textContent = "\nbody[data-sl-bank-tone] {\n  --bt-base:#eef2f8;--bt-card:#fff;--bt-layer:#f2f6fc;--bt-input:#fff;--bt-fg:#182b42;--bt-dim:#455c77;--bt-line:#cbd8e7;--bt-accent:#2459b5;\n  --bt-button:#2459b5;--bt-button-fg:#fff;--bt-header:#162a47;--bt-strong:#14355e;--bt-warn:#ffefc9;--bt-warn-fg:#602e08;--bt-mast:linear-gradient(125deg,#152a47,#214f92);--bt-scheme:light;\n}\nbody[data-sl-bank-tone=night] {\n  --bt-base:#1c2636;--bt-card:#26344a;--bt-layer:#303f56;--bt-input:#202d41;--bt-fg:#e9f1fc;--bt-dim:#b6c7df;--bt-line:#495e7b;--bt-accent:#aaccff;\n  --bt-button:#8fbbff;--bt-button-fg:#142b44;--bt-header:#22334b;--bt-strong:#eaf2ff;--bt-warn:#57462c;--bt-warn-fg:#fff0cd;--bt-mast:linear-gradient(125deg,#263a57,#315986);--bt-scheme:dark;\n}\nbody[data-sl-bank-tone=slate] {\n  --bt-base:#343e4b;--bt-card:#404e5d;--bt-layer:#4b5a69;--bt-input:#364451;--bt-fg:#f3f6f9;--bt-dim:#d5e0eb;--bt-line:#718393;--bt-accent:#bde5ff;\n  --bt-button:#a7d9f4;--bt-button-fg:#183749;--bt-header:#344656;--bt-strong:#f6faff;--bt-warn:#60523b;--bt-warn-fg:#fff2db;--bt-mast:linear-gradient(125deg,#3e515f,#37637e);--bt-scheme:dark;\n}\n#adminView #adminApp[data-sl-bank-tone] {\n  --shaf-ex-card:var(--bt-layer);--shaf-ex-ink:var(--bt-fg);--shaf-ex-line:var(--bt-line);\n  --sl-ink:var(--bt-fg);--ink:var(--bt-fg);--line:var(--bt-line);--sl-accent:var(--bt-accent);--sl-bg:var(--bt-base);--paper:var(--bt-card);--muted:var(--bt-dim);\n  color:var(--bt-fg);background:var(--bt-base);color-scheme:var(--bt-scheme);border-radius:14px;min-width:0;\n}\n#adminView #adminApp[data-sl-bank-tone] > header {\n  background:var(--bt-header);color:#fff;border-color:var(--bt-line);\n}\n#adminView #adminApp[data-sl-bank-tone] #moduleScreenContainer > div:first-child {background:var(--bt-base);border-color:var(--bt-line)}\n#adminView #adminApp[data-sl-bank-tone] #homeHubContainer>div:first-child:not(.ref-loading){background:var(--bt-mast);color:#fff}\n#adminView #adminApp[data-sl-bank-tone] :is(#screenTitle,.admin-title h1,h2,h3,h4) {color:inherit}\n#adminView #adminApp[data-sl-bank-tone] :is(.muted,.ref-catalog-meta small,.ref-pos-choice small,.ref-input-label,.sl-profit-form label,.slbk-note,.slr-note,.sl-bank-catalog-ref-section-title p,.sl-bank-catalog-variant span,.sl-bank-catalog-ref-pick small,.sl-bank-catalog-ref-qty,.sl-bank-catalog-cost output,.sl-bank-catalog-variant + small,.sl-bank-catalog-search output) {color:var(--bt-dim)}\n#adminView #adminApp[data-sl-bank-tone] #adminContent :is(.panel,.notice,.ref-catalog-card,.ref-catalog-notice,.ref-loading,.sl-bank-catalog-card,.sl-bank-catalog-ref-block,.sl-bank-catalog-extra-row,.sl-bank-catalog-variant,.sl-bank-catalog-ref-choice,.table,.data-table,.table-card,.stat,.pos-panel,.pos-theme,.pos-summary-card), #adminView #adminApp[data-sl-bank-tone] #homeHubContainer :is(.ref-loading,[class~=\"bg-white\"]) {\n  background:var(--bt-card);color:var(--bt-fg);border-color:var(--bt-line);\n}\n#adminView #adminApp[data-sl-bank-tone] #adminContent :is(.ref-combo-items,.sl-bank-catalog-ref-price,.sl-bank-catalog-ref-choice .sl-bank-catalog-ref-pick,.sl-bank-catalog-variant[aria-pressed=true],.ref-catalog-badges span) {background:var(--bt-layer);color:var(--bt-fg);border-color:var(--bt-line)}\n#adminView #adminApp[data-sl-bank-tone] #adminContent .sl-bank-catalog-ref-choice .sl-bank-catalog-ref-pick {background:transparent}\n#adminView #adminApp[data-sl-bank-tone] #adminContent :is(.ref-pos-kit,.ref-final,.sl-bank-catalog-ref-private,.sl-bank-catalog-ref-box) {background:var(--bt-warn);color:var(--bt-warn-fg);border-color:var(--bt-line)}\n#adminView #adminApp[data-sl-bank-tone] #adminContent :is(.sl-bank-catalog-ref-pricing .sl-bank-catalog-cost strong,.ref-adjustment) {color:var(--bt-warn-fg)}\n#adminView #adminApp[data-sl-bank-tone] #adminContent :is(.sl-bank-catalog-ref-price label,.sl-bank-catalog-ref-section-title h3,.pos-panel h3) {color:inherit}\n#adminView #adminApp[data-sl-bank-tone] #adminContent :is(input:not([type=checkbox]):not([type=radio]),select,textarea),#adminView #adminApp[data-sl-bank-tone] #moduleScreenContainer>div:first-child button {\n  background:var(--bt-input);color:var(--bt-fg);border-color:var(--bt-line);\n}\n#adminView #adminApp[data-sl-bank-tone] #adminContent :is(.ref-button,.btn:not(.outline):not(.danger):not(.ghost)) {\n  background:var(--bt-button);color:var(--bt-button-fg);border-color:var(--bt-line);\n}\n#adminView #adminApp[data-sl-bank-tone] #adminContent :is(.btn.outline,.btn.ghost,th) {background:var(--bt-layer);color:var(--bt-fg);border-color:var(--bt-line)}\n#adminView #adminApp[data-sl-bank-tone] #adminContent :is(td,.slr-metrics>div,.slr-list>li) {border-color:var(--bt-line)}\n#adminView #adminApp[data-sl-bank-tone] #adminContent :is(.pos-workspace,.ref-pos) {--pos-bg:var(--bt-base);--pos-card:var(--bt-card);--pos-ink:var(--bt-fg);--pos-muted:var(--bt-dim);--pos-line:var(--bt-line);--pos-accent:var(--bt-accent);--pos-soft:var(--bt-layer)}\n#adminView #adminApp[data-sl-bank-tone] #adminContent :is(.ref-pos-choice,.pos-product,.pos-cart-line) {background:var(--bt-card);color:var(--bt-fg);border-color:var(--bt-line)}\n#adminView #adminApp[data-sl-bank-tone] #adminContent .ref-pos-kit {background:var(--bt-warn);color:var(--bt-warn-fg)}\n#adminView #adminApp[data-sl-bank-tone] #homeHubContainer :is([class~=\"text-slate-400\"],[class~=\"text-slate-500\"],[class~=\"text-slate-600\"]) {color:var(--bt-dim)}\n#adminView #adminApp[data-sl-bank-tone] #homeHubContainer [class~=\"text-[#101f38]\"] {color:var(--bt-strong)}\n#adminView #adminApp[data-sl-bank-tone] #homeHubContainer button[class~=\"border\"] {border-color:var(--bt-line)}\n#adminView #adminApp[data-sl-bank-tone] #homeHubContainer [class~=\"divide-y\"]>* {border-color:var(--bt-line)}\n#adminView #adminApp[data-sl-bank-tone] dialog.sl-bank-catalog-sheet,body[data-sl-bank-tone] > :is(dialog.slbk-dialog,dialog.sl-bank-combo-sheet,dialog.shaf-exchange),body[data-sl-bank-tone] .shaf-exchange {\n  background:var(--bt-card);color:var(--bt-fg);border-color:var(--bt-line);color-scheme:var(--bt-scheme);\n}\n#adminView #adminApp[data-sl-bank-tone] .sl-bank-catalog-head,body[data-sl-bank-tone] > dialog .slbk-dialog-head {\n  background:var(--bt-header);border-color:var(--bt-line);color:#fff;\n}\nbody[data-sl-bank-tone] > dialog.shaf-exchange {--shaf-ex-card:var(--bt-layer);--shaf-ex-ink:var(--bt-fg);--shaf-ex-line:var(--bt-line)}\nbody[data-sl-bank-tone] > :is(dialog.slbk-dialog,dialog.sl-bank-combo-sheet,dialog.shaf-exchange) :is(input:not([type=checkbox]):not([type=radio]),select,textarea,.btn.outline),body[data-sl-bank-tone] .shaf-exchange :is(input,select,textarea) {\n  background:var(--bt-input);color:var(--bt-fg);border-color:var(--bt-line);\n}\nbody[data-sl-bank-tone] > :is(dialog.slbk-dialog,dialog.sl-bank-combo-sheet) :is([class~=\"muted\"],small),body[data-sl-bank-tone] .shaf-exchange :is(small,.muted,.ref-input-label) {color:var(--bt-dim)}\n#adminView #adminApp .sl-bank-theme-control {font:inherit;font-size:.78rem;font-weight:750;border:1px solid #aabdce;border-radius:9px;background:#f1f6fc;color:#172d49;min-height:40px;padding:0 3px 0 7px;max-width:83px;color-scheme:light}\n#adminView #adminApp .sl-bank-theme-control[hidden]{display:none}\n#adminView #adminApp[data-sl-bank-tone] :focus-visible {outline:2px solid var(--bt-accent);outline-offset:2px}\n@media (max-width:600px) {\n #adminView #adminApp[data-sl-bank-tone] > header > div {height:auto;min-height:52px;padding:5px 8px;gap:6px}\n #adminView #adminApp[data-sl-bank-tone] > header > div > div:first-child {gap:6px;min-width:0}\n #adminView #adminApp[data-sl-bank-tone] > header [class~=\"truncate\"] {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n #adminView #adminApp[data-sl-bank-tone] > header > div > div:first-child > button {width:40px;height:40px;border-radius:11px}\n #adminView #adminApp[data-sl-bank-tone] > header > div > div:last-child {gap:5px}\n #adminView #adminApp[data-sl-bank-tone] > header > div > div:last-child > button {min-height:40px;padding:5px 8px}\n #adminView #adminApp[data-sl-bank-tone] #headerRolePill {padding:1px 4px;font-size:9px}\n #adminView #adminApp[data-sl-bank-tone] #homeHubContainer > div,#adminView #adminApp[data-sl-bank-tone] #moduleScreenContainer > div:first-child {padding:8px;gap:6px}\n #adminView #adminApp[data-sl-bank-tone] #homeHubContainer > :is(div,section) {margin-top:7px}\n #adminView #adminApp[data-sl-bank-tone] #homeHubContainer :is([class~=\"gap-3\"],[class~=\"gap-3.5\"],[class~=\"gap-4\"]) {gap:6px}\n #adminView #adminApp[data-sl-bank-tone] #homeHubContainer :is([class~=\"w-11\"],[class~=\"w-12\"]) {width:34px;height:34px}\n #adminView #adminApp[data-sl-bank-tone] #homeHubContainer [class~=\"text-2xl\"] {font-size:1.12rem;line-height:1.25;overflow-wrap:anywhere}\n #adminView #adminApp[data-sl-bank-tone] #homeHubContainer :is(button,[class~=\"rounded-2xl\"]) {padding:6px 8px}\n #adminView #adminApp[data-sl-bank-tone] #homeHubContainer button {min-height:44px}\n #adminView #adminApp[data-sl-bank-tone] #adminContent {padding:7px;min-width:0}\n #adminView #adminApp[data-sl-bank-tone] #adminContent :is(.panel,.ref-catalog-card,.ref-catalog-notice,.pos-panel,.sl-bank-catalog-inner) {padding:9px}\n #adminView #adminApp[data-sl-bank-tone] #adminContent :is(.form-grid,.ref-catalog-filter,.sl-bank-catalog-ref-grid,.pos-grid) {gap:7px}\n #adminView #adminApp[data-sl-bank-tone] #adminContent :is(.table-wrap,.ref-catalog-table) {max-width:100%;overflow-x:auto}\n #adminView #adminApp[data-sl-bank-tone] #adminContent :is(td,th){padding:6px;font-size:12px}\n #adminView #adminApp[data-sl-bank-tone] #adminContent :is(input:not([type=checkbox]):not([type=radio]),textarea,select) {max-width:100%;font-size:16px}\n #adminView #adminApp[data-sl-bank-tone] #adminContent :is(.btn,.ref-button),#adminView #adminApp[data-sl-bank-tone] #moduleScreenContainer>div:first-child button {min-height:40px;padding:6px 9px}\n}\n@media (max-width:360px) {\n #adminView #adminApp[data-sl-bank-tone] > header > div {padding-inline:5px;gap:5px}\n #adminView #adminApp[data-sl-bank-tone] > header > div > div:first-child > button {width:35px}\n #adminView #adminApp[data-sl-bank-tone] #headerRolePill {display:none}\n #adminView #adminApp[data-sl-bank-tone] #homeHubContainer button {padding-inline:5px}\n}\n@media(prefers-reduced-motion:reduce) {\n #adminView #adminApp[data-sl-bank-tone] :is(.home-fade-in,.screen-slide-in,dialog) {animation:none!important;transition:none!important;scroll-behavior:auto}\n}\n";
+  document.head.append(style);
+  function active() {
+    return typeof currentRole !== 'undefined' && ['admin','staff'].includes(currentRole)
+      && typeof currentUser !== 'undefined' && Boolean(currentUser?.id)
+      && !app.classList.contains('hidden') && !view.classList.contains('hidden') && !app.hidden && !view.hidden;
+  }
+  function paint() {
+    if (!active()) {
+      delete app.dataset.slBankTone;
+      delete document.body.dataset.slBankTone;
+      control.hidden = true;
+      return;
+    }
+    control.hidden = false;
+    const theme = mode === 'auto' ? reduced.matches ? (osDark.matches ? 'night' : 'light') : palettes[autoIndex] : mode;
+    app.dataset.slBankTone = theme;
+    document.body.dataset.slBankTone = theme;
+  }
+  function sync() {
+    paint();
+    if (timer !== null && (!active() || document.hidden || mode !== 'auto' || reduced.matches)) {
+      clearInterval(timer);
+      timer = null;
+    }
+    if (timer === null && active() && !document.hidden && mode === 'auto' && !reduced.matches) {
+      timer = setInterval(() => {autoIndex = (autoIndex + 1) % palettes.length;paint();}, 60000);
+    }
+  }
+  control.addEventListener('change',() => {
+    if (!Object.hasOwn(labels,control.value)) return;
+    mode = control.value;
+    if (mode === 'auto') autoIndex = osDark.matches ? 0 : 2;
+    try{localStorage.setItem(key,mode);}catch{}
+    sync();
+  });
+  const observer = new MutationObserver(sync);
+  for (const node of [view,app]) observer.observe(node,{attributes:true,attributeFilter:['class','hidden']});
+  document.addEventListener('visibilitychange',sync);
+  reduced.addEventListener('change',sync);
+  osDark.addEventListener('change',sync);
+  window.addEventListener('pagehide',() => {if(timer!==null){clearInterval(timer);timer=null;}});
+  window.addEventListener('pageshow',sync);
+  sync();
 })();
 
 %%SL_END_SCRIPT%%>
