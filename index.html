@@ -4612,7 +4612,7 @@ async function saveProductV2(ev,id,variantId){
   if(!name||!category_id||!Number.isFinite(variant.selling_price)||variant.selling_price<=0||!Number.isFinite(variant.purchase_cost)||variant.purchase_cost<0||!Number.isInteger(variant.quantity)||variant.quantity<0||!Number.isFinite(variant.gst_rate)||variant.gst_rate<0||variant.gst_rate>100||(variant.mrp!==null&&(!Number.isFinite(variant.mrp)||variant.mrp<variant.selling_price)))throw new Error('Enter valid product, price, purchase cost, stock and GST details.');
   let productId=id;
   if(id){const {error:pe}=await db.from('products').update(product).eq('id',id);if(pe)throw pe;if(!variantId)throw new Error('This product has no active variant to edit.');const {error:ve}=await db.from('product_variants').update({sku:variant.sku,selling_price:variant.selling_price,mrp:variant.mrp,gst_rate:variant.gst_rate,size:variant.size,color:variant.color,hsn_code:variant.hsn_code}).eq('id',variantId);if(ve)throw ve;const {error:ce}=await db.from('variant_costs').upsert({variant_id:variantId,purchase_cost:variant.purchase_cost,updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:'variant_id'});if(ce)throw ce;const old=adminProducts.find(x=>x.id===id)?.variants.find(x=>x.id===variantId)?.stock_quantity??0;const delta=variant.quantity-old;if(delta){const {error:se}=await db.rpc('adjust_stock',{p_variant_id:variantId,p_quantity_change:delta,p_reason:'manual_adjustment',p_note:'Product form stock update'});if(se)throw se;}}
-  else{const {error}=await db.rpc('admin_create_product',{p_product:product,p_variants:[variant]});if(error)throw error;const {data:found,error:fe}=await db.from('products').select('id').eq('slug',product.slug).single();if(fe)throw fe;productId=found.id;}
+  else{const {error}=await db.rpc('admin_create_product',{p_product:product,p_variants:window.shafBankCreateVariants?.(f,variant)||[variant]});if(error)throw error;const {data:found,error:fe}=await db.from('products').select('id').eq('slug',product.slug).single();if(fe)throw fe;productId=found.id;}
   // Product photos belong in product_images; public.products has no image_url column.
   const {data:existingImages,error:existingImagesError}=await db.from('product_images').select('id,image_url,is_primary,position').eq('product_id',productId).order('position',{ascending:true});
   if(existingImagesError)throw existingImagesError;
@@ -6120,6 +6120,87 @@ window.renderProfit=async function(rootEl){
 // Keep all existing analytics, but surface the same adjusted estimate first.
 var oldAnalytics=window.renderReports;
 if(typeof oldAnalytics==='function')window.renderReports=async function(rootEl){rootEl=rootEl||root();await oldAnalytics.apply(this,arguments);try{var D=await loadPL(),C=calc(D,'2000-01-01',TODAY());var detail=document.createElement('details');detail.className='sl-report-detail';var sum=document.createElement('summary');sum.textContent='Detailed analytics · original metrics before box / delivery adjustment';detail.appendChild(sum);Array.from(rootEl.children).slice(1).forEach(function(el){detail.appendChild(el)});var summary=document.createElement('section');summary.className='panel';summary.innerHTML='<h3>Business overview · all time</h3><table class="slx-stmt"><tr><td>Total sales</td><td>'+M(C.sales)+'</td></tr><tr><td>Product cost</td><td>'+M(C.cogs)+'</td></tr><tr><td>Box cost</td><td>'+M(C.boxCost)+'</td></tr><tr><td>Delivery cost</td><td>'+M(C.deliveryCost)+'</td></tr><tr><td>Other expenses / refunds</td><td>'+M(C.otherExpenses+C.refunds)+'</td></tr><tr class="tot"><td>Estimated net profit</td><td>'+M(C.net)+'</td></tr></table><p class="muted">Same cost assumptions as Profit &amp; Loss. Missing purchase costs: '+C.missing+'. '+(D.shipmentUnavailable?'Shipment data unavailable.':'')+' See Profit &amp; Loss for reconciliation details.</p>';rootEl.appendChild(summary);rootEl.appendChild(detail)}catch(e){rootEl.insertAdjacentHTML('beforeend',box('<p class="muted">Adjusted profit summary unavailable: '+errText(e)+'</p>'))}};
+/* One Reports page with one report selector. Reuses the existing P&L calculation. */
+(function(){
+const originalReports=window.renderReports;
+const states={type:'day',dayFrom:'',from:'',to:''};
+const allTypes=[['day','Single Day'],['activity','Work Log'],['range','Date Range'],['analytics','Detailed analytics']];
+const dayMs=86400000;
+function istDay(v){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(v||new Date());const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day;}
+function shift(date,delta){const t=new Date(date+'T12:00:00Z');return new Date(t.getTime()+delta*dayMs).toISOString().slice(0,10);}
+function validDate(s){if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===s;}
+function validated(from,to,today){return validDate(from)&&validDate(to)&&from<=to&&to<=today&&(new Date(to+'T00:00:00Z')-new Date(from+'T00:00:00Z'))/dayMs<366;}
+function bounds(from,to){return [new Date(from+'T00:00:00+05:30').toISOString(),new Date(shift(to,1)+'T00:00:00+05:30').toISOString()];}
+function create(tag,text,cls){const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el;}
+function lineMetric(dl,key,value){const row=create('div'),dt=create('dt',key),dd=create('dd',value);row.append(dt,dd);dl.append(row);}
+function stockQuant(row){const v=row.stock_levels;return Array.isArray(v)?v.reduce((n,t)=>n+N(t.quantity),0):N(v&&v.quantity);}
+const safeNumber=n=>Number.isFinite(Number(n))?Number(n):0;
+function summarize(C,D,purchases){
+ const groups=new Map();
+ for(const e of C.ex||[]){const k=String(e.category||'Uncategorized').trim()||'Uncategorized';groups.set(k,(groups.get(k)||0)+safeNumber(e.amount));}
+ return {sales:C.sales,bills:C.bills,cogs:C.cogs,net:C.net,expense:C.expenses,byExpense:[...groups].sort((a,b)=>b[1]-a[1]).slice(0,4),expenseGroups:groups.size,missing:C.missing,stock:(D.variants||[]).reduce((n,r)=>n+stockQuant(r),0),box:C.boxCost,delivery:C.deliveryCost,receivedSpend:(purchases||[]).reduce((n,r)=>n+safeNumber(r.subtotal),0),buyCount:(purchases||[]).length,deliveryUnknown:!!D.shipmentUnavailable};
+}
+function workRows(a,m){
+ return (a||[]).map(e=>({stamp:e.created_at,label:String(e.action||'Admin update').replace(/[_-]+/g,' '),detail:[String(e.table_name||'').replace(/_/g,' '),e.actor_role].filter(Boolean).join(' · ')}))
+ .concat((m||[]).map(e=>({stamp:e.created_at,label:'Stock '+(Number(e.quantity_change)>0?'+':'')+e.quantity_change,detail:[e.product_variants?.sku,e.reason&&String(e.reason).replace(/_/g,' ')].filter(Boolean).join(' · ')})))
+ .sort((x,y)=>String(y.stamp).localeCompare(String(x.stamp))).slice(0,30);
+}
+async function read(which,from,to){
+ const [start,end]=bounds(from,to);
+ if(which==='activity'){
+  const [a,m]=await Promise.all([
+   db.from('audit_logs').select('action,actor_role,table_name,created_at').gte('created_at',start).lt('created_at',end).order('created_at',{ascending:false}).limit(30),
+   db.from('stock_movements').select('quantity_change,reason,created_at,product_variants(sku)').gte('created_at',start).lt('created_at',end).order('created_at',{ascending:false}).limit(30)
+  ]);if(a.error)throw a.error;if(m.error)throw m.error;return {rows:workRows(a.data,m.data),kind:'work'};
+ }
+ const [D,receipts]=await Promise.all([
+  loadPL(),db.from('purchases').select('subtotal').neq('status','cancelled').not('received_at','is',null).gte('received_at',start).lt('received_at',end).limit(1000)
+ ]);if(receipts.error)throw receipts.error;return {metrics:summarize(calc(D,from,to),D,receipts.data||[]),kind:'money'};
+}
+function paint(out,res){
+ if(res.kind==='work'){
+  if(!res.rows.length){out.replaceChildren(create('p','No admin or stock activity recorded for these dates.','slr-note'));return;}
+  const list=create('ul',null,'slr-list');
+  for(const r of res.rows){const li=create('li'),heading=create('strong',r.label),when=create('span',new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(r.stamp)));li.append(heading,when);if(r.detail)li.append(create('small',r.detail));list.append(li);}
+  out.replaceChildren(create('h2','Work Log'),list,create('p','Latest '+res.rows.length+' events for the dates selected · IST','slr-note'));return;
+ }
+ const x=res.metrics, dl=create('dl',null,'slr-metrics');
+ lineMetric(dl,'Sales · completed bills',M(x.sales)+' · '+x.bills);
+ lineMetric(dl,'Received purchases · subtotal',x.buyCount?M(x.receivedSpend):'No entries');
+ lineMetric(dl,'Product cost · items sold',M(x.cogs));
+ lineMetric(dl,'Recorded expenses',M(x.expense));
+ lineMetric(dl,'Estimated '+(x.net<0?'net loss':'net profit'),M(Math.abs(x.net)));
+ lineMetric(dl,'Stock on hand · now',String(x.stock)+' units');
+ const children=[create('h2','At a glance'),dl];
+ if(x.byExpense.length){const group=create('dl',null,'slr-metrics');x.byExpense.forEach(([label,amount])=>lineMetric(group,label,M(amount)));children.push(create('h3',x.expenseGroups>4?'Top 4 expenses':'Where money went'),group);}
+ if(x.missing||x.deliveryUnknown)children.push(create('p',[x.missing?x.missing+' sold line(s) have no saved cost.':'',x.deliveryUnknown?'Some delivery data is unavailable.':'','Profit uses the existing Profit & Loss estimate.'].filter(Boolean).join(' '),'slr-note'));
+ out.replaceChildren(...children);
+}
+window.renderReports=function(rootEl){
+ if(!rootEl||typeof currentRole==='undefined'||currentRole!=='admin')return;
+ const today=istDay();states.dayFrom||=today;states.from||=today.slice(0,7)+'-01';states.to||=today;
+ rootEl.innerHTML=head('Reports','')+
+ '<section class="panel slr-shell"><form class="slr-form"><label>Report type<select name="type"></select></label><label data-sl-from><span>Date</span><input name="from" type="date" required></label><label data-sl-to hidden>To<input name="to" type="date"></label><button type="submit" class="btn">Show report</button></form><div class="slr-output" role="region" aria-label="Selected report" aria-live="polite"></div></section>';
+ const form=rootEl.querySelector('.slr-form'),out=rootEl.querySelector('.slr-output');
+ const type=form.elements.type,from=form.elements.from,to=form.elements.to;let run=0;
+ for(const [value,label] of allTypes){const option=create('option',label);option.value=value;type.add(option);}
+ type.value=states.type;from.max=today;to.max=today;
+ function setupDateFields(){const day=type.value==='day',detail=type.value==='analytics';const end=form.querySelector('[data-sl-to]'),first=form.querySelector('[data-sl-from]');first.hidden=detail;from.disabled=detail;end.hidden=day||detail;to.disabled=day||detail;to.required=!day&&!detail;first.querySelector('span').textContent=day?'Date':'From';from.value=day?states.dayFrom:states.from;to.value=states.to;}
+ async function runReport(){const key=++run,which=type.value,f=from.value,last=which==='day'?f:to.value;
+ if(which==='analytics'){if(typeof originalReports!=='function')return;const inner=create('div');out.replaceChildren(inner);try{await originalReports(inner);}catch(e){if(inner.isConnected)inner.textContent='Detailed analytics could not load.';}return;}
+  if(!validated(f,last,today)){out.replaceChildren(create('p','Choose valid dates up to one year, ending today or earlier.','slr-note'));return;}
+  if(which==='day')states.dayFrom=f;else{states.from=f;states.to=last;}
+  out.replaceChildren(create('p','Loading selected report…','slr-note'));
+  try{const result=await read(which,f,last);if(key===run&&out.isConnected)paint(out,result);}
+  catch(e){if(key===run&&out.isConnected)out.replaceChildren(create('p','This report could not load. Check Admin access and use Show report to retry.','slr-note'));}
+ }
+ type.addEventListener('change',()=>{states.type=type.value;setupDateFields();runReport();});
+ form.addEventListener('submit',e=>{e.preventDefault();runReport();});
+ setupDateFields();runReport();
+};
+})();
+
+
 /* ============ 2. AI BUSINESS AGENT ============ */
 var AI={msgs:[],busy:false};
 try{AI.msgs=JSON.parse(sessionStorage.getItem('slx_ai_msgs')||'[]')}catch(e){AI.msgs=[]}
@@ -6271,7 +6352,7 @@ function billHTML(raw){
    '<div class="slb-body"><table><thead><tr><th>Product</th><th>Qty</th><th>MRP / unit</th><th>Final amount</th></tr></thead><tbody>'+b.items.map(function(i){return '<tr><td>'+H(i.name)+'</td><td>'+i.qty+'</td><td>'+(i.mrp==null?'—':M(i.mrp))+'</td><td>'+M(i.final)+'</td></tr>'}).join('')+'</tbody></table></div>'+
    '<div class="slb-rule"></div><div class="slb-sum"><div class="slb-words"><small>Amount in words</small><i>Rupees '+words(b.total)+' Only</i><br><small style="margin-top:8px">Items / Quantity</small>'+b.items.length+' item'+(b.items.length>1?'s':'')+' · '+b.qty+' pcs</div>'+
    '<div class="slb-tot">'+(b.extra>0?'<div><span>Other charges</span><span>'+M(b.extra)+'</span></div>':'')+'<div class="slb-grand"><span>TOTAL</span><span>'+M(b.total)+'</span></div></div></div>'+
-   (b.disc>0?'<div class="slb-save">🎁 ShafLivs Special Courtesy · With our compliments</div>':'')+
+   (b.disc>0?'<div class="slb-save">🎁 Store Privilege Adjustment</div>':'')+
    '<div class="slb-foot"><b>Thank you for shopping with us!</b><small>'+BRAND.name+' '+BRAND.tag.charAt(0)+BRAND.tag.slice(1).toLowerCase()+' · '+BRAND.place+' · WhatsApp '+BRAND.wa+'</small></div><div class="slb-strip"></div></div>';
 }
 window.billPreviewHTML=function(b){return billHTML(b)};
@@ -6305,7 +6386,7 @@ window.makeBillImage=async function(raw){
   x.fillStyle='#8a7683';x.font='bold 14px Arial';x.fillText('ITEMS / QUANTITY',40,wy+20+Math.min(3,wl.length)*25+18);x.fillStyle=BRAND.ink;x.font='18px Arial';x.fillText(b.items.length+' items · '+b.qty+' pcs',40,wy+20+Math.min(3,wl.length)*25+42);
   x.textAlign='right';x.fillStyle=BRAND.ink;x.font='22px Arial';if(b.extra>0){x.fillText('Other charges   '+M(b.extra),W-40,y);y+=34}
   y+=24;x.fillStyle=BRAND.plum;var bx=W-420;x.beginPath();if(x.roundRect)x.roundRect(bx,y,380,62,14);else x.rect(bx,y,380,62);x.fill();x.fillStyle=BRAND.gold;x.font='bold 30px Arial';x.textAlign='left';x.fillText('TOTAL',bx+22,y+42);x.textAlign='right';x.fillText(M(b.total),W-62,y+42);y+=62;y=Math.max(y,wy+140);
-  if(b.disc>0){y+=24;x.fillStyle='#fff6e6';x.fillRect(40,y,W-80,50);x.strokeStyle=BRAND.gold;x.setLineDash([7,5]);x.strokeRect(40,y,W-80,50);x.setLineDash([]);x.fillStyle='#8a5a12';x.font='bold 21px Arial';x.textAlign='center';x.fillText('ShafLivs Special Courtesy · With our compliments',W/2,y+33);y+=50}
+  if(b.disc>0){y+=24;x.fillStyle='#fff6e6';x.fillRect(40,y,W-80,50);x.strokeStyle=BRAND.gold;x.setLineDash([7,5]);x.strokeRect(40,y,W-80,50);x.setLineDash([]);x.fillStyle='#8a5a12';x.font='bold 21px Arial';x.textAlign='center';x.fillText('Store Privilege Adjustment',W/2,y+33);y+=50}
   y+=56;x.textAlign='center';x.fillStyle='#9a7426';x.font='italic bold 27px Georgia';x.fillText('Thank you for shopping with us!',W/2,y);
   y+=32;x.fillStyle='#8a7683';x.font='17px Arial';x.fillText(BRAND.name+' Official · '+BRAND.place+' · WhatsApp '+BRAND.wa,W/2,y);
   for(var sx=0;sx<W;sx+=24){x.fillStyle=BRAND.plum;x.fillRect(sx,H2-10,18,10);x.fillStyle=BRAND.gold;x.fillRect(sx+18,H2-10,6,10)}
@@ -6417,6 +6498,579 @@ if(typeof originalStaff==='function')window.renderStaffDashboard=async function(
 setInterval(refreshSales,30000);
 function syncMascot(){const app=document.getElementById('adminApp'),root=document.getElementById('adminContent');let b=document.getElementById('sl-dashboard-mascot');const active=app&&!app.classList.contains('hidden')&&!app.hidden&&currentUser&&['admin','staff'].includes(currentRole);if(!active){b?.remove();return}if(!b){b=document.createElement('button');b.id='sl-dashboard-mascot';b.type='button';b.innerHTML='<img src="/shaf-mascot.webp" alt="">';document.body.append(b);b.onclick=()=>{if(currentRole==='admin')adminPage('ai');else{adminPage('staffDashboard');setTimeout(()=>document.getElementById('slxFind')?.focus(),350)}}}b.title=currentRole==='admin'?'Open AI Business Agent':'Open staff stock assistant';b.setAttribute('aria-label',b.title);b.classList.toggle('roam',!!root?.querySelector('#sl-live-sales'))}
 setInterval(syncMascot,800);document.addEventListener('DOMContentLoaded',syncMascot);
+})();
+
+%%SL_END_SCRIPT%%>
+
+<style id="sl-bank-merged-ui">
+
+#adminApp[data-sl-bank="admin"],#adminApp[data-sl-bank="staff"]{--bank-ink:#101f38;--bank-navy:#101f38;--bank-blue:#2362d6;--bank-gold:#f3d18a;--bank-paper:#fff;--bank-soft:#eef2f8;--bank-line:#dce5f1;--bank-muted:#465875;--brand:#2362d6;--brand2:#163d8a;--line:#dce5f1;--ink:#101f38;--muted:#465875;--sl-bg:#eef2f8;--sl-bg2:#d6e5fd;--sl-ink:#101f38;--sl-accent:#2362d6;min-height:100vh;background:#eef2f8;color:#101f38}
+#adminApp[data-sl-bank] .admin-top{background:#101f38;color:#fff;border-bottom:1px solid #b48b48;box-shadow:0 3px 16px #10203f25}
+#adminApp[data-sl-bank] .admin-top .btn.light{background:#f3d18a;color:#101f38;border-color:#c7a252}
+#adminApp[data-sl-bank] .admin-side{background:#fff;color:#101f38;border-color:#dce5f1}
+#adminApp[data-sl-bank] .admin-main{min-width:0;padding:clamp(12px,3vw,26px);font-size:14px}
+#adminApp[data-sl-bank] .admin-title{gap:9px;flex-wrap:wrap;margin-bottom:13px}
+#adminApp[data-sl-bank] .admin-title h1{font-size:clamp(20px,3vw,28px);font-weight:800;color:#101f38;line-height:1.15}
+#adminApp[data-sl-bank] :is(.panel,.stat,.pos-panel){border-radius:15px;box-shadow:0 2px 8px #14294c0d;border-color:#dce5f1}
+#adminApp[data-sl-bank] .panel:not(.pos-panel){padding:clamp(11px,2vw,17px);background:#fff;min-width:0}
+#adminApp[data-sl-bank] :is(.data-table,.slx-t) th{background:#eaf1fc;color:#20365f;font-weight:750}
+#adminApp[data-sl-bank] :is(.data-table,.slx-t) :is(td,th){padding:8px 9px;vertical-align:top}
+#adminApp[data-sl-bank] :is(.table-wrap,.slx-wrap){min-width:0;max-width:100%;overflow-x:auto}
+#adminApp[data-sl-bank] .admin-main :is(button,input,select,textarea):focus-visible{outline:2px solid #2362d6;outline-offset:2px}
+#adminApp[data-sl-bank] .admin-main input:not([type="checkbox"]):not([type="radio"]),#adminApp[data-sl-bank] .admin-main select{min-height:40px}
+#adminApp[data-sl-bank] .admin-main .slbk-back,.slbk-back{background:#eef4ff;color:#174581;border:1px solid #cdddf6;border-radius:10px;font:inherit;font-weight:750;padding:8px 11px;min-height:39px;cursor:pointer}
+.slbk-dialog{width:min(560px,calc(100% - 22px));max-height:85dvh;border:0;border-radius:17px;padding:0;color:#101f38;background:#fff}
+.slbk-dialog::backdrop{background:#09142999}.slbk-dialog-head{display:flex;align-items:center;justify-content:space-between;padding:12px 15px;border-bottom:1px solid #dce5f1}.slbk-dialog-head h2{margin:0;font-size:18px}.slbk-dialog-body{padding:8px 15px 15px}
+.slbk-home,.slbk-group{min-width:0}.slbk-home{display:grid;gap:15px;max-width:1080px;margin-inline:auto}
+.slbk-hero{padding:clamp(12px,2.5vw,24px);background:linear-gradient(130deg,#101f38,#183059 52%,#2362d6);color:#fff;border:1px solid #b48b48;border-radius:20px;box-shadow:0 10px 28px #172c5840}
+.slbk-hero h1{font-size:clamp(22px,4vw,34px);margin:6px 0 13px;line-height:1.15}
+.slbk-overline{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#f3d18a;font-size:10px;font-weight:800;letter-spacing:.09em}
+.slbk-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.slbk-card{min-width:0;text-align:left;font:inherit;border-radius:13px;padding:11px;background:#ffffff1c;color:white;border:1px solid #ffffff48;cursor:pointer}
+.slbk-card small{display:flex;justify-content:space-between;gap:3px;color:#eff5ff;font-size:12px}
+.slbk-card small span{color:#f3d18a}.slbk-card>strong{display:block;font-size:clamp(18px,3vw,27px);line-height:1.2;margin:3px 0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.slbk-card>span{font-size:11px;color:#f3d18a}
+.slbk-group h2,.slbk-recent h2{font-size:13px;font-weight:800;letter-spacing:.02em;color:#253a60;margin:0 0 7px}
+.slbk-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.slbk-tile{background:white;color:#142848;border:1px solid #dce5f1;border-radius:13px;padding:9px;min-height:72px;display:grid;justify-items:center;gap:5px;align-content:center;font:inherit;font-size:12px;font-weight:750;text-align:center;overflow-wrap:anywhere;cursor:pointer}
+.slbk-icon{display:grid;place-items:center;width:36px;height:35px;border-radius:11px;background:#eaf1ff;font-size:20px}
+.slbk-tile:nth-child(3n+2) .slbk-icon{background:#fff2db}.slbk-tile:nth-child(3n+3) .slbk-icon{background:#e4f4ee}
+.slbk-card,.slbk-tile{transition:transform .16s ease,background-color .16s ease,border-color .16s ease}
+.slbk-card:hover{background:#ffffff34}.slbk-tile:hover{border-color:#a0bdf1;background:#f9fbff}
+.slbk-card:active,.slbk-tile:active{transform:scale(.98)}
+.slbk-recent{padding:12px;background:white;border:1px solid #dce5f1;border-radius:14px}
+.slbk-list{padding:0;margin:0;list-style:none}
+.slbk-list li{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #e0e8f3;padding:7px 0;color:#101f38}
+.slbk-list li>div:last-child{text-align:right}.slbk-list small{display:block;color:#526787;font-size:12px}.slbk-note{color:#526787;font-size:13px}
+.slbk-in{animation:slbk-screen .22s cubic-bezier(.22,1,.36,1) both}
+@keyframes slbk-screen{from{opacity:.55;transform:translate3d(8px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@media(max-width:680px){.slbk-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.slbk-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.slbk-tile{padding:7px;min-height:70px}.slbk-home{gap:12px}}
+@media(prefers-reduced-motion:reduce){.slbk-in{animation:none}.slbk-card,.slbk-tile{transition:none}.slbk-card:active,.slbk-tile:active{transform:none}}
+
+
+/* Product and Combo sheets, isolated from the storefront. */
+#adminContent .sl-bank-catalog-sheet {
+  position: fixed; inset: 0; margin: auto;
+  width: min(820px, calc(100vw - 2rem)); max-width: 100%;
+  max-height: min(90dvh, 910px); padding: 0;
+  overflow: hidden; border: 1px solid #cfd9e5;
+  border-radius: 20px; background: #f6f8fc; color: #142844;
+  box-shadow: 0 20px 75px #10243d50;
+}
+#adminContent .sl-bank-catalog-sheet[open] { display: flex; flex-direction: column; animation: sl-bank-catalog-enter .18s ease-out both; }
+#adminContent .sl-bank-catalog-sheet::backdrop { background: #0d213c87; }
+#adminContent .sl-bank-catalog-head { display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid #dbe3ee; padding:14px 18px; background:#fff; }
+#adminContent .sl-bank-catalog-head h2, #adminContent .sl-bank-catalog-head p { margin:0; }
+#adminContent .sl-bank-catalog-head h2 { font-size:1.15rem; }
+#adminContent .sl-bank-catalog-head p { margin-top:4px; color:#52677d; font-size:.8rem; }
+#adminContent .sl-bank-catalog-scroll { overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }
+#adminContent .sl-bank-catalog-inner { padding:16px 18px 22px; }
+#adminContent .sl-bank-catalog-sheet .form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+#adminContent .sl-bank-catalog-sheet .form-grid > .full,
+#adminContent .sl-bank-catalog-full { grid-column:1 / -1; }
+#adminContent .sl-bank-catalog-sheet .form-grid input, #adminContent .sl-bank-catalog-sheet .form-grid select, #adminContent .sl-bank-catalog-sheet .form-grid textarea { max-width:100%; min-width:0; }
+#adminContent .sl-bank-catalog-card { padding:12px; margin:0; border:1px solid #d9e3f2; border-radius:13px; background:#fff; }
+#adminContent .sl-bank-catalog-card h3 { margin:0; font-size:1rem; }
+#adminContent .sl-bank-catalog-card p { margin:6px 0 10px; font-size:.8rem; color:#52677d; }
+#adminContent .sl-bank-catalog-variant-strip { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; }
+#adminContent .sl-bank-catalog-variant { appearance:none; text-align:start; display:grid; gap:2px; border:1px solid #cad7e4; color:#142844; background:#fff; padding:7px 10px; border-radius:10px; min-height:40px; cursor:pointer; }
+#adminContent .sl-bank-catalog-variant span { font-size:.74rem; color:#52677d; }
+#adminContent .sl-bank-catalog-variant[aria-pressed=true] { border-color:#19549a; background:#edf5ff; }
+#adminContent .sl-bank-catalog-extra-rows { display:grid; gap:8px; }
+#adminContent .sl-bank-catalog-extra-rows:not(:empty) { margin-bottom:10px; }
+#adminContent .sl-bank-catalog-extra-row { min-width:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding:9px; border:1px solid #d8e2f0; border-radius:10px; margin:0; }
+#adminContent .sl-bank-catalog-extra-row legend { padding-inline:4px; font-size:.86rem; font-weight:650; }
+#adminContent .sl-bank-catalog-extra-row label { display:grid; gap:3px; color:#334c6f; font-size:.78rem; }
+#adminContent .sl-bank-catalog-extra-row label input { width:100%; }
+#adminContent .sl-bank-catalog-extra-row > button { grid-column:1 / -1; justify-self:start; }
+#adminContent .sl-bank-catalog-cost { display:flex; align-items:center; flex-wrap:wrap; gap:8px 14px; font-size:.84rem; }
+#adminContent .sl-bank-catalog-cost output { color:#365575; }
+#adminContent .sl-bank-catalog-cost output:empty { display:none; }
+@keyframes sl-bank-catalog-enter { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+@media (max-width:600px) {
+  #adminContent .sl-bank-catalog-sheet { inset:auto 0 0; margin:0 auto; width:100%; max-height:93dvh; border-radius:17px 17px 0 0; }
+  #adminContent .sl-bank-catalog-head, #adminContent .sl-bank-catalog-inner { padding:12px; }
+  #adminContent .sl-bank-catalog-sheet .form-grid { column-gap:8px; }
+  #adminContent .sl-bank-catalog-extra-row { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (prefers-reduced-motion:reduce) { #adminContent .sl-bank-catalog-sheet[open] { animation:none; } }
+
+#posWorkspace .sl-bank-pos-hint{display:block;font-size:.78rem;line-height:1.4;margin:.3rem 0 0;color:var(--pos-muted)}
+#posWorkspace #slBankAmountStatus:not(:empty){color:var(--pos-text);font-weight:700}
+#posWorkspace .sl-bank-pos-line-tools{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem}
+#posWorkspace .sl-bank-line-action,.sl-bank-combo-sheet .sl-bank-line-action{min-height:42px;font-size:.8rem;padding:.4rem .7rem}
+.sl-bank-combo-sheet{box-sizing:border-box;width:min(100% - 1.5rem,42rem);max-height:calc(100dvh - 1.5rem);border:0;border-radius:1.25rem;background:#fff;color:#171d2b;padding:clamp(1rem,4vw,1.6rem);box-shadow:0 20px 70px #111a3d45}
+.sl-bank-combo-sheet::backdrop{background:#121b3b85}
+.sl-bank-combo-sheet h2{margin-top:0}
+.sl-bank-combo-items{display:grid;gap:.7rem}
+.sl-bank-combo-item{display:grid;gap:.35rem;min-width:0;padding:.7rem;border-radius:.8rem;background:#f2f5fa}
+.sl-bank-combo-item select{width:100%;min-width:0;min-height:44px}
+.sl-bank-combo-actions{display:flex;justify-content:flex-end;gap:.55rem;flex-wrap:wrap}
+@media(max-width:520px){.sl-bank-combo-sheet{margin:auto auto 0;width:100%;max-width:100%;border-radius:1.2rem 1.2rem 0 0;padding-bottom:max(1rem,env(safe-area-inset-bottom));}}
+
+
+
+#adminContent .slr-shell{max-width:850px}
+#adminContent .slr-form{display:flex;flex-wrap:wrap;gap:9px;align-items:end;margin:0 0 12px}
+#adminContent .slr-form label{display:flex;flex-direction:column;flex:1 1 125px;gap:4px;font-size:12px;font-weight:690;min-width:0}
+#adminContent .slr-form label[hidden]{display:none!important}
+#adminContent .slr-form :is(input,select){width:100%;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:9px;padding:7px 9px;background:var(--paper);color:var(--ink);font-size:16px}
+#adminContent .slr-form button{min-height:44px}
+#adminContent .slr-output h2{font-size:17px;margin:12px 0 3px}
+#adminContent .slr-output h3{font-size:14px;margin:13px 0 2px}
+#adminContent .slr-metrics,#adminContent .slr-list{margin:0;padding:0;list-style:none}
+#adminContent .slr-metrics>div,#adminContent .slr-list>li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 9px;padding:8px 0;border-bottom:1px solid var(--line);line-height:1.35}
+#adminContent .slr-metrics dd{margin:0;text-align:right;font-weight:750}
+#adminContent .slr-list small{grid-column:1/-1;color:var(--muted)}
+#adminContent .slr-list li>span{font-size:12px}
+#adminContent .slr-note{margin:8px 0;font-size:12px;color:var(--muted)}
+@media(max-width:500px){#adminContent .slr-form label:first-child{flex-basis:100%}#adminContent .slr-form button{margin-top:1px}}
+
+
+</style>
+<script id="sl-bank-controls">
+
+(function(){
+'use strict';
+const app=document.getElementById('adminApp'),root=document.getElementById('adminContent'),nav=document.getElementById('slSide');
+if(!app||!root||!nav)return;
+const existingRoute=window.adminPage;
+const elevated=['dashboard','pos','bills','returns','products','combo','categories','sku','inventory','orders','delivery','customers','profit','reports','payments','marketing','reels','ai','settings','staff','apiManagement'];
+const role=()=>typeof currentRole==='string'?currentRole:'';
+const activeUser=()=>typeof currentUser!=='undefined'?currentUser:null;
+const authPage=(p)=>role()==='admin'?elevated.includes(p):role()==='staff'&&['staffDashboard','pos','bills'].includes(p);
+const home=()=>role()==='staff'?'staffDashboard':'dashboard';
+const route=()=>nav.querySelector('.admin-nav[data-page].active')?.dataset.page||home();
+const E=x=>String(x??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]);
+const num=x=>Number.isFinite(Number(x))?Number(x):0;
+const cash=x=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2,minimumFractionDigits:0}).format(num(x));
+const count=x=>new Intl.NumberFormat('en-IN').format(num(x));
+const dateTime=x=>{const d=new Date(x);return Number.isFinite(+d)?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(d):'—';};
+const days=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
+const today=x=>{const a=Object.fromEntries(days.formatToParts(x).map(p=>[p.type,p.value]));return a.year+'-'+a.month+'-'+a.day;};
+const pulse=()=>{try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches)navigator.vibrate?.(10);}catch(e){}};
+const tileData=[
+ ['Quick billing',[['pos','🧾','New Bill (POS)'],['bills','🖨️','Billing History'],['returns','↩','Returns & Refunds']]],
+ ['Catalogue & stock',[['products','👕','Products & Variants'],['combo','🎁','Combo Products'],['categories','▦','Categories'],['inventory','📦','Stock & Low Stock']]],
+ ['Orders & customers',[['orders','🛍','Online Orders'],['delivery','🚚','Delivery Tracking'],['customers','👥','Customers / CRM']]],
+ ['Reports & accounts',[['profit','◈','Profit & Loss'],['reports','▥','Reports & Analytics'],['payments','💳','Payments & Accounts']]],
+ ['Growth & settings',[['ai','✦','AI Business Agent & Council'],['reels','🎬','Reels Analyst'],['marketing','🏷','Offers & Coupons'],['settings','⚙','Store Settings'],['staff','🛡','Staff Management'],['apiManagement','🔑','API Keys']]]
+];
+function tile(a){return '<button type="button" class="slbk-tile" data-slbk-go="'+E(a[0])+'"><span class="slbk-icon" aria-hidden="true">'+E(a[1])+'</span><span>'+E(a[2])+'</span></button>';}
+function card(label,value,page,action,sub){return '<button type="button" class="slbk-card" data-slbk-go="'+E(page)+'" data-slbk-action="'+E(action||'')+'"><small>'+E(label)+' <span aria-hidden="true">↗</span></small><strong>'+E(value)+'</strong><span>'+E(sub||'')+'</span></button>';}
+function list(rows){return rows.length?'<ul class="slbk-list">'+rows.map(o=>'<li><div><strong>'+E(o.order_number||'Order')+'</strong><small>'+E(dateTime(o.created_at))+' · '+E(o.channel==='pos'?'POS':o.channel||'Online')+'</small></div><div><b>'+E(cash(o.grand_total))+'</b><small>'+E(o.status||'—')+'</small></div></li>').join('')+'</ul>':'<p class="slbk-note">No orders to show.</p>';}
+function groups(isStaff){const items=isStaff?[['Quick billing',tileData[0][1].slice(0,2)]]:tileData;return items.map(([name,arr])=>'<section class="slbk-group"><h2>'+E(name)+'</h2><div class="slbk-tiles">'+arr.filter(a=>authPage(a[0])).map(tile).join('')+'</div></section>').join('');}
+function skeleton(isStaff){
+ root.innerHTML='<div class="slbk-home"><section class="slbk-hero"><div class="slbk-overline"><span>SHAF LIVS · '+(isStaff?'STAFF WORKSPACE':'STORE OVERVIEW')+'</span><span>IST</span></div><h1>'+(isStaff?'My Dashboard':'Admin Dashboard')+'</h1><div class="slbk-cards" id="slbkSummary" aria-live="polite"><p>Loading store totals…</p></div></section>'+groups(isStaff)+'<section class="slbk-recent"><h2>'+(isStaff?'My recent POS bills':'Recent orders')+'</h2><div id="slbkRecent"><p class="slbk-note">Loading…</p></div></section></div>';
+}
+let serial=0;
+async function renderHome(isStaff){
+ const user=activeUser();if(!user||!authPage(isStaff?'staffDashboard':'dashboard'))return;
+ const token=++serial;skeleton(isStaff);
+ try{
+  let cards='',recent=[];
+  if(isStaff){
+    const {data,error}=await db.from('orders').select('order_number,created_at,grand_total,status,channel').eq('channel','pos').eq('created_by',user.id).eq('status','completed').order('created_at',{ascending:false}).limit(500);
+    if(error)throw error;
+    const items=data||[],d=today(new Date()),myToday=items.filter(o=>today(new Date(o.created_at))===d);
+    cards=card("My sales today",cash(myToday.reduce((n,x)=>n+num(x.grand_total),0)),'bills','','My POS history')+card("My bills today",count(myToday.length),'bills','','My POS history')+card("New bill",'POS','pos','','Open counter');
+    recent=items.slice(0,6);
+  }else{
+    const [summary,orders]=await Promise.all([db.rpc('admin_dashboard_summary'),db.from('orders').select('order_number,created_at,grand_total,status,channel').neq('status','pending').neq('status','cancelled').order('created_at',{ascending:false}).limit(6)]);
+    if(summary.error)throw summary.error;if(orders.error)throw orders.error;
+    const s=summary.data||{};
+    cards=card("Today's sales",cash(s.today_sales),'profit','today','Daily statement')+card("Today's orders",count(s.today_orders),'orders','today-orders','Today · IST')+card("This month's sales",cash(s.month_sales),'profit','month','Monthly statement')+card('Pending orders',count(s.pending_orders),'orders','pending','View pending');
+    recent=orders.data||[];
+  }
+  if(token!==serial||activeUser()?.id!==user.id||route()!==(isStaff?'staffDashboard':'dashboard'))return;
+  document.getElementById('slbkSummary').innerHTML=cards;document.getElementById('slbkRecent').innerHTML=list(recent);
+ }catch(e){
+  if(token!==serial||!root.querySelector('.slbk-home'))return;
+  document.getElementById('slbkSummary').innerHTML='<p>Store totals couldn’t load.</p><button type="button" class="slbk-back" data-slbk-go="'+home()+'">Retry</button>';
+  document.getElementById('slbkRecent').textContent='Recent activity unavailable.';
+ }
+}
+const setHome=()=>{window.renderDashboard=()=>renderHome(false);window.renderStaffDashboard=()=>renderHome(true);};
+setHome();
+function syncBar(){
+ const who=role();app.dataset.slBank=who;
+ const head=root.querySelector(':scope > .admin-title');
+ if(!head||!who||route()===home()||head.querySelector('.slbk-back'))return;
+ const b=document.createElement('button');b.type='button';b.className='slbk-back';b.dataset.slbkGo=home();b.textContent='← Back to Home';head.prepend(b);
+ if(route()==='profit'&&!head.querySelector('[data-slbk-csv]')){
+  const exportBtn=document.createElement('button');exportBtn.type='button';exportBtn.className='slbk-back';exportBtn.dataset.slbkCsv='profit';exportBtn.textContent='Export CSV';head.append(exportBtn);
+ }
+}
+function safeField(x){let s=String(x??'').trim();if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
+function exportProfit(){
+ if(role()!=='admin'||route()!=='profit')return;
+ const table=root.querySelector('.slx-stmt');
+ if(!table){toast('Wait for the statement to finish loading.');return;}
+ const rows=[['Metric','Selected period'],...[...table.querySelectorAll('tr')].map(t=>[...t.cells].map(c=>c.textContent))];
+ const csv='\uFEFF'+rows.map(row=>row.map(safeField).join(',')).join('\r\n'),url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'})),a=document.createElement('a');
+ a.href=url;a.download='ShafLivs-Profit-and-Loss.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function filtered(which){
+ if(role()!=='admin'||route()!=='orders')return;
+ const heading=which==='pending'?'Pending orders':'Today’s orders';
+ const surface=document.createElement('dialog');surface.className='slbk-dialog';
+ surface.innerHTML='<div class="slbk-dialog-head"><h2>'+E(heading)+'</h2><button type="button" class="slbk-back">Close</button></div><div class="slbk-dialog-body" aria-live="polite">Loading…</div>';
+ surface.querySelector('button').addEventListener('click',()=>surface.close());surface.addEventListener('close',()=>surface.remove());document.body.append(surface);surface.showModal();
+ try{
+  let q=db.from('orders').select('order_number,created_at,grand_total,status,channel').order('created_at',{ascending:false}).limit(30);
+  if(which==='pending')q=q.eq('status','pending');else q=q.gte('created_at',new Date(today(new Date())+'T00:00:00+05:30').toISOString()).neq('status','cancelled');
+  const {data,error}=await q;if(error)throw error;if(surface.open)surface.querySelector('.slbk-dialog-body').innerHTML=list(data||[])+'<p class="slbk-note">Latest 30 · read-only</p>';
+ }catch(e){if(surface.open)surface.querySelector('.slbk-dialog-body').textContent='Could not load these orders.';}
+}
+window.adminPage=function(page,elem){
+ const who=role();if(!who)return existingRoute.apply(this,arguments);
+ const target=who==='admin'?page:(authPage(page)?page:home());app.dataset.slBank=who;
+ ++serial;root.classList.remove('slbk-in');
+ const result=existingRoute.call(this,target,elem);
+ requestAnimationFrame(()=>{root.classList.add('slbk-in');syncBar();});
+ return result;
+};
+root.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-slbk-go],[data-slbk-csv]');if(!b)return;pulse();
+ if(b.dataset.slbkCsv){exportProfit();return;}
+ const page=b.dataset.slbkGo,action=b.dataset.slbkAction;if(!authPage(page))return;
+ const task=window.adminPage(page);
+ if(page==='orders'&&action){filtered(action);return;}
+ await Promise.resolve(task);
+ if(page==='profit'&&action&&route()==='profit'&&typeof window.slPLPeriod==='function')window.slPLPeriod(action);
+});
+let queued=false;new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;syncBar();});}).observe(root,{childList:true,subtree:false});
+})();
+
+
+/* Additive Admin catalog presentation. All writes retain the production handlers. */
+(() => {
+  'use strict';
+  const el = (tag, css, label) => {
+    const n = document.createElement(tag);
+    if (css) n.className = css;
+    if (label !== undefined) n.textContent = label;
+    return n;
+  };
+  const button = (cls, label, fn) => {
+    const b = el('button', cls, label);
+    b.type = 'button';
+    b.addEventListener('click', fn);
+    return b;
+  };
+  const admin = root => root?.id === 'adminContent' && root.isConnected && typeof currentRole !== 'undefined' && currentRole === 'admin';
+  const cash = new Intl.NumberFormat('en-IN', {style:'currency',currency:'INR',maximumFractionDigits:2});
+  const displayMoney = v => v == null || v === '' || !Number.isFinite(Number(v)) ? '—' : cash.format(Number(v));
+  function sheet(root, form, title, caption) {
+    if (typeof HTMLDialogElement === 'undefined' || typeof HTMLDialogElement.prototype.showModal !== 'function') return null;
+    const dialog = el('dialog', 'sl-bank-catalog-sheet');
+    const heading = el('header', 'sl-bank-catalog-head');
+    const left = el('div');
+    const h = el('h2', '', title);
+    h.id = 'sl-bank-catalog-heading';
+    dialog.setAttribute('aria-labelledby', h.id);
+    left.append(h, el('p', '', caption));
+    const close = button('btn outline', 'Close', () => dialog.close());
+    heading.append(left, close);
+    const scroll = el('div', 'sl-bank-catalog-scroll');
+    const inside = el('div', 'sl-bank-catalog-inner');
+    const panel = form.parentElement;
+    inside.append(form);
+    scroll.append(inside);
+    dialog.append(heading, scroll);
+    if (panel.classList.contains('panel') && !panel.children.length) panel.replaceWith(dialog);
+    else root.append(dialog);
+    return dialog;
+  }
+  function vlabel(v) {
+    const attributes = [v.color, v.size].filter(Boolean).join(' · ');
+    return [attributes, v.sku || v.barcode].filter(Boolean).join(' / ') || 'Unnamed variant';
+  }
+  const editFields = ['sku','selling_price','purchase_cost','mrp','gst_rate','quantity','size','color','hsn_code'];
+  const toField = (v, field) => (field === 'quantity' ? v.stock_quantity : v[field]) ?? (field === 'gst_rate' || field === 'quantity' ? 0 : '');
+  function existingVariants(form, product) {
+    const variants = product?.variants || [];
+    if (!variants.length) return;
+    const wrap = el('section', 'sl-bank-catalog-full sl-bank-catalog-card');
+    wrap.append(el('h3', '', 'Variant matrix'));
+    const list = el('div', 'sl-bank-catalog-variant-strip');
+    let index = 0;
+    const baseline = () => editFields.map(f => form.elements.namedItem(f)?.value ?? '').join('\u001F');
+    let last = baseline();
+    for (const [i, v] of variants.entries()) {
+      const item = button('sl-bank-catalog-variant', '', () => {
+        if (i === index) return;
+        if (baseline() !== last && !window.confirm('Switch variants and discard changes to this variant? Your product details and media choices will stay in the form.')) return;
+        for (const f of editFields) {
+          const input = form.elements.namedItem(f);
+          if (input) input.value = toField(v, f);
+        }
+        index = i;
+        last = baseline();
+        [...list.children].forEach((node, j) => node.setAttribute('aria-pressed', String(j === i)));
+      });
+      item.setAttribute('aria-pressed', String(i === 0));
+      item.append(el('strong','',vlabel(v)), el('span','',displayMoney(v.selling_price)+' · Stock '+(v.stock_quantity??'—')));
+      list.append(item);
+    }
+    const inputs = editFields.map(f => form.elements.namedItem(f)).filter(Boolean);
+    const first = inputs[0]?.closest('.field');
+    wrap.append(list, el('p', '', 'Edit one variant at a time. Purchase cost is internal.'));
+    if (first) first.before(wrap);
+    else form.prepend(wrap);
+    form.onsubmit = event => saveProductV2(event, product.id, variants[index].id);
+  }
+  const createFields = [
+    ['sku','SKU / Barcode','text'], ['color','Color','text'], ['size','Size','text'],
+    ['purchase_cost','Purchase cost (₹)','number'], ['selling_price','Selling price (₹)','number'],
+    ['mrp','MRP (₹)','number'], ['quantity','Opening stock','number'], ['hsn_code','HSN','text']
+  ];
+  function newVariants(form) {
+    const group = el('section', 'sl-bank-catalog-full sl-bank-catalog-card');
+    const rows = el('div','sl-bank-catalog-extra-rows');
+    const add = button('btn outline', '＋ Add another variant', () => {
+      if (rows.children.length >= 49) return;
+      const row = el('fieldset','sl-bank-catalog-extra-row');
+      row.dataset.catalogVariant = '1';
+      row.append(el('legend','','Additional variant'));
+      for (const [key,label,type] of createFields) {
+        const l = el('label','',label);
+        const field = el('input');
+        field.type = type;
+        field.dataset.catalogField = key;
+        if (type === 'number') {
+          field.min = key === 'selling_price' ? '0.01' : '0';
+          field.step = key === 'quantity' ? '1' : '0.01';
+          field.inputMode = key === 'quantity' ? 'numeric' : 'decimal';
+        }
+        if (['sku','purchase_cost','selling_price','quantity'].includes(key)) field.required = true;
+        if (key === 'quantity') field.value = '0';
+        l.append(field);
+        row.append(l);
+      }
+      row.append(button('btn outline','Remove variant', () => {
+        row.remove();
+        add.disabled = false;
+        add.focus();
+      }));
+      rows.append(row);
+      add.disabled = rows.children.length >= 49;
+      row.querySelector('input')?.focus();
+    });
+    group.append(el('h3','','Variant matrix'),el('p','','Fill in the first variant above. Add rows for each additional SKU; all rows save with this product.'),rows,add);
+    const before = form.elements.namedItem('description')?.closest('.field');
+    if (before) before.before(group);
+    else form.append(group);
+  }
+  window.shafBankCreateVariants = (form, first) => {
+    const rows = [...form.querySelectorAll('[data-catalog-variant]')];
+    if (!rows.length) return [first];
+    const keys = new Set(first.sku ? [first.sku.toLowerCase()] : []);
+    return [first, ...rows.map((row, i) => {
+      const get = key => (row.querySelector('[data-catalog-field="'+key+'"]')?.value ?? '').trim();
+      const sku = get('sku'), token = sku.toLowerCase(), cost = get('purchase_cost'), selling = get('selling_price'), qty = get('quantity'), mrp = get('mrp');
+      if (!sku || keys.has(token)) throw new Error('Additional variant '+(i+1)+' needs a unique SKU.');
+      if (!cost || !selling || !qty || !Number.isFinite(+cost) || +cost < 0 || !Number.isFinite(+selling) || +selling <= 0 || !Number.isInteger(+qty) || +qty < 0 || (mrp !== '' && (!Number.isFinite(+mrp) || +mrp < +selling))) throw new Error('Check purchase cost, selling price, MRP and stock for '+sku+'.');
+      keys.add(token);
+      return {sku,purchase_cost:+cost,selling_price:+selling,mrp:mrp === '' ? null : +mrp,quantity:+qty,color:get('color')||null,size:get('size')||null,hsn_code:get('hsn_code')||null,gst_rate:first.gst_rate};
+    })];
+  };
+  const originalProduct = window.renderProductForm;
+  if (typeof originalProduct === 'function') {
+    window.renderProductForm = async function(root, product = null) {
+      await originalProduct.apply(this, arguments);
+      const form = root?.querySelector('#productFormV2');
+      if (!admin(root) || !form || form.dataset.bankCatalog) return;
+      form.dataset.bankCatalog = 'product';
+      if (product) existingVariants(form, product);
+      else newVariants(form);
+      const dialog = sheet(root,form,product?'Edit product':'New product','Product details, pricing, variants and media');
+      if (!dialog) return;
+      const reopen = button('btn','Open product editor', () => dialog.showModal());
+      root.querySelector('.admin-title')?.append(reopen);
+      dialog.showModal();
+    };
+  }
+  function comboCost(form) {
+    const costs = new Map((typeof adminProducts === 'undefined' ? [] : adminProducts).flatMap(p => p.variants.map(v => [String(v.id),Array.isArray(v.variant_costs) ? v.variant_costs[0]?.purchase_cost : v.variant_costs?.purchase_cost])));
+    const summary = el('div','sl-bank-catalog-full sl-bank-catalog-card sl-bank-catalog-cost');
+    summary.append(el('strong','','Purchase cost · internal'));
+    const contents = el('output');
+    const pack = el('output');
+    summary.append(contents,pack);
+    form.elements.namedItem('mrp')?.closest('.field')?.after(summary);
+    const update = () => {
+      const selected = [...form.querySelectorAll('[data-combo-variant]:checked')];
+      let sum = 0, complete = true;
+      for (const entry of selected) {
+        const id = entry.dataset.comboVariant;
+        const cost = costs.get(id);
+        const qty = Number(document.getElementById('comboQty-'+id)?.value || 1);
+        if (cost == null || cost === '' || !Number.isFinite(Number(cost)) || !Number.isInteger(qty) || qty < 1) complete = false;
+        else sum += Number(cost)*qty;
+      }
+      contents.textContent = !selected.length ? 'Select items to calculate cost' : complete ? 'Products: '+displayMoney(sum) : 'Products: unavailable for one or more selected variants';
+      const box = form.elements.namedItem('box_cost');
+      pack.textContent = selected.length && complete && box && !box.disabled && box.value !== '' && Number.isFinite(+box.value) && +box.value >= 0 ? 'With gift box: '+displayMoney(sum + +box.value) : '';
+    };
+    form.addEventListener('input',update);
+    form.addEventListener('change',update);
+    update();
+  }
+  const originalCombo = window.renderComboBuilder;
+  if (typeof originalCombo === 'function') {
+    window.renderComboBuilder = async function(root, comboId = null) {
+      await originalCombo.apply(this,arguments);
+      const form = root?.querySelector('form[onsubmit="saveComboKit(event)"]');
+      if (!admin(root) || !form || form.dataset.bankCatalog) return;
+      form.dataset.bankCatalog = 'combo';
+      const editing = Boolean(form.elements.namedItem('combo_id')?.value);
+      comboCost(form);
+      const dialog = sheet(root,form,editing?'Edit combo':'New combo','Components, selling price, MRP and combo-only media');
+      if (!dialog) return;
+      root.querySelector('.admin-title')?.append(button('btn',editing?'Open combo editor':'＋ New combo', () => dialog.showModal()));
+      if (editing) dialog.showModal();
+    };
+  }
+})();
+
+(function(){
+ 'use strict';
+ if(typeof renderPOS!=='function'||typeof renderPOSCart!=='function')return;
+ const previousPOS=renderPOS, previousCart=renderPOSCart;
+ let state;
+ const cents=n=>Math.round(Number(n)*100);
+ const amount=n=>(n/100).toFixed(2);
+ const subtotal=()=>cents(posCart.reduce((n,x)=>n+Number(x.price)*Number(x.qty),0));
+ const e=(tag,label,cls)=>{const el=document.createElement(tag);if(label!=null)el.textContent=label;if(cls)el.className=cls;return el;};
+ const button=(label,fn)=>{const b=e('button',label,'btn outline sl-bank-line-action');b.type='button';b.addEventListener('click',fn);return b;};
+ const productMap=()=>new Map(adminProducts.flatMap(p=>(p.variants||[]).map(v=>[v.id,{p,v}])));
+ const label=({p,v})=>[p.name,v.fit_type,v.color,v.size,v.sku].filter(Boolean).join(' · ');
+ function studio(){
+  const workspace=document.getElementById('posWorkspace'), official=document.getElementById('posDiscount');
+  if(!workspace||!official)return;
+  if(state?.workspace===workspace)return state;
+  official.hidden=true;
+  official.style.display='none';
+  const heading=official.parentElement.querySelector('label'), input=e('input');
+  input.type='number';input.min='0';input.step='.01';input.id='slBankAmountCollected';input.inputMode='decimal';
+  heading.textContent='Final amount collected (₹)';heading.htmlFor=input.id;
+  const hint=e('small','Enter the agreed final sale amount, not a partial payment.','sl-bank-pos-hint');
+  const status=e('small','','sl-bank-pos-hint');status.id='slBankAmountStatus';status.setAttribute('aria-live','polite');
+  input.setAttribute('aria-describedby',status.id);official.after(input,hint,status);
+  const savings=document.getElementById('posDiscountView');savings.previousElementSibling.textContent='Store Privilege Adjustment';
+  const total=document.getElementById('posTotal');total.previousElementSibling.textContent='Final bill total';
+  const preview=workspace.querySelector('.pos-actions button');preview.textContent='Review bill';preview.removeAttribute('onclick');
+  preview.addEventListener('click',()=>{if(validAmount())completePOS();else input.reportValidity();});
+  state={workspace,official,input,status,preview,signature:null};
+  input.addEventListener('input',()=>renderPOSCart());
+  return state;
+ }
+ function validAmount(){
+  if(!state)return false;
+  const {input,status,official,preview}=state;
+  const base=subtotal(), raw=input.value, n=Number(raw), collected=cents(n);
+
+  input.setCustomValidity('');
+  // An existing custom error must not prevent correcting the field.
+  const ok=raw!==''&&Number.isFinite(n)&&n>=0&&collected<=base&&input.validity.valid;
+  input.setAttribute('aria-invalid',String(!ok));
+  status.textContent=ok?'':'Enter a valid amount from ₹0 to '+money(base/100)+'.';
+  if(!ok)input.setCustomValidity(status.textContent);
+  preview.disabled=!ok||!posCart.length;
+  official.value=ok?amount(base-collected):'0';
+  return ok;
+ }
+ function editCombo(line){
+  const kit=posActiveCombos.find(c=>c.id===line.combo_kit_id);
+  if(!kit||!kit.combo_kit_items?.length)return toast('This combo is unavailable. Refresh the POS and re-add it.');
+  const map=productMap(), dialog=e('dialog',null,'sl-bank-combo-sheet');
+  if(typeof dialog.showModal!=='function')return toast('This browser does not support the combo editor.');
+  const title=e('h2','Edit '+kit.name);title.id='slBankComboTitle';dialog.setAttribute('aria-labelledby',title.id);
+  const intro=e('p','Published combos keep their saved price and contents. If you remove or swap parts, the selected items will be billed individually at their current prices.');
+  const rows=e('div',null,'sl-bank-combo-items'), message=e('p');message.setAttribute('role','status');
+  const footer=e('div',null,'sl-bank-combo-actions');
+  const selections=[];
+  for(const component of kit.combo_kit_items){
+   const original=map.get(component.variant_id), quantity=Number(component.quantity)*Number(line.qty);
+   if(!original||!Number.isSafeInteger(quantity)||quantity<1)return toast('A combo item is no longer valid.');
+   const row=e('label',null,'sl-bank-combo-item'), select=e('select');
+   row.append(e('strong',original.p.name+' × '+quantity));select.setAttribute('aria-label','Variant for '+original.p.name);
+   const skip=e('option','Remove this item');skip.value='';select.append(skip);
+   for(const entry of map.values()){
+    if(entry.p.id!==original.p.id)continue;
+    if(entry.v.id!==original.v.id&&(entry.p.status!=='active'||entry.v.is_active===false||Number(entry.v.stock_quantity)<1))continue;
+    const option=e('option',label(entry)+' · '+money(Number(entry.v.selling_price)));option.value=entry.v.id;select.append(option);
+   }
+   select.value=original.v.id;selections.push({select,quantity,original:original.v.id});row.append(select);rows.append(row);
+   select.addEventListener('change',()=>review());
+  }
+  function proposed(){
+   const current=productMap(), want=new Map(), demand=new Map();
+   const add=(m,id,qty)=>m.set(id,(m.get(id)||0)+qty);
+   for(const {select,quantity} of selections){if(select.value)add(want,select.value,quantity);}
+   if(!want.size)throw new Error('Keep at least one item, or remove the entire combo from the bill.');
+   const order=posCart.filter(x=>x!==line).map(x=>({...x}));
+   for(const x of order){
+    if(x.combo_kit_id){
+     const source=posActiveCombos.find(c=>c.id===x.combo_kit_id);
+     if(!source?.combo_kit_items?.length)throw new Error('Another combo is unavailable. Refresh the POS.');
+     for(const part of source.combo_kit_items)add(demand,part.variant_id,Number(part.quantity)*Number(x.qty));
+    }else add(demand,x.variant_id,Number(x.qty));
+   }
+   let subtotal=0;
+   for(const [id,qty] of want){
+    const item=current.get(id), price=Number(item?.v.selling_price);
+    add(demand,id,qty);
+    if(!item||item.p.status!=='active'||item.v.is_active===false||!Number.isFinite(price)||price<0)throw new Error('One item is no longer available for individual billing.');
+    const existing=order.find(x=>x.variant_id===id);
+    if(existing){existing.qty=Number(existing.qty)+qty;existing.price=price;existing.stock=Number(item.v.stock_quantity);}
+    else order.push({id:item.p.id,variant_id:id,name:[item.p.name,item.v.size,item.v.color].filter(Boolean).join(' · '),price,qty,stock:Number(item.v.stock_quantity)});
+    subtotal+=price*qty;
+   }
+   for(const [id,qty] of demand){
+    const item=current.get(id), stock=Number(item?.v.stock_quantity);
+    if(!item||!Number.isSafeInteger(qty)||qty<1||!Number.isFinite(stock)||qty>stock)throw new Error(item?'Not enough stock for '+label(item)+'.':'A bill item is no longer available.');
+   }
+   return {order,subtotal};
+  }
+  const accept=button('Use individual items',()=>{
+   try{
+    if(!posCart.includes(line))throw new Error('This bill has changed. Reopen the editor.');
+    posCart=proposed().order;dialog.close();renderPOSCart();
+   }catch(err){message.textContent=err.message;}
+  });
+  function review(){
+   try{const result=proposed(), changed=selections.some(row=>row.select.value!==row.original);
+    message.textContent=changed?'Selected individual items: '+money(result.subtotal)+' · Current combo: '+money(Number(line.price)*Number(line.qty)):'Change or remove a component to bill the edited selection separately.';
+    accept.disabled=!changed;
+   }catch(err){message.textContent=err.message;accept.disabled=true;}
+  }
+  footer.append(button('Keep combo',()=>dialog.close()),accept);dialog.append(title,intro,rows,message,footer);
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);review();dialog.showModal();
+ }
+ window.renderPOS=function(root){const result=previousPOS.apply(this,arguments);const s=studio();if(s){const h=s.workspace.querySelector('.pos-head h1');if(h)h.textContent='New bill';const ps=document.getElementById('posSearch');if(ps)ps.setAttribute('aria-label','Find product or combo');}return result;};
+ window.renderPOSCart=function(){
+  const s=studio();
+  if(s){
+   const sig=JSON.stringify(posCart.map(x=>[x.combo_kit_id||x.variant_id,x.qty,x.price]));
+   if(sig!==s.signature){s.input.value=amount(subtotal());s.signature=sig;}
+   validAmount();
+  }
+  const result=previousCart.apply(this,arguments);
+  if(s){
+   const rows=s.workspace.querySelectorAll('#posCartRows .pos-cart-line');
+   rows.forEach((row,index)=>{
+    const original=posCart[index], tools=e('div',null,'sl-bank-pos-line-tools');
+    if(!original)return;
+    if(original.combo_kit_id)tools.append(button('Edit items',()=>editCombo(original)));
+    const remove=button('Remove',()=>{const actual=posCart.indexOf(original);if(actual!==-1)removePOSLine(actual);});
+    remove.setAttribute('aria-label','Remove '+original.name+' from bill');tools.append(remove);
+    row.firstElementChild.append(tools);
+   });
+  }
+  return result;
+ };
 })();
 
 %%SL_END_SCRIPT%%>
