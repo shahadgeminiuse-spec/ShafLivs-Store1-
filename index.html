@@ -6472,6 +6472,123 @@ setInterval(syncMascot,800);document.addEventListener('DOMContentLoaded',syncMas
 }
 </style>
 
+<style id="sl-admin-summary-ui">
+
+/* Summary-first reporting; no submenu, data query or accounting changes. */
+#adminContent .sl-brief-details{min-width:0;margin:0 0 8px;border:1px solid var(--line);border-radius:11px;background:color-mix(in srgb,white 75%,var(--sl-bg));color:var(--sl-ink);box-shadow:none}
+#adminContent .sl-brief-details>summary{min-height:44px;padding:10px 13px;cursor:pointer;font-size:14px;font-weight:700;line-height:1.5;overflow-wrap:anywhere}
+#adminContent .sl-brief-details>summary:focus-visible{outline:2px solid var(--sl-accent);outline-offset:2px}
+#adminContent .sl-brief-details>.panel{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 10px 10px;box-shadow:none}
+#adminContent .sl-brief-details[open]>summary{border-bottom:1px solid var(--line)}
+#adminContent .sl-brief-details .sl-brief-dupe{display:none}
+#adminContent .sl-brief-quick{margin:0 0 10px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,white 82%,var(--sl-bg))}
+#adminContent .sl-brief-quick h2{font-size:15px;margin:9px 0 4px}
+#adminContent .sl-brief-quick dl{margin:0}
+#adminContent .sl-brief-quick dl>div{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+#adminContent .sl-brief-quick dt{min-width:0;overflow-wrap:anywhere}
+#adminContent .sl-brief-quick dd{margin:0;font-variant-numeric:tabular-nums;text-align:right;font-weight:750;white-space:nowrap}
+#adminContent .sl-brief-pos{margin:10px 0;padding:10px;border:1px solid var(--pos-line,var(--line));border-radius:11px;color:var(--pos-ink,var(--ink))}
+#adminContent .sl-brief-pos summary{font-weight:700;cursor:pointer;min-height:36px}
+#adminContent .sl-brief-pos label{display:block;font-size:12px;margin:0}
+#adminContent .sl-brief-pos select,#adminContent .sl-brief-pos input{width:100%;min-width:0;min-height:40px}
+#adminContent .sl-brief-pos .sl-brief-pos-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:9px 0}
+#adminContent .sl-brief-pos output{display:block;font-weight:700;margin:8px 0;line-height:1.5}
+@media(max-width:460px){#adminContent .sl-brief-pos .sl-brief-pos-grid{grid-template-columns:minmax(0,1fr)}}
+
+#adminContent .sl-brief-pos [hidden]{display:none!important}
+</style>
+<script id="sl-admin-summary-presentation">
+
+(function(){
+'use strict';
+const root=document.getElementById('adminContent'),side=document.getElementById('slSide');
+if(!root||!side)return;
+const path=()=>side.querySelector('.admin-nav[data-page].active')?.dataset.page||'';
+const nameOf=(node,fallback)=>node.querySelector('h2,h3,h4')?.textContent?.trim()||fallback;
+function makeDetails(panel,title){
+ if(!panel?.parentElement||panel.closest('details')||panel.matches('[hidden],.sl-entry-page,#posWorkspace'))return;
+ const node=document.createElement('details');node.className='sl-brief-details';
+ const head=document.createElement('summary');head.textContent=title;
+ const heading=panel.querySelector('h2,h3,h4');
+ if(heading&&heading.textContent.trim()===title)heading.classList.add('sl-brief-dupe');
+ panel.before(node);node.append(head,panel);
+}
+function quick(panel,rows,title){
+ if(!panel||!rows.length||panel.previousElementSibling?.classList.contains('sl-brief-quick')) return;
+ const box=document.createElement('section');box.className='sl-brief-quick';
+ const header=document.createElement('h2');header.textContent=title;
+ const dl=document.createElement('dl');rows.forEach(([name,val])=>{const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=name;dd.textContent=val;row.append(dt,dd);dl.append(row);});
+ box.append(header,dl);panel.before(box);
+}
+function summarizeMoney(which){
+ const pattern=which==='profit'?/^Profit statement$/i:/^Business overview/i;
+ const p=[...root.querySelectorAll('.panel')].find(x=>pattern.test(nameOf(x,'')));if(!p||p.closest('details'))return;
+ const names=which==='profit'?[[/^(?:sales \(completed|sales after)/i,'Sales'],[/^[-−]\s*purchase cost/i,'Product cost · sold items'],[/^[-−]\s*black gift boxes/i,'Gift box cost'],[/^[-−]\s*delivery/i,'Delivery cost'],[/^[-−]\s*other shop expenses/i,'Other expenses'],[/^estimated net profit/i,'Estimated net profit / loss']]:[[/^total sales$/i,'Sales'],[/^product cost$/i,'Product cost'],[/^box cost$/i,'Gift box cost'],[/^delivery cost$/i,'Delivery cost'],[/^other expenses/i,'Other expenses / refunds'],[/^estimated net profit/i,'Estimated net profit / loss']];
+ const rows=[...p.querySelectorAll('tr')].map(x=>[x.cells[0]?.textContent.trim(),x.cells[1]?.textContent.trim()]);
+ const filtered=names.flatMap(([match,label])=>{const row=rows.find(([t,v])=>t&&v&&match.test(t));return row?[[label,row[1]]]:[]});
+ if(filtered.length>=4){quick(p,filtered,which==='profit'?'Money at a glance':'Business overview');makeDetails(p,'See full calculation');if(which==='profit'){const k=root.querySelector(':scope > .slx-kpis');if(k&&p.parentElement?.classList.contains('sl-brief-details'))p.before(k);}}
+}
+function dashboard(){
+ const more=[...root.children].find(el=>el.matches('details')&&el.querySelector('summary')?.textContent.trim()==='More dashboard details');
+ const title=root.querySelector(':scope > .admin-title');
+ if(more&&title){const stat=more.querySelector(':scope > .stats');if(stat)title.after(stat);more.classList.add('sl-brief-details');}
+ const chart=root.querySelector(':scope > #sl-live-sales');
+ if(chart&&chart.querySelector('.sl-sales-grid'))makeDetails(chart,'Sales chart · Today / Week / Month');
+}
+const covered={
+ inventory:'Stock details',reports:'Detailed reports',orders:'Orders and status',bills:'Billing history',
+ payments:'Payments and account details',delivery:'Delivery and tracking',customers:'Customer list',
+ returns:'Returns and refunds',products:'Product list',categories:'Category list',sku:'SKU and variants',
+ combo:'Saved combos and components',marketing:'Offer and campaign details',reels:'Reel activity',staff:'Staff list'
+};
+const price=(base,packing,delivery)=>[base,packing,delivery].map(x=>Math.round(Number(x||0)*100)).reduce((a,b)=>a+b,0)/100;
+const money=x=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(x);
+function chargesDemo(host){
+ if(!host||host.querySelector('.sl-brief-pos'))return;
+ const row=document.createElement('details');row.className='sl-brief-pos';
+ row.innerHTML='<summary>Box, packing &amp; delivery <small>· Preview only</small></summary><small>Test the layout and total. These fields do not change or submit a real bill.</small><div class="sl-brief-pos-grid"><label>Packaging<select data-kind><option value="none">No box / no packing charge</option><option value="box">Gift box</option><option value="plain">Basic packing</option></select></label><label data-packwrap hidden>Packaging charged to customer (₹)<input data-pack type="number" min="0" max="100000" step="0.01" value="0"></label><label>Delivery charged to customer (₹)<input data-delivery type="number" min="0" max="100000" step="0.01" value="0"></label></div><output aria-live="polite"></output>';
+ const kind=row.querySelector('[data-kind]'), pk=row.querySelector('[data-pack]'), dl=row.querySelector('[data-delivery]');
+ const out=row.querySelector('output');
+ function paint(){
+   const kindValue=kind.value;
+   row.querySelector('[data-packwrap]').hidden=kindValue==='none';
+   const raw=(host.querySelector('#posTotal')?.textContent||'').replace(/[^0-9.]/g,'');
+   const b=Number(raw)||0,p=kindValue==='none'?0:Number(pk.value||0),d=Number(dl.value||0);
+   if((kindValue!=='none'&&!pk.checkValidity())||!dl.checkValidity()||p<0||d<0){out.textContent='Enter a valid non-negative charge.';return;}
+   const say='Bill '+money(b)+' + packaging '+money(p)+' + delivery '+money(d)+' = '+money(price(b,p,d));
+   if(out.textContent!==say)out.textContent=say;
+ }
+ kind.addEventListener('change',()=>{pk.value='0';paint();});
+ [pk,dl].forEach(el=>el.addEventListener('input',paint));
+ const before=host.querySelector('.pos-summary');if(before)before.before(row);else host.append(row);
+ const total=host.querySelector('#posTotal');if(total)new MutationObserver(paint).observe(total,{childList:true,characterData:true,subtree:true});paint();
+}
+let pending=false;
+function render(){
+ if(typeof currentRole==='undefined'||currentRole!=='admin'||root.querySelector('.sl-entry-page'))return;
+ const which=path();
+ if(which==='dashboard')dashboard();
+ if(which==='profit'||which==='reports')summarizeMoney(which);
+ if(which==='pos'){chargesDemo(root.querySelector('.pos-workspace .pos-columns .pos-panel:nth-child(2)'));return;}
+ if(which==='profit'){root.querySelectorAll('details.sl-report-detail').forEach(d=>d.classList.add('sl-brief-details'));return;}
+ if(!covered[which])return;
+ // Wrap table-only sections, without cloning or detaching their controls from the page.
+ root.querySelectorAll(':scope > .panel').forEach(panel=>{
+  if(!panel.querySelector('table')||panel.querySelector('form')||panel.closest('details')||panel.classList.contains('sl-brief-quick')) return;
+  if(which==='reports'&&/^Business overview/i.test(nameOf(panel,'')))return;
+  if(which==='products'||which==='categories'||which==='sku'||which==='combo'){
+   if(!panel.querySelector('h3'))return; // Keep the main work list open on editing pages.
+  }
+  makeDetails(panel,nameOf(panel,covered[which]));
+ });
+}
+function schedule(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;render()});}
+new MutationObserver(schedule).observe(root,{childList:true,subtree:true});
+new MutationObserver(schedule).observe(side,{attributes:true,attributeFilter:['class'],subtree:true});
+schedule();
+})();
+%%SL_END_SCRIPT%%>
+
 </body>
 </html>
 
