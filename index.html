@@ -6594,6 +6594,10 @@ setInterval(syncMascot,800);document.addEventListener('DOMContentLoaded',syncMas
   #adminContent .sl-bank-catalog-extra-row { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media (prefers-reduced-motion:reduce) { #adminContent .sl-bank-catalog-sheet[open] { animation:none; } }
+#adminContent .sl-bank-catalog-search { display:flex; align-items:end; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+#adminContent .sl-bank-catalog-search label { flex:1 1 250px; display:grid; gap:5px; font-size:.82rem; }
+#adminContent .sl-bank-catalog-search output { color:#52677d; font-size:.82rem; }
+#adminContent table[data-bank-catalog=sku] tr[hidden] { display:none; }
 
 #posWorkspace .sl-bank-pos-hint{display:block;font-size:.78rem;line-height:1.4;margin:.3rem 0 0;color:var(--pos-muted)}
 #posWorkspace #slBankAmountStatus:not(:empty){color:var(--pos-text);font-weight:700}
@@ -6889,6 +6893,46 @@ let queued=false;new MutationObserver(()=>{if(queued)return;queued=true;requestA
       const reopen = button('btn','Open product editor', () => dialog.showModal());
       root.querySelector('.admin-title')?.append(reopen);
       dialog.showModal();
+    };
+  }
+  const originalSku = window.renderSkuVariants;
+  if (typeof originalSku === 'function') {
+    window.renderSkuVariants = async function(root) {
+      await originalSku.apply(this,arguments);
+      const table = root?.querySelector('.data-table');
+      if (!admin(root) || !table || table.dataset.bankCatalog) return;
+      table.dataset.bankCatalog = 'sku';
+      const panel = el('section','sl-bank-catalog-card sl-bank-catalog-search');
+      const label = el('label','','Find SKU, barcode, product, color or size');
+      const search = el('input');
+      search.type = 'search';
+      search.placeholder = 'Search variants';
+      label.append(search);
+      const matchCount = el('output');
+      matchCount.setAttribute('aria-live','polite');
+      panel.append(label,matchCount);
+      table.closest('.table-wrap')?.before(panel);
+      const rows = [...table.querySelectorAll('tbody tr')];
+      const variants = new Map(adminProducts.flatMap(p => p.variants.map(v => [String(v.id),{p,v}])));
+      for (const row of rows) {
+        const match = /adjustVariantStock\('([^']+)'/.exec(row.querySelector('button')?.getAttribute('onclick') || '');
+        const picked = match && variants.get(match[1]);
+        if (picked) row.lastElementChild?.append(button('btn outline','Edit', () => {
+          const {p,v} = picked;
+          window.renderProductForm(root,{...p,variants:[v,...p.variants.filter(w=>w.id!==v.id)]});
+        }));
+      }
+      function update() {
+        const q = search.value.trim().toLowerCase();
+        let visible = 0;
+        for (const row of rows) {
+          row.hidden = !!q && !row.textContent.toLowerCase().includes(q);
+          if (!row.hidden && row.cells.length > 1) visible++;
+        }
+        matchCount.textContent = visible+' '+(visible===1?'variant':'variants');
+      }
+      search.addEventListener('input',update);
+      update();
     };
   }
   function comboCost(form) {
