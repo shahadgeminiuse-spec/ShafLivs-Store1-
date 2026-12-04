@@ -2116,14 +2116,7 @@ body,.admin-shell{background:radial-gradient(ellipse at 12% 12%,#fff,transparent
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
-        <button
-          id="navHomeBtn"
-          type="button"
-          onclick="shafRefHome()"
-          class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/15 transition cursor-pointer"
-        >
-          🏠 Home
-        </button>
+
         <button
           type="button"
           onclick="shafRefTap(); adminLogout()"
@@ -4776,14 +4769,22 @@ async function deleteProductShowcaseVideo(videoId,productId){
  }catch(e){toast(e.message||String(e));}
 }
 
-// Stock is read from stock_levels, not inferred from movement rows. Render both the
-// current balance and movement history from the same authoritative ledger.
+// Current balances stay in Stock. Dated movements are in Reports → Work Log.
 async function renderInventory(root){
- root.innerHTML=adminHead('Inventory & Stock')+panel('<p class="muted">Loading live stock balances…</p>');
- try{const [{data:vs,error:ve},{data:mv,error:me}]=await Promise.all([db.from('product_variants').select('id,sku,size,color,selling_price,products(name),stock_levels(quantity)').eq('is_active',true).limit(1000),db.from('stock_movements').select('id,quantity_change,reason,note,created_at,product_variants(sku,products(name))').order('created_at',{ascending:false}).limit(100)]);if(ve)throw ve;if(me)throw me;
- const qty=v=>Number(Array.isArray(v.stock_levels)?v.stock_levels[0]?.quantity:(v.stock_levels?.quantity??0));
- root.innerHTML=adminHead('Inventory & Stock','<button class="btn outline" onclick="adminPage(\'inventory\')">↻ Refresh</button>')+`<div class="stats"><div class="stat"><small>Total available units</small><strong>${(vs||[]).reduce((n,v)=>n+qty(v),0)}</strong></div><div class="stat"><small>Variants</small><strong>${(vs||[]).length}</strong></div><div class="stat"><small>Low stock (≤5)</small><strong>${(vs||[]).filter(v=>qty(v)<=5).length}</strong></div><div class="stat"><small>Out of stock</small><strong>${(vs||[]).filter(v=>qty(v)===0).length}</strong></div></div>`+panel(`<h3>Stock levels</h3><div class="table-wrap"><table class="data-table"><thead><tr><th>Product / SKU</th><th>Variant</th><th>Available</th><th>Adjust stock</th></tr></thead><tbody>${(vs||[]).map(v=>`<tr><td>${esc(v.products?.name)}<br><small>${esc(v.sku||'')}</small></td><td>${esc([v.size,v.color].filter(Boolean).join(' / ')||'Default')}</td><td><b>${qty(v)}</b></td><td><button class="btn outline" onclick="adjustVariantStock('${v.id}',-1)">−1</button> <button class="btn outline" onclick="adjustVariantStock('${v.id}',1)">+1</button> <button class="btn outline" onclick="promptStockAdjust('${v.id}')">Custom</button></td></tr>`).join('')||tableEmpty(4)}</tbody></table></div>`)+panel(`<h3>Recent stock movements</h3><div class="table-wrap"><table class="data-table"><thead><tr><th>Date</th><th>Product</th><th>Change</th><th>Reason</th><th>Note</th></tr></thead><tbody>${(mv||[]).map(m=>`<tr><td>${fmtDate(m.created_at)}</td><td>${esc(m.product_variants?.products?.name||'')}</td><td>${Number(m.quantity_change)>0?'+':''}${m.quantity_change}</td><td>${esc(m.reason)}</td><td>${esc(m.note||'')}</td></tr>`).join('')||tableEmpty(5)}</tbody></table></div>`);
- }catch(e){root.innerHTML=adminHead('Inventory & Stock')+panel(`<p class="danger">${safeErr(e)}</p>`);}
+ if(currentRole!=='admin'||!currentUser)return;
+ const user=currentUser.id, heading=adminHead('Inventory & Stock','<button type="button" class="btn outline" onclick="adminPage(\'inventory\')">Refresh</button>');
+ root.innerHTML=heading+'<section class="panel" data-compact-stock aria-live="polite"><p class="muted">Loading live stock balances…</p></section>';
+ const host=root.querySelector('[data-compact-stock]'),valid=()=>host.isConnected&&currentRole==='admin'&&currentUser?.id===user;
+ try{
+  const [{data,error},low]=await Promise.all([db.from('product_variants').select('id,sku,size,color,selling_price,products(name),stock_levels(quantity)').eq('is_active',true).limit(1000),db.from('view_low_stock').select('variant_id,low_stock_threshold').order('quantity')]);
+  if(error)throw error;if(!valid())return;
+  const rows=data||[],alerts=new Map((low.data||[]).map(v=>[v.variant_id,Number(v.low_stock_threshold||0)])),qty=v=>Number(Array.isArray(v.stock_levels)?v.stock_levels[0]?.quantity||0:v.stock_levels?.quantity||0);
+  host.innerHTML=`<p class="muted"><strong>${rows.reduce((n,v)=>n+qty(v),0)} units</strong> · ${rows.filter(v=>qty(v)>0&&qty(v)<=5).length} low-stock variants · ${rows.filter(v=>qty(v)===0).length} out of stock</p><div class="table-wrap"><table class="data-table" aria-label="Current stock"><thead><tr><th>Product / SKU</th><th>Variant</th><th>Available</th><th>Adjust stock</th></tr></thead><tbody>${rows.map((v,i)=>`<tr><td>${esc(v.products?.name||'Product')}<br><small>${esc(v.sku||'')}</small></td><td>${esc([v.size,v.color].filter(Boolean).join(' / ')||'Default')}</td><td><b>${qty(v)}</b></td><td><button type="button" class="btn outline" data-stock="${i}" data-delta="-1">−1</button> <button type="button" class="btn outline" data-stock="${i}" data-delta="1">+1</button> <button type="button" class="btn outline" data-stock="${i}">Custom</button>${alerts.has(v.id)?` <button type="button" class="btn outline" data-stock="${i}" data-alert>Set limit</button>`:''}</td></tr>`).join('')||tableEmpty(4)}</tbody></table></div><p class="muted">For dated stock activity, use Reports → Work Log.</p>`;
+  host.onclick=e=>{const b=e.target.closest('[data-stock]'),row=b&&rows[Number(b.dataset.stock)];
+   if(!row||!valid())return;
+   if(b.hasAttribute('data-alert')&&alerts.has(row.id))setStockAlert(row.id,alerts.get(row.id));else if(b.dataset.delta)adjustVariantStock(row.id,Number(b.dataset.delta));else promptStockAdjust(row.id);
+  };
+ }catch(e){if(valid())host.innerHTML='<p class="danger">Could not load stock. Use Refresh to retry.</p>';}
 }
 
 // Staff accounts are created securely through the existing admin-only Edge Function.
@@ -5298,8 +5299,6 @@ A('renderDashboard',async root=>{const since=new Date(Date.now()-6*864e5).toISOS
  add(root,`<h3>Last 7 days sales · ${money(tot)}</h3>`+(d.map(x=>`<div style="display:flex;gap:10px;align-items:center;margin:6px 0"><span style="width:84px">${D(x.sale_date)}</span><div style="flex:1;background:#f3e9ef;border-radius:8px"><div style="width:${Math.round(x.sales/mx*100)}%;background:#c2476e;height:14px;border-radius:8px"></div></div><b>${money(x.sales)}</b><span class="muted">${x.orders} orders</span></div>`).join('')||'<p class="muted">No sales in the last 7 days.</p>')+`<h3 style="margin-top:18px">Best-selling products</h3>`+tbl(['Product','Units sold','Revenue'],(b.data||[]).map(x=>`<tr><td>${esc(x.product_name)}</td><td>${x.units_sold}</td><td>${money(x.revenue)}</td></tr>`)))});
 
 /* 3. Inventory: low stock + alert limits */
-A('renderInventory',async root=>{const {data,error}=await db.from('view_low_stock').select('*').order('quantity');if(error)throw error;
- add(root,`<h3>⚠ Low stock & out of stock</h3>`+tbl(['Product','SKU','Size','Colour','Stock','Alert at',''],(data||[]).map(v=>`<tr><td>${esc(v.product_name)}</td><td>${esc(v.sku||'')}</td><td>${esc(v.size||'')}</td><td>${esc(v.color||'')}</td><td><b class="${v.out_of_stock?'danger':''}">${v.quantity}${v.out_of_stock?' · OUT':''}</b></td><td>${v.low_stock_threshold}</td><td><button class="btn outline" onclick="setStockAlert('${v.variant_id}',${v.low_stock_threshold})">Set limit</button></td></tr>`)))});
 window.setStockAlert=async(id,c)=>{const v=dnum('Alert when stock is at or below:',c);if(v===null)return;if(!Number.isInteger(v)||v<0)return toast('Enter a whole number');if(await ok(db.from('stock_alert_levels').upsert({variant_id:id,low_stock_threshold:v}),'Stock alert saved'))adminPage('inventory')};
 
 /* 4. Purchasing: bills, paid / due, supplier payments */
@@ -6188,58 +6187,63 @@ function calc(D,from,to){
 }
 function pct(a,b){return b>0?(a/b*100).toFixed(1)+'%':'—'}
 function cls(n){return n<0?'neg':(n>0?'pos':'')}
-window.slPLPeriod=function(p){PL.period=p;renderProfit(root())};
+var profitScreen=null;
+function profitDate(v){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;
+  var d=new Date(v+'T00:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===v;
+}
+var profitPeriods=[['today','Today'],['month','This month'],['last','Last month'],['3m','Last 3 months'],['year','This year'],['all','All time'],['custom','Custom dates']];
+window.slPLPeriod=function(p){
+ if(!profitPeriods.some(function(x){return x[0]===p}))return;
+ PL.period=p;if(profitScreen)profitScreen(p);
+};
 window.renderProfit=async function(rootEl){
-  rootEl=rootEl||root();
-  var acts='<button class="btn" onclick="addExpense()">＋ Add expense</button>';
-  rootEl.innerHTML=head('Profit & Loss',acts)+box('<p class="muted">Calculating profit…</p>');
-  try{
-    var D=PL.data=await loadPL();
-    var rg=periodRange(PL.period),C=calc(D,rg[0],rg[1]);
-    var chips=[['today','Today'],['month','This month'],['last','Last month'],['3m','Last 3 months'],['year','This year'],['all','All time']].map(function(c){return '<button class="'+(PL.period===c[0]?'on':'')+'" onclick="slPLPeriod(\''+c[0]+'\')">'+c[1]+'</button>'}).join('');
-    var label=rg[0]==='2000-01-01'?'All time':(new Date(rg[0]).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})+' – '+new Date(rg[1]).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}));
-    var kpi=function(t,v,sub,c){return '<div class="slx-kpi '+(c||'')+'"><small>'+t+'</small><b>'+v+'</b>'+(sub?'<i>'+sub+'</i>':'')+'</div>'};
-    var html='<div class="slx-chips">'+chips+'</div><p class="muted" style="margin:-4px 0 12px;font-size:12.5px">'+H(label)+'</p>';
-    if(C.missing)html+='<div class="slx-warn">⚠ '+C.missing+' sold item(s) have no purchase cost saved, so their profit is not counted. Add the purchase price in Products → edit product.</div>';
-    html+='<div class="slx-kpis">'+kpi('Sales',M(C.sales),C.bills+' bills · avg '+M(C.bills?C.sales/C.bills:0))+kpi('Product purchase cost',M(C.cogs))+kpi('Total direct costs',M(C.cogs+C.boxCost+C.deliveryCost),'Products + box + delivery')+kpi('Estimated net profit',M(C.net),'After all recorded costs',C.net<0?'bad':'good')+'</div>';
-    // statement
-    var expCat={};C.ex.forEach(function(e){var k=e.category||'Other';expCat[k]=(expCat[k]||0)+N(e.amount)});
-    html+=box('<h3>Profit statement</h3><table class="slx-stmt"><tr><td>Sales (completed bills & orders)</td><td>'+M(C.sales)+'</td></tr>'+
-      '<tr class="sub"><td>Sales with known product costs</td><td>'+M(C.costedSales)+'</td></tr>'+
-      '<tr><td>− Purchase cost of items sold</td><td>'+M(C.cogs)+'</td></tr>'+
-      '<tr><td>− Black gift boxes ('+C.comboQty+' combos)</td><td>'+M(C.boxCost)+'</td></tr>'+
-      '<tr><td>− Delivery / courier</td><td>'+M(C.deliveryCost)+'</td></tr>'+
-      '<tr class="tot"><td>Profit after direct costs</td><td class="'+cls(C.gross-C.boxCost-C.deliveryCost)+'">'+M(C.gross-C.boxCost-C.deliveryCost)+'</td></tr>'+
-      '<tr><td>− Refunds</td><td>'+M(C.refunds)+'</td></tr>'+
-      '<tr><td>− Other shop expenses</td><td>'+M(C.otherExpenses)+'</td></tr>'+
-      ''+
-      '<tr class="tot"><td>Estimated net profit</td><td class="'+cls(C.net)+'">'+M(C.net)+'</td></tr></table><p class="muted">Box cost uses the saved combo box cost (₹300 fallback). Historical costs without a sale-time snapshot use current settings and are estimates. To reduce double-counting, the larger of the matching expense-category total and estimated box / shipment cost is used; overlapping or separately incurred expenses require reconciliation. Delivery recorded in shipments: '+M(C.shipCost)+'. '+(D.shipmentUnavailable?'Shipment cost could not be loaded. ':'')+(D.boxSettingsUnavailable?'Box settings could not be loaded; ₹300 fallback used. ':'')+(C.unclearCombos?'Some combo orders have no quantity snapshot. ':'')+'Missing costs or unrecorded deliveries mean this is an estimate.</p>');
-    // month-wise (last 12 months)
-    var months=[],t=TODAY();for(var i=11;i>=0;i--){var d=new Date(t.slice(0,7)+'-15T12:00:00+05:30');d.setMonth(d.getMonth()-i);months.push(IST(d).slice(0,7))}
-    var mrows=months.map(function(m){var e=new Date(m+'-15T12:00:00+05:30');e.setMonth(e.getMonth()+1);e.setDate(0);var c=calc(D,m+'-01',IST(e));return {m:m,c:c}}).filter(function(x,idx,arr){return x.c.bills||x.c.expenses||x.c.refunds||idx>=arr.length-3});
-    var maxNet=Math.max.apply(null,[1].concat(mrows.map(function(x){return Math.abs(x.c.net)})));
-    html+=box('<h3>Month-wise</h3><div class="slx-wrap"><table class="slx-t"><thead><tr><th>Month</th><th class="r">Bills</th><th class="r">Sales</th><th class="r">Cost</th><th class="r">Gross profit</th><th class="r">Expenses</th><th class="r">Refunds</th><th>Net profit</th></tr></thead><tbody>'+
-      mrows.slice().reverse().map(function(x){var c=x.c;return '<tr><td>'+monthName(x.m)+'</td><td class="r">'+c.bills+'</td><td class="r">'+M(c.sales)+'</td><td class="r">'+M(c.cogs)+'</td><td class="r '+cls(c.gross)+'">'+M(c.gross)+'</td><td class="r">'+M(c.otherExpenses+c.boxCost+c.deliveryCost)+'</td><td class="r">'+M(c.refunds)+'</td><td class="'+cls(c.net)+'"><span class="slx-bar" style="width:'+Math.round(Math.abs(c.net)/maxNet*60)+'px;background:'+(c.net<0?'#e59aa5':'#8fc9a6')+'"></span>'+M(c.net)+'</td></tr>'}).join('')+'</tbody></table></div>');
-    // product-wise
-    var prod={};C.lines.forEach(function(l){var k=l.product_name_snapshot||'Unknown',p=prod[k]||(prod[k]={n:k,u:0,s:0,c:0,miss:false});p.u+=N(l.quantity);p.s+=N(l.realized_line_total!=null?l.realized_line_total:l.line_total);if(l.purchase_cost_snapshot==null)p.miss=true;else p.c+=N(l.purchase_cost_snapshot)*N(l.quantity)});
-    var pl=Object.values(prod).sort(function(a,b){return (b.s-b.c)-(a.s-a.c)});
-    html+=box('<h3>Product-wise</h3>'+(pl.length?'<div class="slx-wrap"><table class="slx-t"><thead><tr><th>Product</th><th class="r">Sold</th><th class="r">Sales</th><th class="r">Cost</th><th class="r">Profit</th><th class="r">Margin</th></tr></thead><tbody>'+
-      pl.map(function(p){var pr=p.s-p.c;return '<tr><td style="white-space:normal;min-width:160px">'+H(p.n)+'</td><td class="r">'+p.u+'</td><td class="r">'+M(p.s)+'</td><td class="r">'+(p.miss&&!p.c?'—':M(p.c))+'</td><td class="r '+(p.miss?'':cls(pr))+'">'+(p.miss?'Cost missing':M(pr))+'</td><td class="r">'+(p.miss?'—':pct(pr,p.s))+'</td></tr>'}).join('')+'</tbody></table></div>':'<p class="muted">No sales in this period.</p>'));
-    // combo-wise
-    var combo={};
-    C.done.forEach(function(o){var n=noteOf(o),remaining=C.lines.filter(function(l){return l.order_id===o.id}).map(function(l){return {line:l,left:N(l.quantity)}});(Array.isArray(n.combo_sales)?n.combo_sales:[]).forEach(function(cs){var name=D.combos.get(cs.combo_kit_id)||cs.name||'Combo',k=cs.combo_kit_id||name,c=combo[k]||(combo[k]={n:name,q:0,s:0,c:0,box:0,miss:false});var q=N(cs.quantity)||1;c.q+=q;c.box+=q*boxUnitCost(D,cs);if(!Array.isArray(cs.components)||!cs.components.length)c.miss=true;(cs.components||[]).forEach(function(comp){var need=N(comp.quantity)*q;remaining.filter(function(z){return z.line.variant_id===comp.variant_id}).forEach(function(z){var l=z.line,take=Math.min(need,z.left);if(take<=0)return;need-=take;z.left-=take;c.s+=N(l.realized_line_total!=null?l.realized_line_total:l.line_total)*take/N(l.quantity);if(l.purchase_cost_snapshot==null)c.miss=true;else c.c+=N(l.purchase_cost_snapshot)*take});if(need>0)c.miss=true})})});
-    var cl=Object.values(combo).sort(function(a,b){return b.s-a.s});
-    html+=box('<h3>Combo-wise · includes saved box cost</h3><p class="muted">Profit before delivery and shared shop expenses. Missing component snapshots are marked incomplete.</p>'+(cl.length?'<div class="slx-wrap"><table class="slx-t"><thead><tr><th>Combo</th><th class="r">Combos sold</th><th class="r">Sales</th><th class="r">Cost</th><th class="r">Profit</th><th class="r">Margin</th></tr></thead><tbody>'+
-      cl.map(function(c){var pr=c.s-c.c-c.box;return '<tr><td style="white-space:normal;min-width:150px">'+H(c.n)+'</td><td class="r">'+c.q+'</td><td class="r">'+M(c.s)+'</td><td class="r">'+M(c.c+c.box)+'</td><td class="r '+(c.miss?'':cls(pr))+'">'+(c.miss?'Cost missing':M(pr))+'</td><td class="r">'+(c.miss?'—':pct(pr,c.s))+'</td></tr>'}).join('')+'</tbody></table></div>':'<p class="muted">No combos sold in this period.</p>'));
-    // channel + stock
-    var ch={};C.done.forEach(function(o){var k={pos:'Shop (POS)',storefront:'Website',whatsapp:'WhatsApp',manual:'Manual'}[o.channel]||(o.channel||'Other');var x=ch[k]||(ch[k]={b:0,s:0});x.b++;x.s+=N(o.grand_total)});
-    var units=0,sc=0,ss=0;D.variants.forEach(function(v){var q=Array.isArray(v.stock_levels)?N(v.stock_levels[0]&&v.stock_levels[0].quantity):N(v.stock_levels&&v.stock_levels.quantity);var c=Array.isArray(v.variant_costs)?(v.variant_costs[0]||{}).purchase_cost:(v.variant_costs||{}).purchase_cost;units+=q;sc+=N(c)*q;ss+=N(v.selling_price)*q});
-    html+='<div class="slx-grid2">'+box('<h3>Sales by channel</h3>'+(Object.keys(ch).length?'<table class="slx-stmt">'+Object.keys(ch).map(function(k){return '<tr><td>'+H(k)+' · '+ch[k].b+' bills</td><td>'+M(ch[k].s)+'</td></tr>'}).join('')+'</table>':'<p class="muted">No sales in this period.</p>'))+
-      box('<h3>Stock in hand (today)</h3><table class="slx-stmt"><tr><td>Units in stock</td><td>'+units+'</td></tr><tr><td>Purchase value</td><td>'+M(sc)+'</td></tr><tr><td>Selling value</td><td>'+M(ss)+'</td></tr><tr class="tot"><td>Expected profit when sold</td><td class="'+cls(ss-sc)+'">'+M(ss-sc)+'</td></tr></table>')+'</div>';
-    html+='<p class="muted" style="font-size:12px;margin-top:6px">Sales count only completed bills and orders. Purchase cost is the price saved on each product when it was sold.</p>';
-    rootEl.innerHTML=head('Profit & Loss',acts)+html;
-    Array.from(rootEl.querySelectorAll('.panel')).forEach(function(p){var h=p.querySelector('h3');if(!h||! /^(Month-wise|Product-wise|Combo-wise|Sales by channel|Stock in hand)/.test(h.textContent))return;var d=document.createElement('details'),sum=document.createElement('summary');sum.textContent=h.textContent;h.remove();p.parentNode.insertBefore(d,p);d.className='sl-report-detail';d.appendChild(sum);d.appendChild(p)});
-  }catch(e){rootEl.innerHTML=head('Profit & Loss',acts)+box('<p class="danger">Could not load profit report: '+errText(e)+'</p>')}
+ rootEl=rootEl||root();
+ if(currentRole!=='admin'||!currentUser)return;
+ var user=currentUser.id,today=TODAY(), defaultRange=PL.custom||periodRange('month');
+ var acts='<button type="button" class="btn" onclick="addExpense()">＋ Add expense</button>';
+ rootEl.innerHTML=head('Profit & Loss',acts)+
+  '<section class="panel sl-profit-compact"><form class="sl-profit-form">'+
+  '<label>Period<select name="period">'+profitPeriods.map(function(x){return '<option value="'+x[0]+'">'+x[1]+'</option>'}).join('')+'</select></label>'+
+  '<div class="sl-profit-dates" hidden><label>From<input type="date" name="from" required></label><label>To<input type="date" name="to" required></label><button class="ref-button" type="submit">Apply</button></div>'+
+  '</form><p class="muted sl-profit-range"></p><div class="sl-profit-body" aria-live="polite"></div></section>';
+ var section=rootEl.querySelector('.sl-profit-compact'),form=section.querySelector('form'),output=section.querySelector('.sl-profit-body'),dateLabel=section.querySelector('.sl-profit-range');
+ var select=form.elements.period,from=form.elements.from,to=form.elements.to,custom=form.querySelector('.sl-profit-dates'),loaded=null, failed=false;
+ var valid=function(){return section.isConnected&&currentRole==='admin'&&currentUser?.id===user;};
+ var show=function(p){
+  if(!valid())return;
+  select.value=p;var isCustom=p==='custom';
+  custom.hidden=!isCustom;from.disabled=to.disabled=!isCustom;
+  var rg=isCustom?[from.value,to.value]:periodRange(p);
+  if(!profitDate(rg[0])||!profitDate(rg[1])||rg[0]>rg[1]||rg[1]>today){
+   dateLabel.textContent='';output.innerHTML='<p class="muted">Choose a valid date range ending today or earlier.</p>';return;
+  }
+  if(isCustom)PL.custom=rg;
+  var display=function(v){return new Date(v+'T12:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'});};
+  dateLabel.textContent=p==='all'?'All recorded dates':rg[0]===rg[1]?display(rg[0]):display(rg[0])+' to '+display(rg[1]);
+  if(!loaded){output.innerHTML=failed?'<p>Profit &amp; Loss could not load. <button class="btn outline" type="button" onclick="adminPage(\'profit\')">Retry</button></p>':'<p class="muted">Loading profit statement…</p>';return;}
+  var C=calc(loaded,rg[0],rg[1]), warnings=[];
+  if(C.missing)warnings.push(C.missing+' sold line(s) have no saved purchase cost; their profit is excluded.');
+  if(loaded.shipmentUnavailable)warnings.push('Shipment costs could not load.');
+  if(loaded.boxSettingsUnavailable)warnings.push('Box settings unavailable; fallback costs were used.');
+  if(C.unclearCombos)warnings.push('Some combo quantities are not recorded.');
+  function row(label,n,total){return '<tr'+(total?' class="tot"':'')+'><td>'+label+'</td><td'+(total?' class="'+cls(n)+'"':'')+'>'+M(n)+'</td></tr>';}
+  output.innerHTML=(warnings.length?'<p class="slx-warn">'+H(warnings.join(' '))+'</p>':'')+
+   '<table class="slx-stmt" aria-label="Profit statement"><tbody>'+
+   row('Sales · '+C.bills+' completed bills',C.sales)+
+   (C.missing?row('Sales with known product costs',C.costedSales):'')+
+   row('Cost of products sold',C.cogs)+row('Gift boxes',C.boxCost)+row('Delivery',C.deliveryCost)+
+   row('Shop expenses',C.otherExpenses)+row('Refunds',C.refunds)+
+   row(C.net<0?'Estimated net loss':'Estimated net profit',C.net,true)+
+   '</tbody></table><p class="muted sl-profit-footnote">Based on recorded costs. Box and delivery estimates are not added twice.</p>';
+ };
+ from.max=today;to.max=today;from.value=defaultRange[0];to.value=defaultRange[1];
+ profitScreen=show;
+ select.addEventListener('change',function(){PL.period=select.value;show(PL.period);});
+ form.addEventListener('submit',function(e){e.preventDefault();show(select.value);});
+ show(PL.period);
+ try{var data=await loadPL();if(!valid())return;loaded=PL.data=data;show(PL.period);}
+ catch(e){if(valid()){failed=true;show(PL.period);}}
 };
 
 // Keep all existing analytics, but surface the same adjusted estimate first.
@@ -6247,9 +6251,8 @@ var oldAnalytics=window.renderReports;
 if(typeof oldAnalytics==='function')window.renderReports=async function(rootEl){rootEl=rootEl||root();await oldAnalytics.apply(this,arguments);try{var D=await loadPL(),C=calc(D,'2000-01-01',TODAY());var detail=document.createElement('details');detail.className='sl-report-detail';var sum=document.createElement('summary');sum.textContent='Detailed analytics · original metrics before box / delivery adjustment';detail.appendChild(sum);Array.from(rootEl.children).slice(1).forEach(function(el){detail.appendChild(el)});var summary=document.createElement('section');summary.className='panel';summary.innerHTML='<h3>Business overview · all time</h3><table class="slx-stmt"><tr><td>Total sales</td><td>'+M(C.sales)+'</td></tr><tr><td>Product cost</td><td>'+M(C.cogs)+'</td></tr><tr><td>Box cost</td><td>'+M(C.boxCost)+'</td></tr><tr><td>Delivery cost</td><td>'+M(C.deliveryCost)+'</td></tr><tr><td>Other expenses / refunds</td><td>'+M(C.otherExpenses+C.refunds)+'</td></tr><tr class="tot"><td>Estimated net profit</td><td>'+M(C.net)+'</td></tr></table><p class="muted">Same cost assumptions as Profit &amp; Loss. Missing purchase costs: '+C.missing+'. '+(D.shipmentUnavailable?'Shipment data unavailable.':'')+' See Profit &amp; Loss for reconciliation details.</p>';rootEl.appendChild(summary);rootEl.appendChild(detail)}catch(e){rootEl.insertAdjacentHTML('beforeend',box('<p class="muted">Adjusted profit summary unavailable: '+errText(e)+'</p>'))}};
 /* One Reports page with one report selector. Reuses the existing P&L calculation. */
 (function(){
-const originalReports=window.renderReports;
 const states={type:'day',dayFrom:'',from:'',to:''};
-const allTypes=[['day','Single Day'],['activity','Work Log'],['range','Date Range'],['analytics','Detailed analytics']];
+const allTypes=[['day','Single Day'],['activity','Work Log'],['range','Date Range']];
 const dayMs=86400000;
 function istDay(v){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(v||new Date());const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day;}
 function shift(date,delta){const t=new Date(date+'T12:00:00Z');return new Date(t.getTime()+delta*dayMs).toISOString().slice(0,10);}
@@ -6267,7 +6270,7 @@ function summarize(C,D,purchases){
 }
 function workRows(a,m){
  return (a||[]).map(e=>({stamp:e.created_at,label:String(e.action||'Admin update').replace(/[_-]+/g,' '),detail:[String(e.table_name||'').replace(/_/g,' '),e.actor_role].filter(Boolean).join(' · ')}))
- .concat((m||[]).map(e=>({stamp:e.created_at,label:'Stock '+(Number(e.quantity_change)>0?'+':'')+e.quantity_change,detail:[e.product_variants?.sku,e.reason&&String(e.reason).replace(/_/g,' ')].filter(Boolean).join(' · ')})))
+ .concat((m||[]).map(e=>({stamp:e.created_at,label:'Stock '+(Number(e.quantity_change)>0?'+':'')+e.quantity_change,detail:[e.product_variants?.products?.name,e.product_variants?.sku,e.reason&&String(e.reason).replace(/_/g,' '),e.note].filter(Boolean).join(' · ')})))
  .sort((x,y)=>String(y.stamp).localeCompare(String(x.stamp))).slice(0,30);
 }
 async function read(which,from,to){
@@ -6275,7 +6278,7 @@ async function read(which,from,to){
  if(which==='activity'){
   const [a,m]=await Promise.all([
    db.from('audit_logs').select('action,actor_role,table_name,created_at').gte('created_at',start).lt('created_at',end).order('created_at',{ascending:false}).limit(30),
-   db.from('stock_movements').select('quantity_change,reason,created_at,product_variants(sku)').gte('created_at',start).lt('created_at',end).order('created_at',{ascending:false}).limit(30)
+   db.from('stock_movements').select('quantity_change,reason,note,created_at,product_variants(sku,products(name))').gte('created_at',start).lt('created_at',end).order('created_at',{ascending:false}).limit(30)
   ]);if(a.error)throw a.error;if(m.error)throw m.error;return {rows:workRows(a.data,m.data),kind:'work'};
  }
  const [D,receipts]=await Promise.all([
@@ -6310,9 +6313,8 @@ window.renderReports=function(rootEl){
  const type=form.elements.type,from=form.elements.from,to=form.elements.to;let run=0;
  for(const [value,label] of allTypes){const option=create('option',label);option.value=value;type.add(option);}
  type.value=states.type;from.max=today;to.max=today;
- function setupDateFields(){const day=type.value==='day',detail=type.value==='analytics';const end=form.querySelector('[data-sl-to]'),first=form.querySelector('[data-sl-from]');first.hidden=detail;from.disabled=detail;end.hidden=day||detail;to.disabled=day||detail;to.required=!day&&!detail;first.querySelector('span').textContent=day?'Date':'From';from.value=day?states.dayFrom:states.from;to.value=states.to;}
+ function setupDateFields(){const day=type.value==='day';const end=form.querySelector('[data-sl-to]');end.hidden=day;to.disabled=day;to.required=!day;form.querySelector('[data-sl-from] span').textContent=day?'Date':'From';from.value=day?states.dayFrom:states.from;to.value=states.to;}
  async function runReport(){const key=++run,which=type.value,f=from.value,last=which==='day'?f:to.value;
- if(which==='analytics'){if(typeof originalReports!=='function')return;const inner=create('div');out.replaceChildren(inner);try{await originalReports(inner);}catch(e){if(inner.isConnected)inner.textContent='Detailed analytics could not load.';}return;}
   if(!validated(f,last,today)){out.replaceChildren(create('p','Choose valid dates up to one year, ending today or earlier.','slr-note'));return;}
   if(which==='day')states.dayFrom=f;else{states.from=f;states.to=last;}
   out.replaceChildren(create('p','Loading selected report…','slr-note'));
@@ -6839,6 +6841,17 @@ body:has(.shaf-ref-app) #sl-dashboard-mascot{display:none}
 #adminContent .slr-note{margin:8px 0;font-size:12px;color:var(--muted)}
 @media(max-width:500px){#adminContent .slr-form label:first-child{flex-basis:100%}#adminContent .slr-form button{margin-top:1px}}
 
+
+#adminView #moduleScreenContainer>div:first-child{position:static;background:#eef2f8}
+#adminView .sl-profit-form{display:grid;gap:8px}
+#adminView .sl-profit-form label{display:grid;gap:4px;font-weight:750;color:#354e6c;font-size:12px;min-width:0}
+#adminView .sl-profit-form select,#adminView .sl-profit-form input{width:100%;min-width:0;min-height:42px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#101f38;padding:6px 9px;font:inherit}
+#adminView .sl-profit-dates{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
+#adminView .sl-profit-dates[hidden]{display:none!important}
+#adminView .sl-profit-range,#adminView .sl-profit-footnote{font-size:11px;margin:8px 0}
+#adminView .sl-profit-compact .slx-stmt td{padding:10px 2px;font-size:13px}
+#adminView .sl-profit-compact .slx-stmt td:last-child{text-align:right;white-space:nowrap}
+@media(max-width:420px){#adminView .sl-profit-dates{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#adminView .sl-profit-dates button{grid-column:1/-1;justify-self:start}}
 </style>
 <script id="sl-bank-controls">
 
@@ -7122,7 +7135,6 @@ window.adminPage=function(page,elem){
  const target=who==='staff'&&!authPage(page)?home():page;
  ++serial;const isHome=target===home();
  document.getElementById('headerRolePill').textContent=who.toUpperCase();
- document.getElementById('navHomeBtn').classList.toggle('hidden',isHome);
  homeHub.classList.toggle('hidden',!isHome);module.classList.toggle('hidden',isHome);
  const screen=isHome?homeHub:module,anim=isHome?'home-fade-in':'screen-slide-in';
  screen.classList.remove(anim);void screen.offsetWidth;screen.classList.add(anim);
