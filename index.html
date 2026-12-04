@@ -2154,7 +2154,7 @@ body,.admin-shell{background:radial-gradient(ellipse at 12% 12%,#fff,transparent
     </div>
   </header>
 
-<div id="slSide" hidden aria-hidden="true"><span class="admin-nav" data-page="dashboard" data-access="admin"></span><span class="admin-nav" data-page="staffDashboard" data-access="staff"></span><span class="admin-nav" data-page="categories" data-access="admin"></span><span class="admin-nav" data-page="products" data-access="admin"></span><span class="admin-nav" data-page="combo" data-access="admin"></span><span class="admin-nav" data-page="inventory" data-access="admin"></span><span class="admin-nav" data-page="pos" data-access="both"></span><span class="admin-nav" data-page="bills" data-access="both"></span><span class="admin-nav" data-page="returns" data-access="admin"></span><span class="admin-nav" data-page="orders" data-access="admin"></span><span class="admin-nav" data-page="customers" data-access="admin"></span><span class="admin-nav" data-page="delivery" data-access="admin"></span><span class="admin-nav" data-page="profit" data-access="admin"></span><span class="admin-nav" data-page="reports" data-access="admin"></span><span class="admin-nav" data-page="payments" data-access="admin"></span><span class="admin-nav" data-page="marketing" data-access="admin"></span><span class="admin-nav" data-page="reels" data-access="admin"></span><span class="admin-nav" data-page="ai" data-access="admin"></span><span class="admin-nav" data-page="settings" data-access="admin"></span><span class="admin-nav" data-page="staff" data-access="admin"></span><span class="admin-nav" data-page="apiManagement" data-access="admin"></span></div>  <main class="max-w-6xl w-full mx-auto px-3.5 sm:px-6 py-5 pb-24">
+<div id="slSide" hidden aria-hidden="true"><span class="admin-nav" data-page="insights" data-access="admin"></span><span class="admin-nav" data-page="dashboard" data-access="admin"></span><span class="admin-nav" data-page="staffDashboard" data-access="staff"></span><span class="admin-nav" data-page="categories" data-access="admin"></span><span class="admin-nav" data-page="products" data-access="admin"></span><span class="admin-nav" data-page="combo" data-access="admin"></span><span class="admin-nav" data-page="inventory" data-access="admin"></span><span class="admin-nav" data-page="pos" data-access="both"></span><span class="admin-nav" data-page="bills" data-access="both"></span><span class="admin-nav" data-page="returns" data-access="admin"></span><span class="admin-nav" data-page="orders" data-access="admin"></span><span class="admin-nav" data-page="customers" data-access="admin"></span><span class="admin-nav" data-page="delivery" data-access="admin"></span><span class="admin-nav" data-page="profit" data-access="admin"></span><span class="admin-nav" data-page="reports" data-access="admin"></span><span class="admin-nav" data-page="payments" data-access="admin"></span><span class="admin-nav" data-page="marketing" data-access="admin"></span><span class="admin-nav" data-page="reels" data-access="admin"></span><span class="admin-nav" data-page="ai" data-access="admin"></span><span class="admin-nav" data-page="settings" data-access="admin"></span><span class="admin-nav" data-page="staff" data-access="admin"></span><span class="admin-nav" data-page="apiManagement" data-access="admin"></span></div>  <main class="max-w-6xl w-full mx-auto px-3.5 sm:px-6 py-5 pb-24">
 
     <!-- HOME HUB (Admin or Staff) -->
     <section id="homeHubContainer" class="space-y-5 home-fade-in" tabindex="-1"></section>
@@ -7293,6 +7293,26 @@ body:has(.shaf-ref-app) #sl-dashboard-mascot{display:none}
 #adminView .pos-gallery-price del{font-size:10px;color:var(--bt-dim,#526783)}
 @media(max-width:400px){#adminView .pos-gallery#posResults{max-height:49dvh}#adminView .pos-gallery-grid{gap:6px}#adminView .pos-gallery-copy{padding:6px}}
 
+#adminView .ref-insights{padding:14px}
+#adminView .ref-insights-header{display:flex;justify-content:space-between;align-items:start;gap:10px;flex-wrap:wrap}
+#adminView .ref-insights-header h3,#adminView .ref-insights-header p{margin:0 0 6px}
+#adminView .ref-insights-header p{font-size:12px}
+#adminView .ref-insights-tools{display:flex;gap:8px;align-items:end}
+#adminView .ref-insights-tools label{display:grid;gap:4px;font-size:12px;font-weight:750}
+#adminView .ref-insights-tools select{padding:5px 8px;border-radius:9px;min-height:40px}
+#adminView .ref-insights-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:13px 0}
+#adminView .ref-insights-kpis div{padding:8px;background:var(--bt-layer,#eff5ff);color:var(--bt-fg,#173154);border-radius:9px}
+#adminView .ref-insights-kpis dt{font-size:11px}
+#adminView .ref-insights-kpis dd{margin:2px 0 0;font-size:18px;font-weight:800}
+#adminView .ref-insights-breakdown{padding-top:9px;margin-top:10px;border-top:1px solid var(--bt-line,#dde7f3)}
+#adminView .ref-insights-breakdown h4{font-size:13px;margin:0 0 4px}
+#adminView .ref-insights-list{list-style:none;padding:0;margin:0}
+#adminView .ref-insights-list li{padding:5px 0;display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:12px}
+#adminView .ref-insights-list span{overflow-wrap:anywhere}
+#adminView .ref-insights-list b{white-space:nowrap;font-size:11px}
+#adminView .ref-insights-note{font-size:11px;margin:11px 0 0}
+@media(max-width:420px){#adminView .ref-insights-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 </style>
 <script id="sl-bank-controls">
 
@@ -7436,7 +7456,7 @@ return isStaff?`
             ${tile('profit', '💰', 'bg-emerald-50 text-emerald-700', 'Profit & Loss', 'Realized profit & P&L')}
             ${tile('reports', '📊', 'bg-indigo-50 text-indigo-700', 'Reports & Analytics', 'CSV & channel split')}
             ${tile('payments', '💳', 'bg-slate-100 text-slate-700', 'Payments & Accounts', 'Cashflow ledger')}
-            ${tile('insights', '📈', 'bg-purple-50 text-purple-700', 'Business Insights', 'Owner analytics')}
+            ${tile('insights', '📈', 'bg-purple-50 text-purple-700', 'Business Insights', 'Visitor & product activity')}
           </div>
         </div>
 
@@ -7524,6 +7544,87 @@ window.shafRefRecent=function(slot){
  const row=recentRows[slot];if(!row||role()!=='admin'||route()!=='dashboard')return;
  pulse();return refOpenOrder(row);
 };
+let refInsightsDays=30;
+async function renderRefInsights(host){
+ if(role()!=='admin'||!activeUser())return;
+ const owner=activeUser().id;
+ host.innerHTML=adminHead('Business Insights')+`<section class="panel ref-insights" aria-label="Storefront activity">
+ <div class="ref-insights-header"><div><h3>Storefront activity</h3><p class="muted">See where visitors come from, which products they view, and how far they get before buying.</p></div>
+ <div class="ref-insights-tools"><label for="refInsightsPeriod">Period<select id="refInsightsPeriod"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label><button class="btn outline" type="button" data-ref-insights-refresh>Refresh</button></div></div>
+ <div data-ref-insights-body aria-live="polite"></div></section>`;
+ const sheet=host.querySelector('.ref-insights'),display=sheet.querySelector('[data-ref-insights-body]'),period=sheet.querySelector('select');
+ period.value=String(refInsightsDays);
+ let run=0;
+ const valid=key=>sheet.isConnected&&role()==='admin'&&activeUser()?.id===owner&&key===run;
+ const cap=10000,batch=500;
+ const normalize=value=>String(value||'').trim().slice(0,80);
+ const label=n=>count(n);
+ const amount=(map,k,n=1)=>map.set(k,(map.get(k)||0)+n);
+ const top=(m,n)=>[...m].sort(([a,x],[b,y])=>y-x||String(a).localeCompare(String(b))).slice(0,n);
+ function fromDate(n){
+  const midnight=Date.parse(today(new Date())+'T00:00:00+05:30');
+  return new Date(midnight-(n-1)*86400000).toISOString();
+ }
+ function sourceName(row){
+  const campaign=normalize(row.utm_source).toLowerCase();
+  if(campaign)return campaign;
+  const source=normalize(row.referrer_host).toLowerCase().replace(/^www\./,'');
+  return source&&source!==location.hostname.replace(/^www\./,'')?source:'';
+ }
+ function list(title,type,items,empty){
+  return '<section class="ref-insights-breakdown"><h4>'+E(title)+'</h4>'+
+   (items.length?'<ul class="ref-insights-list">'+items.map(([k,v])=>'<li><span>'+E(k)+'</span><b>'+E(label(v))+' '+E(type)+'</b></li>').join('')+'</ul>':'<p class="muted">'+E(empty)+'</p>')+'</section>';
+ }
+ async function load(){
+  if(role()!=='admin'||!sheet.isConnected)return;
+  const key=++run,n=Number(period.value);
+  if(![7,30,90].includes(n))return;
+  refInsightsDays=n;display.textContent='Loading visitor activity…';
+  try{
+   const perSession=new Map(),types=new Map(),products=new Map();
+   let read=0,limited=false;const from=fromDate(n),until=new Date().toISOString();
+   for(let offset=0;offset<cap;offset+=batch){
+    const r=await db.from('bi_visitor_events').select('id,created_at,session_id,event_type,product_id,city,region,utm_source,referrer_host')
+      .gte('created_at',from).lte('created_at',until).order('created_at',{ascending:false}).order('id',{ascending:false}).range(offset,offset+batch-1);
+    if(!valid(key))return;
+    if(r.error)throw r.error;
+    const entries=r.data||[];read+=entries.length;
+    for(const event of entries){
+      const kind=event.event_type;amount(types,kind);
+      if(kind==='product_view'&&event.product_id)amount(products,event.product_id);
+      if(!event.session_id)continue;
+      const got=perSession.get(event.session_id)||{source:'',city:''};
+      const from=sourceName(event);if(from)got.source=from;
+      const city=[normalize(event.city),normalize(event.region)].filter(Boolean).join(', ');if(city)got.city=city;
+      perSession.set(event.session_id,got);
+    }
+    if(entries.length<batch)break;
+    if(offset+batch>=cap)limited=true;
+   }
+   if(!valid(key))return;
+   if(!read){display.innerHTML='<p class="muted ref-insights-empty">No storefront activity recorded in this period. If the store had visitors, check whether visitor tracking is receiving events.</p>';return;}
+   const sources=new Map(),locations=new Map();
+   for(const s of perSession.values()){amount(sources,s.source||'Direct / unknown');if(s.city)amount(locations,s.city);}
+   const viewed=top(products,5);const names=new Map();
+   if(viewed.length){
+    const r=await db.from('products').select('id,name').in('id',viewed.map(([k])=>k));
+    if(!valid(key))return;
+    for(const row of (r.data||[]))names.set(row.id,row.name);
+   }
+   const metrics=[['Visitor sessions',perSession.size],['Product views',types.get('product_view')||0],['Add to Bag',types.get('add_to_cart')||0],['Checkout starts',types.get('checkout_start')||0]];
+   display.innerHTML='<dl class="ref-insights-kpis">'+metrics.map(([k,v])=>'<div><dt>'+E(k)+'</dt><dd>'+E(label(v))+'</dd></div>').join('')+'</dl>'+
+    list('Where traffic came from','sessions',top(sources,5),'Session source data isn’t available.')+
+    list('Most-viewed products','views',viewed.map(([k,v])=>[names.get(k)||'Product unavailable',v]),'No individual product views recorded.')+
+    list('Top visitor locations','sessions',top(locations,5),'Location data isn’t available for this period.')+
+    '<p class="muted ref-insights-note">Sessions are browser visits, not unique people. Checkout starts are not completed sales. Locations are approximate.'+(limited?' Totals are based on the latest 10,000 events in this period.':'')+'</p>';
+  }catch(e){
+   if(valid(key))display.innerHTML='<p class="danger">Visitor activity couldn’t load. Use Refresh to try again.</p>';
+  }
+ }
+ period.addEventListener('change',load);sheet.querySelector('[data-ref-insights-refresh]').onclick=load;
+ return load();
+}
+
 function syncBar(){
  const title=document.getElementById('screenTitle'),actions=document.getElementById('screenTopActions'),heading=root.querySelector(':scope > .admin-title');
  if(!heading||!actions||module.hidden||module.classList.contains('hidden'))return;
@@ -7557,7 +7658,11 @@ window.adminPage=function(page,elem){
  for(const el of document.querySelectorAll('dialog[data-ref-order-dialog],dialog.shaf-exchange,#shafBillModal'))el.remove();
  const former=root;root=former.cloneNode(false);former.replaceWith(root);
  watchRoot.disconnect();watchRoot.observe(root,{childList:true});
- const result=existingRoute.call(this,target,elem);
+ if(target==='insights'){
+  for(const button of nav.querySelectorAll('.admin-nav[data-page]'))button.classList.toggle('active',button.dataset.page==='insights');
+  window.scrollTo(0,0);
+ }
+ const result=target==='insights'?renderRefInsights(root):existingRoute.call(this,target,elem);
  requestAnimationFrame(syncBar);
  return result;
 };
@@ -7566,7 +7671,6 @@ window.shafRefHome=()=>{pulse();window.adminPage(home());requestAnimationFrame((
 window.shafRefOpen=async function(page,action){
  if(!authPage(page))return;
  pulse();
- if(page==='insights'){window.open(location.pathname+location.search+'#/insights','_blank','noopener');return;}
  if(page==='orders')refOrdersDefault=action==='pending'?'pending':action==='today-orders'?'today':'orders';
  const task=window.adminPage(page);requestAnimationFrame(()=>document.getElementById('screenTitle').focus({preventScroll:true}));
  await Promise.resolve(task);
