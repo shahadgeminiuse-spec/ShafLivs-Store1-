@@ -6570,7 +6570,7 @@ function render(){
  if(which==='dashboard')dashboard();
  if(which==='profit'||which==='reports')summarizeMoney(which);
  if(which==='pos'){chargesDemo(root.querySelector('.pos-workspace .pos-columns .pos-panel:nth-child(2)'));return;}
- if(which==='profit'){root.querySelectorAll('details.sl-report-detail').forEach(d=>d.classList.add('sl-brief-details'));return;}
+ if(which==='profit'){root.querySelectorAll('details.sl-report-detail').forEach(d=>d.classList.add('sl-brief-details'));root.querySelectorAll(':scope > .panel').forEach(p=>{if(p.querySelector('table')&&!p.querySelector('form')&&nameOf(p,'')!=='Profit statement')makeDetails(p,nameOf(p,'More profit details'));});return;}
  if(!covered[which])return;
  // Wrap table-only sections, without cloning or detaching their controls from the page.
  root.querySelectorAll(':scope > .panel').forEach(panel=>{
