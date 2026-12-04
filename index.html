@@ -6120,6 +6120,85 @@ window.renderProfit=async function(rootEl){
 // Keep all existing analytics, but surface the same adjusted estimate first.
 var oldAnalytics=window.renderReports;
 if(typeof oldAnalytics==='function')window.renderReports=async function(rootEl){rootEl=rootEl||root();await oldAnalytics.apply(this,arguments);try{var D=await loadPL(),C=calc(D,'2000-01-01',TODAY());var detail=document.createElement('details');detail.className='sl-report-detail';var sum=document.createElement('summary');sum.textContent='Detailed analytics · original metrics before box / delivery adjustment';detail.appendChild(sum);Array.from(rootEl.children).slice(1).forEach(function(el){detail.appendChild(el)});var summary=document.createElement('section');summary.className='panel';summary.innerHTML='<h3>Business overview · all time</h3><table class="slx-stmt"><tr><td>Total sales</td><td>'+M(C.sales)+'</td></tr><tr><td>Product cost</td><td>'+M(C.cogs)+'</td></tr><tr><td>Box cost</td><td>'+M(C.boxCost)+'</td></tr><tr><td>Delivery cost</td><td>'+M(C.deliveryCost)+'</td></tr><tr><td>Other expenses / refunds</td><td>'+M(C.otherExpenses+C.refunds)+'</td></tr><tr class="tot"><td>Estimated net profit</td><td>'+M(C.net)+'</td></tr></table><p class="muted">Same cost assumptions as Profit &amp; Loss. Missing purchase costs: '+C.missing+'. '+(D.shipmentUnavailable?'Shipment data unavailable.':'')+' See Profit &amp; Loss for reconciliation details.</p>';rootEl.appendChild(summary);rootEl.appendChild(detail)}catch(e){rootEl.insertAdjacentHTML('beforeend',box('<p class="muted">Adjusted profit summary unavailable: '+errText(e)+'</p>'))}};
+
+/* One Reports page with one report selector. Reuses the existing P&L calculation. */
+(function(){
+const states={type:'day',dayFrom:'',from:'',to:''};
+const allTypes=[['day','Single Day'],['activity','Work Log'],['range','Date Range']];
+const dayMs=86400000;
+function istDay(v){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(v||new Date());const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day;}
+function shift(date,delta){const t=new Date(date+'T12:00:00Z');return new Date(t.getTime()+delta*dayMs).toISOString().slice(0,10);}
+function validDate(s){if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===s;}
+function validated(from,to,today){return validDate(from)&&validDate(to)&&from<=to&&to<=today&&(new Date(to+'T00:00:00Z')-new Date(from+'T00:00:00Z'))/dayMs<366;}
+function bounds(from,to){return [new Date(from+'T00:00:00+05:30').toISOString(),new Date(shift(to,1)+'T00:00:00+05:30').toISOString()];}
+function create(tag,text,cls){const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el;}
+function lineMetric(dl,key,value){const row=create('div'),dt=create('dt',key),dd=create('dd',value);row.append(dt,dd);dl.append(row);}
+function stockQuant(row){const v=row.stock_levels;return Array.isArray(v)?v.reduce((n,t)=>n+N(t.quantity),0):N(v&&v.quantity);}
+const safeNumber=n=>Number.isFinite(Number(n))?Number(n):0;
+function summarize(C,D,purchases){
+ const groups=new Map();
+ for(const e of C.ex||[]){const k=String(e.category||'Uncategorized').trim()||'Uncategorized';groups.set(k,(groups.get(k)||0)+safeNumber(e.amount));}
+ return {sales:C.sales,bills:C.bills,cogs:C.cogs,net:C.net,expense:C.expenses,byExpense:[...groups].sort((a,b)=>b[1]-a[1]).slice(0,4),expenseGroups:groups.size,missing:C.missing,stock:(D.variants||[]).reduce((n,r)=>n+stockQuant(r),0),box:C.boxCost,delivery:C.deliveryCost,receivedSpend:(purchases||[]).reduce((n,r)=>n+safeNumber(r.subtotal),0),buyCount:(purchases||[]).length,deliveryUnknown:!!D.shipmentUnavailable};
+}
+function workRows(a,m){
+ return (a||[]).map(e=>({stamp:e.created_at,label:String(e.action||'Admin update').replace(/[_-]+/g,' '),detail:[String(e.table_name||'').replace(/_/g,' '),e.actor_role].filter(Boolean).join(' · ')}))
+ .concat((m||[]).map(e=>({stamp:e.created_at,label:'Stock '+(Number(e.quantity_change)>0?'+':'')+e.quantity_change,detail:[e.product_variants?.sku,e.reason&&String(e.reason).replace(/_/g,' ')].filter(Boolean).join(' · ')})))
+ .sort((x,y)=>String(y.stamp).localeCompare(String(x.stamp))).slice(0,30);
+}
+async function read(which,from,to){
+ const [start,end]=bounds(from,to);
+ if(which==='activity'){
+  const [a,m]=await Promise.all([
+   db.from('audit_logs').select('action,actor_role,table_name,created_at').gte('created_at',start).lt('created_at',end).order('created_at',{ascending:false}).limit(30),
+   db.from('stock_movements').select('quantity_change,reason,created_at,product_variants(sku)').gte('created_at',start).lt('created_at',end).order('created_at',{ascending:false}).limit(30)
+  ]);if(a.error)throw a.error;if(m.error)throw m.error;return {rows:workRows(a.data,m.data),kind:'work'};
+ }
+ const [D,receipts]=await Promise.all([
+  loadPL(),db.from('purchases').select('subtotal').neq('status','cancelled').not('received_at','is',null).gte('received_at',start).lt('received_at',end).limit(1000)
+ ]);if(receipts.error)throw receipts.error;return {metrics:summarize(calc(D,from,to),D,receipts.data||[]),kind:'money'};
+}
+function paint(out,res){
+ if(res.kind==='work'){
+  if(!res.rows.length){out.replaceChildren(create('p','No admin or stock activity recorded for these dates.','slr-note'));return;}
+  const list=create('ul',null,'slr-list');
+  for(const r of res.rows){const li=create('li'),heading=create('strong',r.label),when=create('span',new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(r.stamp)));li.append(heading,when);if(r.detail)li.append(create('small',r.detail));list.append(li);}
+  out.replaceChildren(create('h2','Work Log'),list,create('p','Latest '+res.rows.length+' events for the dates selected · IST','slr-note'));return;
+ }
+ const x=res.metrics, dl=create('dl',null,'slr-metrics');
+ lineMetric(dl,'Sales · completed bills',M(x.sales)+' · '+x.bills);
+ lineMetric(dl,'Received purchases · subtotal',x.buyCount?M(x.receivedSpend):'No entries');
+ lineMetric(dl,'Product cost · items sold',M(x.cogs));
+ lineMetric(dl,'Recorded expenses',M(x.expense));
+ lineMetric(dl,'Estimated '+(x.net<0?'net loss':'net profit'),M(Math.abs(x.net)));
+ lineMetric(dl,'Stock on hand · now',String(x.stock)+' units');
+ const children=[create('h2','At a glance'),dl];
+ if(x.byExpense.length){const group=create('dl',null,'slr-metrics');x.byExpense.forEach(([label,amount])=>lineMetric(group,label,M(amount)));children.push(create('h3',x.expenseGroups>4?'Top 4 expenses':'Where money went'),group);}
+ if(x.missing||x.deliveryUnknown)children.push(create('p',[x.missing?x.missing+' sold line(s) have no saved cost.':'',x.deliveryUnknown?'Some delivery data is unavailable.':'','Profit uses the existing Profit & Loss estimate.'].filter(Boolean).join(' '),'slr-note'));
+ out.replaceChildren(...children);
+}
+window.renderReports=function(rootEl){
+ if(!rootEl||typeof currentRole==='undefined'||currentRole!=='admin')return;
+ const today=istDay();states.dayFrom||=today;states.from||=today.slice(0,7)+'-01';states.to||=today;
+ rootEl.innerHTML=head('Reports','')+
+ '<section class="panel slr-shell"><form class="slr-form"><label>Report type<select name="type"></select></label><label data-sl-from><span>Date</span><input name="from" type="date" required></label><label data-sl-to hidden>To<input name="to" type="date"></label><button type="submit" class="btn">Show report</button></form><div class="slr-output" role="region" aria-label="Selected report" aria-live="polite"></div></section>';
+ const form=rootEl.querySelector('.slr-form'),out=rootEl.querySelector('.slr-output');
+ const type=form.elements.type,from=form.elements.from,to=form.elements.to;let run=0;
+ for(const [value,label] of allTypes){const option=create('option',label);option.value=value;type.add(option);}
+ type.value=states.type;from.max=today;to.max=today;
+ function setupDateFields(){const day=type.value==='day';const end=form.querySelector('[data-sl-to]');end.hidden=day;to.disabled=day;to.required=!day;form.querySelector('[data-sl-from] span').textContent=day?'Date':'From';from.value=day?states.dayFrom:states.from;to.value=states.to;}
+ async function runReport(){const key=++run,which=type.value,f=from.value,last=which==='day'?f:to.value;
+  if(!validated(f,last,today)){out.replaceChildren(create('p','Choose valid dates up to one year, ending today or earlier.','slr-note'));return;}
+  if(which==='day')states.dayFrom=f;else{states.from=f;states.to=last;}
+  out.replaceChildren(create('p','Loading selected report…','slr-note'));
+  try{const result=await read(which,f,last);if(key===run&&out.isConnected)paint(out,result);}
+  catch(e){if(key===run&&out.isConnected)out.replaceChildren(create('p','This report could not load. Check Admin access and use Show report to retry.','slr-note'));}
+ }
+ type.addEventListener('change',()=>{states.type=type.value;setupDateFields();runReport();});
+ form.addEventListener('submit',e=>{e.preventDefault();runReport();});
+ setupDateFields();runReport();
+};
+})();
+
 /* ============ 2. AI BUSINESS AGENT ============ */
 var AI={msgs:[],busy:false};
 try{AI.msgs=JSON.parse(sessionStorage.getItem('slx_ai_msgs')||'[]')}catch(e){AI.msgs=[]}
@@ -6589,6 +6668,24 @@ schedule();
 })();
 %%SL_END_SCRIPT%%>
 
+<style id="sl-single-report-ui">
+
+#adminContent .slr-shell{max-width:850px}
+#adminContent .slr-form{display:flex;flex-wrap:wrap;gap:9px;align-items:end;margin:0 0 12px}
+#adminContent .slr-form label{display:flex;flex-direction:column;flex:1 1 125px;gap:4px;font-size:12px;font-weight:690;min-width:0}
+#adminContent .slr-form label[hidden]{display:none!important}
+#adminContent .slr-form :is(input,select){width:100%;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:9px;padding:7px 9px;background:var(--paper);color:var(--ink);font-size:16px}
+#adminContent .slr-form button{min-height:44px}
+#adminContent .slr-output h2{font-size:17px;margin:12px 0 3px}
+#adminContent .slr-output h3{font-size:14px;margin:13px 0 2px}
+#adminContent .slr-metrics,#adminContent .slr-list{margin:0;padding:0;list-style:none}
+#adminContent .slr-metrics>div,#adminContent .slr-list>li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 9px;padding:8px 0;border-bottom:1px solid var(--line);line-height:1.35}
+#adminContent .slr-metrics dd{margin:0;text-align:right;font-weight:750}
+#adminContent .slr-list small{grid-column:1/-1;color:var(--muted)}
+#adminContent .slr-list li>span{font-size:12px}
+#adminContent .slr-note{margin:8px 0;font-size:12px;color:var(--muted)}
+@media(max-width:500px){#adminContent .slr-form label:first-child{flex-basis:100%}#adminContent .slr-form button{margin-top:1px}}
+</style>
 </body>
 </html>
 
