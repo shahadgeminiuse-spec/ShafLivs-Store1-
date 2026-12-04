@@ -1942,6 +1942,32 @@ body,.admin-shell{background:radial-gradient(ellipse at 12% 12%,#fff,transparent
 .admin-shell .pos-workspace[data-theme="dark"] .btn.outline{background:transparent;color:var(--pos-ink);border-color:var(--pos-line)}
 @media(prefers-reduced-motion:reduce){:root{animation:none}}
 </style>
+
+<style id="sl-repair-pos-css">
+#adminView .ref-pos{align-items:start}
+#adminView .ref-pos section{min-width:0}
+#adminView #posResults{max-height:min(44vh,550px);overflow:auto;padding:2px;overscroll-behavior:contain}
+#adminView #posCartRows{max-height:min(42vh,420px);overflow:auto;overscroll-behavior:contain}
+#adminView .sl-pos-jump{display:none}
+#adminView .ref-pos .sl-pos-final{display:grid;grid-template-columns:minmax(0,1fr) minmax(88px,122px);gap:5px 10px;align-items:center;background:#fffbeb;border:1px solid #f8d990;border-radius:12px;padding:12px;margin-top:12px;color:#713f12}
+#adminView .ref-pos .sl-pos-final label{margin:0;align-self:end;font-weight:800;color:#451a03}
+#adminView .ref-pos .sl-pos-final #slBankAmountCollected{grid-column:2;grid-row:1/span 2;text-align:right;min-height:44px;width:100%;margin:0;background:white;border:1px solid #dfb450;border-radius:10px;padding:6px 8px;font-size:16px;font-weight:800;color:#101f38}
+#adminView .ref-pos .sl-pos-final #slBankAmountStatus{grid-column:1/-1;margin:0}
+#adminView .ref-pos .sl-pos-final #slBankAmountStatus:empty{display:none}
+#adminView .ref-pos .pos-cart-line{border:1px solid #dbe3ef;padding:10px;border-radius:12px}
+#adminView .ref-pos .sl-pos-combo-line{border-color:#e5ca96;background:#fffbeb}
+#adminView .ref-pos .sl-pos-combo-line .sl-bank-line-action:first-child{background:#101f38;color:#f3d18a;border-color:#101f38}
+#adminView .ref-pos .pos-qty button{min-width:36px;min-height:36px}
+#adminView .ref-pos #posResults:focus-visible,#adminView .sl-pos-jump:focus-visible{outline:2px solid #2362d6;outline-offset:2px}
+#shafBillModal{width:min(100% - 24px,540px);max-width:none;max-height:calc(100dvh - 24px);overflow:auto;border:1px solid #dbe3ef;border-radius:20px;padding:0;background:#f8fafc;color:#101f38;box-shadow:0 20px 70px #101f3852;overscroll-behavior:contain}
+#shafBillModal::backdrop{background:#0f172a99}
+#shafBillModal .sl-pos-dialog-title{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #dbe3ef}
+#shafBillModal .sl-pos-dialog-title h3{margin:0;font-size:1rem}
+#shafBillModal .sl-pos-dialog-main{margin:12px}
+#shafBillModal .sl-pos-dialog-actions{display:flex;gap:8px;flex-wrap:wrap;padding:12px;justify-content:flex-end;border-top:1px solid #dbe3ef;background:#fff}
+#shafBillModal .sl-pos-dialog-title button,#shafBillModal .sl-pos-dialog-actions button{min-height:44px}
+@media(max-width:639px){#adminView #posResults{max-height:25dvh;min-height:84px}#adminView .sl-pos-jump{display:inline-flex;min-height:44px;align-items:center}#adminView .ref-pos #posSearch{scroll-margin-top:12px}#adminView .ref-pos #sl-pos-bill-panel{scroll-margin-top:12px}#shafBillModal{width:100%;max-width:100%;margin:auto auto 0;border-radius:18px 18px 0 0;max-height:94dvh}#shafBillModal .sl-pos-dialog-actions{padding-bottom:max(12px,env(safe-area-inset-bottom))}}
+</style>
 </head>
 <body>
 
@@ -2845,6 +2871,10 @@ async function enterAdmin() {
 
 async function adminLogout() {
   await db.auth.signOut();
+  document.querySelectorAll('#adminContent dialog,dialog[data-ref-order-dialog],dialog.sl-bank-combo-sheet,#shafBillModal').forEach(x=>x.remove());
+  document.getElementById('homeHubContainer')?.replaceChildren();
+  document.getElementById('adminContent')?.replaceChildren();
+  document.getElementById('screenTopActions')?.replaceChildren();
   currentUser = null; currentRole = "";
   document.getElementById("adminApp").classList.add("hidden");
   document.getElementById("adminLogin").classList.remove("hidden");
@@ -4025,8 +4055,91 @@ function __legacy_removePOSLine_0(index){if(!Number.isInteger(index)||index<0||i
 function __legacy_posQty_1(id,d){const x=posCart.find(i=>i.variant_id===id);if(!x)return;x.qty+=d;if(x.qty<=0)posCart=posCart.filter(i=>i!==x);if(x&&x.qty>x.stock)x.qty=x.stock;renderPOSCart();}
 async function __legacy_completePOS_1(){if(!posCart.length)return toast('Add at least one item');if(posCart.some(x=>!x.variant_id||!Number.isFinite(Number(x.price))||Number(x.price)<=0||!Number.isInteger(Number(x.qty))||Number(x.qty)<=0))return toast('This bill contains an old or invalid line. Remove it and add the correct product variant before checkout.');const subtotal=posCart.reduce((n,x)=>n+x.price*x.qty,0);const discount=Number(document.getElementById('posDiscount')?.value||0);const paid=Number(document.getElementById('posPaid')?.value||0);if(discount<0||discount>subtotal||paid<0)return toast('Check discount and payment values');const customer=document.getElementById('posCustomer')?.value||'Walk-in customer';const phone=document.getElementById('posPhone')?.value||'';const method=document.getElementById('posPayment')?.value||'cash';try{const {data,error}=await db.rpc('create_pos_sale',{p_items:posCart.map(x=>({variant_id:x.variant_id,quantity:x.qty})),p_customer_name:customer,p_customer_phone:phone,p_customer_state_code:null,p_discount_amount:discount,p_shipping_amount:0,p_payment_method:method,p_payment_amount:paid,p_notes:null});if(error)throw error;const orderId=data.order_id;const [{data:o,error:oe},{data:items,error:ie}]=await Promise.all([db.from('orders').select('*').eq('id',orderId).single(),db.from('order_items').select('*').eq('order_id',orderId)]);if(oe)throw oe;if(ie)throw ie;const bill={id:data.invoice_number||o.order_number||data.order_number,date:fmtDate(o.created_at),customer:o.customer_name||customer,phone:o.customer_phone||phone,total:Number(o.grand_total||data.grand_total||0),items:(items||[]).map(i=>({name:i.product_name_snapshot,qty:i.quantity,price:i.unit_price}))};posCart=[];savePOS();await refreshAdminData();await loadProducts();printBill(bill);adminPage('pos');toast('Sale saved securely to Supabase');}catch(e){toast('Sale not completed: '+(e.message||e));}}
 
-async function renderOrders(root){root.innerHTML=adminHead('Online Orders')+panel('<p class="muted">Loading WhatsApp and online order details…</p>');try{const {data,error}=await db.from('orders').select('*,order_items(*)').neq('status','pending').order('created_at',{ascending:false}).limit(300);if(error)throw error;root.innerHTML=adminHead('Online Orders')+panel('<p class="muted">Website orders appear here only after the customer confirms with YES on WhatsApp. Unconfirmed (pending) orders are hidden.</p>')+panel(`<div class="table-wrap"><table class="data-table"><thead><tr><th>Order / items</th><th>Date</th><th>Customer / phone</th><th>Channel</th><th>Order notes / negotiation</th><th>Status</th><th>Total</th><th>Update</th></tr></thead><tbody>${(data||[]).map(o=>{let note=o.notes||'';let noteText=note;try{const j=JSON.parse(note);noteText=JSON.stringify(j,null,0);}catch{}return `<tr><td><b>${esc(o.order_number||String(o.id).slice(0,8))}</b><br><small>${(o.order_items||[]).map(i=>`${esc(i.product_name_snapshot||i.product_name||'Item')} × ${Number(i.quantity||1)}`).join('<br>')}</small></td><td>${fmtDate(o.created_at)}</td><td>${esc(o.customer_name||'')}<br><small>${esc(o.customer_phone||'')}</small></td><td>${esc(o.channel||'—')}</td><td><small>${esc(noteText||'No negotiation notes saved')}</small></td><td>${esc(o.status||'')}</td><td>${money(o.grand_total)}</td><td><select onchange="updateOrderStatus('${o.id}',this.value)">${['pending','confirmed','packed','shipped','completed','cancelled'].map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}</select></td></tr>`}).join('')||tableEmpty(8)}</tbody></table></div>`);}catch(e){root.innerHTML=adminHead('Online Orders')+panel(`<p class="danger">${safeErr(e)}</p>`);}}
-async function updateOrderStatus(id,status){const {error}=await db.from('orders').update({status,updated_at:new Date().toISOString()}).eq('id',id);if(error)toast(error.message);else toast('Order status updated');}
+const refOrderStatus=['pending','confirmed','packed','shipped','completed','cancelled'];
+const refOrderListFields='id,order_number,created_at,customer_name,channel,status,grand_total';
+const refOrderDate=(v)=>new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(v));
+function refOrderDateText(v){try{return refOrderDate(v)}catch{return '—';}}
+function refOrderToday(){
+ const fields=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
+ return new Date(fields.year+'-'+fields.month+'-'+fields.day+'T00:00:00+05:30').toISOString();
+}
+async function refOpenOrder(row,onChange){
+ if(currentRole!=='admin'||!currentUser||!row?.id)return;
+ const user=currentUser.id,id=row.id,dialog=document.createElement('dialog');
+ dialog.className='slbk-dialog';dialog.dataset.refOrderDialog='1';dialog.setAttribute('aria-labelledby','ref-order-heading');
+ dialog.innerHTML='<div class="slbk-dialog-head"><h2 id="ref-order-heading">Order details</h2><button type="button" class="ref-button">Close</button></div><div class="slbk-dialog-body" aria-live="polite">Loading order…</div>';
+ const title=dialog.querySelector('h2'),body=dialog.querySelector('.slbk-dialog-body');
+ dialog.querySelector('button').onclick=()=>dialog.close();
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ document.body.append(dialog);dialog.showModal();
+ const valid=()=>dialog.open&&dialog.isConnected&&currentRole==='admin'&&currentUser?.id===user;
+ try{
+  const {data:o,error}=await db.from('orders').select(refOrderListFields+',customer_phone,shipping_recipient_name,shipping_phone,shipping_address_line1,shipping_address_line2,shipping_city,shipping_state,shipping_postal_code,shipping_country,notes,order_items(product_name_snapshot,quantity,unit_price,line_total)').eq('id',id).single();
+  if(error)throw error;if(!valid())return;
+  const address=[o.shipping_address_line1,o.shipping_address_line2,o.shipping_city,o.shipping_state,o.shipping_postal_code,o.shipping_country].filter(Boolean).join(', ');
+  let note=o.notes||'';
+  try{const n=JSON.parse(note);note=typeof n==='string'?n:[n?.customer_note,n?.customer_notes,n?.order_note,n?.message,n?.note,n?.whatsapp_reply].filter(v=>typeof v==='string'&&v.trim()).join(' · ');}catch{}
+  const contact=[o.shipping_recipient_name,o.shipping_phone].filter(Boolean).join(' · ');
+  title.textContent=o.order_number||'Order details';
+  body.innerHTML=`<p><strong>${esc(o.customer_name||'Customer')}</strong> · ${esc(o.customer_phone||'—')}</p><p>${esc(refOrderDateText(o.created_at))} · ${esc(o.channel||'Online')} · <b>${esc(o.status||'—')}</b></p>
+    ${address?`<div class="ref-order-address"><b>Delivery address</b>${contact?`<p>${esc(contact)}</p>`:''}<p>${esc(address)}</p></div>`:''}
+    <ul class="ref-order-lines">${(o.order_items||[]).map(i=>`<li><span>${esc(i.product_name_snapshot||'Item')} × ${Number(i.quantity||1)}</span><b>${money(i.line_total)}</b></li>`).join('')||'<li>No item details saved.</li>'}</ul>
+    <p class="ref-order-total">Order total <strong>${money(o.grand_total)}</strong></p>${note?`<p class="ref-order-note"><b>Order note:</b> ${esc(note)}</p>`:''}
+    ${o.status==='pending'?'<p class="muted">Awaiting customer confirmation. This preview does not reserve stock or mark the order confirmed.</p>':''}`;
+  if(o.status!=='pending'&&o.channel!=='pos'&&onChange){
+   const form=document.createElement('form');form.className='ref-order-filter';
+   form.innerHTML='<label class="ref-input-label">Update status<select class="ref-input" name="status">'+refOrderStatus.map(s=>'<option value="'+s+'"'+(o.status===s?' selected':'')+'>'+s+'</option>').join('')+'</select></label><button type="submit" class="ref-button">Save status</button>';
+   body.append(form);
+   form.onsubmit=async event=>{
+    event.preventDefault();if(!valid())return;
+    const status=form.elements.status.value;if(status===o.status)return;
+    const save=form.querySelector('button');save.disabled=true;
+    try{await updateOrderStatus(o.id,status,o.status);if(valid()){dialog.close();onChange();}}
+    catch(e){if(valid())toast(e.message||'Could not update order status');}
+    finally{save.disabled=false;}
+   };
+  }
+ }catch(e){if(valid())body.textContent='Order details could not load.';}
+}
+let refOrdersDefault='';
+async function renderOrders(root){
+ if(currentRole!=='admin'||!currentUser)return;
+ const user=currentUser.id,first=refOrdersDefault||'orders';refOrdersDefault='';
+ root.innerHTML=adminHead('Online Orders')+`<section class="panel" data-ref-orders><form class="ref-order-filter">
+  <label class="ref-input-label">Show<select name="view" class="ref-input"><option value="orders">Online orders</option><option value="pending">Awaiting confirmation</option><option value="today">Today's orders</option></select></label>
+  <button type="submit" class="btn outline">Refresh</button>
+ </form><div data-ref-order-results aria-live="polite"></div></section>`;
+ const host=root.querySelector('[data-ref-orders]'),out=host.querySelector('[data-ref-order-results]'),form=host.querySelector('form'),select=form.elements.view;
+ let serial=0,rows=[];
+ const valid=()=>host.isConnected&&currentRole==='admin'&&currentUser?.id===user;
+ async function load(){
+  const req=++serial,which=select.value;rows=[];out.textContent='Loading orders…';
+  try{
+   let q=db.from('orders').select(refOrderListFields).order('created_at',{ascending:false}).limit(100);
+   if(which==='pending')q=q.eq('status','pending').neq('channel','pos');
+   else if(which==='today')q=q.gte('created_at',refOrderToday()).neq('status','cancelled');
+   else q=q.neq('status','pending').neq('channel','pos');
+   const {data,error}=await q;if(!valid()||req!==serial)return;if(error)throw error;
+   rows=data||[];
+   out.innerHTML=rows.length?`<ul class="ref-order-list">${rows.map((o,i)=>`<li><button type="button" data-ref-open-order="${i}"><span><b>${esc(o.order_number||'Order')}</b><small>${esc(o.customer_name||'Customer')} · ${esc(refOrderDateText(o.created_at))}</small></span><span><b>${money(o.grand_total)}</b><small>${esc(o.status||'—')}</small></span></button></li>`).join('')}</ul>`:'<p class="muted">No orders in this view.</p>';
+  }catch(e){if(valid()&&req===serial)out.textContent='Orders could not load. Use Refresh to retry.';}
+ }
+ select.value=first;
+ form.onsubmit=e=>{e.preventDefault();load();};
+ select.onchange=load;
+ out.onclick=e=>{const b=e.target.closest('[data-ref-open-order]');if(b&&valid())refOpenOrder(rows[Number(b.dataset.refOpenOrder)],load);};
+ return load();
+}
+async function updateOrderStatus(id,status,previous){
+ if(currentRole!=='admin'||!currentUser)throw Error('Admin access is required.');
+ if(!refOrderStatus.includes(status))throw Error('Choose a valid order status.');
+ let q=db.from('orders').update({status,updated_at:new Date().toISOString()}).eq('id',id);
+ if(previous!==undefined)q=q.eq('status',previous);
+ const {data,error}=await q.select('id').maybeSingle();
+ if(error)throw error;
+ if(!data?.id)throw Error('Order changed or could not be updated. Refresh and try again.');
+ toast('Order status updated');
+}
 
 async function __legacy_renderStaff_0(root){root.innerHTML=adminHead('Staff Management')+panel('<p class="muted">Loading user profiles…</p>');try{const {data,error}=await db.from('profiles').select('id,full_name,phone,role,is_active,created_at').order('created_at',{ascending:false});if(error)throw error;root.innerHTML=adminHead('Staff Management')+panel(`<p class="muted">Staff accounts are created in Supabase Authentication. Add a display name and phone here; this page does not create passwords or invite users.</p><div class="table-wrap"><table class="data-table"><thead><tr><th>Name</th><th>Phone</th><th>Role</th><th>Active</th><th>Save</th></tr></thead><tbody>${(data||[]).map(p=>`<tr><td><input id="name-${p.id}" value="${esc(p.full_name||'')}" placeholder="Name (account ${p.id.slice(0,8)})" aria-label="Staff name"></td><td><input id="phone-${p.id}" value="${esc(p.phone||'')}" placeholder="Not provided" aria-label="Staff phone"></td><td><select id="role-${p.id}"><option value="admin" ${p.role==='admin'?'selected':''}>Admin</option><option value="staff" ${p.role==='staff'?'selected':''}>Staff</option></select></td><td><input id="active-${p.id}" type="checkbox" ${p.is_active?'checked':''}></td><td><button class="btn outline" onclick="saveStaffProfile('${p.id}')">Save</button><small class="muted" style="display:block">ID ${p.id.slice(0,8)}</small></td></tr>`).join('')||tableEmpty(5)}</tbody></table></div>`);}catch(e){root.innerHTML=adminHead('Staff Management')+panel(`<p class="danger">${safeErr(e)}</p>`);}}
 async function __legacy_saveStaffProfile_0(id){const role=document.getElementById('role-'+id).value,is_active=document.getElementById('active-'+id).checked,full_name=document.getElementById('name-'+id).value.trim(),phone=document.getElementById('phone-'+id).value.trim()||null;if(id===currentUser.id&&role!=='admin')return toast('You cannot change your own admin role here.');if(!full_name)return toast('Please enter the staff member name.');const {error}=await db.from('profiles').update({full_name,phone,role,is_active}).eq('id',id);if(error)toast(error.message);else toast('Staff details and permissions saved');}
@@ -4165,7 +4278,7 @@ async function renderBills(root){
     let order=db.from('orders').select('*,order_items(*)').eq('id',row.id).eq('channel','pos');
     if(role==='staff')order=order.eq('created_by',user);
     const {data:o,error}=await order.single();if(error)throw error;if(!valid())return;
-    const bill={id:o.order_number||String(o.id).slice(0,10),date:fmtDate(o.created_at),customer:o.customer_name||'Walk-in',phone:o.customer_phone||'',total:Number(o.grand_total||0),discount:Number(o.discount_amount||0),items:(o.order_items||[]).map(i=>({name:i.product_name_snapshot,qty:i.quantity,price:i.unit_price,mrp:i.mrp_snapshot??null,final:i.line_total}))};
+    const bill={id:o.order_number||String(o.id).slice(0,10),date:fmtDate(o.created_at),customer:o.customer_name||'Walk-in',phone:o.customer_phone||'',total:Number(o.grand_total||0),discount:Number(o.discount_amount||0),method:o.payment_method,tax:o.tax_amount,items:(o.order_items||[]).map(i=>({name:i.product_name_snapshot,qty:i.quantity,price:i.unit_price,mrp:i.mrp_snapshot??null,final:i.line_total}))};
     showBillModal(billPreviewHTML(bill),'<button type="button" class="ref-button" data-ref-reprint>Print Receipt</button>');
     document.querySelector('#shafBillModal [data-ref-reprint]').onclick=()=>{if(valid())printBill(bill);};
    }catch(e){if(valid())toast('Could not open the receipt.');}finally{b.disabled=false;}
@@ -4807,10 +4920,10 @@ function renderPOS(root){
    <header class="ref-pos-heading"><h3>1. Tap Combo Kit or Single Product to Add</h3><span>● Live Variant Stock</span></header>
    <label class="ref-input-label" for="posSearch">Search or scan</label>
    <input id="posSearch" class="ref-input" oninput="renderPOSResults()" placeholder="SKU, barcode, product or combo">
-   <div id="posResults" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" aria-live="polite"></div>
+   <div id="posResults" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" tabindex="0" aria-label="In-stock results"></div><a href="#sl-pos-bill-panel" class="btn outline sl-pos-jump" onclick="event.preventDefault();shafRefTap();document.getElementById('sl-pos-bill-panel').scrollIntoView({block:'start'});document.getElementById('posCustomer').focus({preventScroll:true})">Go to retail bill ↓</a>
  </section>
- <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-   <h3 class="ref-pos-title">2. Retail Bill</h3>
+ <section id="sl-pos-bill-panel" aria-labelledby="sl-pos-bill-title" class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+   <h3 id="sl-pos-bill-title" class="ref-pos-title">2. Retail Bill</h3>
    <div class="grid grid-cols-2 gap-2">
      <label class="ref-input-label">Customer name<input id="posCustomer" class="ref-input" placeholder="Walk-in customer"></label>
      <label class="ref-input-label">Mobile number<input id="posPhone" class="ref-input" type="tel" placeholder="10-digit phone"></label>
@@ -4880,13 +4993,24 @@ function buildPOSExpansion(){
  return {items,gross,comboSavings,comboMarkup,comboSales};
 }
 function billPreviewHTML(b){return `<div id="posBillPreview" style="background:#fff;color:#222;padding:22px;border-radius:12px;max-width:620px;margin:auto"><h2 style="text-align:center;margin:0">ShafLivs Store</h2><p style="text-align:center;margin:3px">Rayakottai, Tamil Nadu</p><hr><p>Invoice No: ${esc(b.id||'Preview')}<br>Date: ${esc(b.date)}<br>Customer: ${esc(b.customer)}<br>Mobile: ${esc(b.phone||'—')}</p><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Product</th><th>Qty</th><th>Rate</th><th style="text-align:right">Amount</th></tr></thead><tbody>${b.items.map(i=>`<tr><td style="padding:7px 0">${esc(i.name)}</td><td style="text-align:center">${i.qty}</td><td style="text-align:right">${money(i.price)}</td><td style="text-align:right">${money(i.price*i.qty)}</td></tr>`).join('')}</tbody></table><hr><p style="text-align:right">Subtotal: ${money(b.subtotal)}</p><p style="text-align:right">Discount: −${money(b.discount)}</p><h2 style="text-align:right">Total: ${money(b.total)}</h2><p style="text-align:center">Thank you for shopping with us!</p></div>`;}
-function showBillModal(html,actions){let el=document.getElementById('shafBillModal');if(!el){el=document.createElement('div');el.id='shafBillModal';el.style.cssText='position:fixed;inset:0;background:#0009;z-index:99999;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto';document.body.appendChild(el);}el.innerHTML=`<div style="background:#f6f6f8;border-radius:16px;padding:16px;max-width:760px;width:100%;max-height:95vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Bill preview</h3><button class="btn outline" onclick="document.getElementById('shafBillModal').remove()">×</button></div><div style="margin:14px 0">${html}</div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">${actions}</div></div>`;}
+function showBillModal(html,actions){
+ let el=document.getElementById('shafBillModal');
+ if(!el){
+  el=document.createElement('dialog');el.id='shafBillModal';el.setAttribute('aria-labelledby','sl-pos-dialog-heading');
+  el.addEventListener('cancel',e=>{if(posCheckoutBusy)e.preventDefault()});
+  el.addEventListener('close',()=>el.remove(),{once:true});
+  document.body.append(el);
+ }
+ el.innerHTML=`<header class="sl-pos-dialog-title"><h3 id="sl-pos-dialog-heading">Receipt</h3><button type="button" aria-label="Close receipt" class="btn outline" data-pos-close>×</button></header><div class="sl-pos-dialog-main">${html}</div><footer class="sl-pos-dialog-actions">${actions}</footer>`;
+ el.querySelector('[data-pos-close]').addEventListener('click',()=>{if(!posCheckoutBusy)el.close()});
+ if(!el.open)el.showModal();
+}
 function slReceiptMRP(x){const v=x.combo_kit_id?(posActiveCombos||[]).find(c=>c.id===x.combo_kit_id):(adminProducts||[]).flatMap(p=>p.variants||[]).find(v=>v.id===x.variant_id);return v&&v.mrp!=null&&Number(v.mrp)>0?Number(v.mrp):null;}
 async function completePOS(){
  if(!posCart.length)return toast('Add at least one item');
  if(posCart.some(x=>(!x.variant_id&&!x.combo_kit_id)||!Number.isInteger(Number(x.qty))||Number(x.qty)<=0))return toast('Remove invalid bill lines and re-add the product or combo.');
  const subtotal=posCart.reduce((n,x)=>n+x.price*x.qty,0),discount=Number(document.getElementById('posDiscount')?.value||0);if(discount<0||discount>subtotal)return toast('Discount cannot exceed subtotal.');
- const bill={id:'Preview',date:new Date().toLocaleString('en-IN'),customer:document.getElementById('posCustomer')?.value||'Walk-in customer',phone:document.getElementById('posPhone')?.value||'',subtotal,discount,total:subtotal-discount,items:posCart.map(x=>({name:x.combo_kit_id?`${x.combo_code} · ${x.name}`:x.name,qty:x.qty,price:x.price,mrp:slReceiptMRP(x)}))};
+ const bill={id:'Preview',date:new Date().toLocaleString('en-IN'),customer:document.getElementById('posCustomer')?.value||'Walk-in customer',phone:document.getElementById('posPhone')?.value||'',subtotal,discount,total:subtotal-discount,method:document.getElementById('posPayment')?.value,items:posCart.map(x=>({name:x.combo_kit_id?`${x.combo_code} · ${x.name}`:x.name,qty:x.qty,price:x.price,mrp:slReceiptMRP(x)}))};
  showBillModal(billPreviewHTML(bill),`<button class="btn outline" onclick="document.getElementById('shafBillModal').remove()">Edit bill</button><button class="btn" onclick="confirmPOSCheckout()">Confirm sale</button>`);
 }
 let posCheckoutBusy=false;
@@ -4894,7 +5018,10 @@ async function confirmPOSCheckout(){
  if(posCheckoutBusy)return;
  posCheckoutBusy=true;
  const confirmButton=document.querySelector('#shafBillModal button[onclick="confirmPOSCheckout()"]');
- if(confirmButton){confirmButton.disabled=true;confirmButton.textContent='Saving sale…';}
+ const controls=[...document.querySelectorAll('#shafBillModal button')].filter(x=>!x.disabled);
+ controls.forEach(x=>x.disabled=true);
+ if(confirmButton)confirmButton.textContent='Saving sale…';
+ let saved=false;
  try{
   const subtotal=posCart.reduce((n,x)=>n+x.price*x.qty,0),manualDiscount=Number(document.getElementById('posDiscount')?.value||0);if(manualDiscount<0||manualDiscount>subtotal)throw new Error('Discount cannot exceed subtotal.');
   const expanded=buildPOSExpansion(),effectiveDiscount=Math.round((manualDiscount+expanded.comboSavings)*100)/100;if(effectiveDiscount>expanded.gross)throw new Error('Total combo and bill discount is greater than the component value.');
@@ -4906,11 +5033,22 @@ async function confirmPOSCheckout(){
   let payable=expanded.gross-effectiveDiscount+expanded.comboMarkup;if(cfg?.is_gst_registered&&!cfg.prices_include_gst)payable+=taxTotal;payable=Math.round(payable*100)/100;
   const notes=expanded.comboSales.length?JSON.stringify({combo_sales:expanded.comboSales,manual_discount:manualDiscount,combo_savings:expanded.comboSavings}):null;
   const rpcName=expanded.comboSales.length?'create_pos_combo_sale':'create_pos_sale';const rpcArgs=expanded.comboSales.length?{p_items:expanded.items.map(x=>({variant_id:x.variant_id,quantity:x.quantity})),p_customer_name:customer,p_customer_phone:phone,p_customer_state_code:null,p_discount_amount:manualDiscount,p_payment_method:method,p_payment_amount:Math.max(0,payable),p_notes:notes,p_combo_adjustment:Math.round(expanded.comboMarkup*100)/100,p_combo_discount:Math.round(expanded.comboSavings*100)/100}:{p_items:expanded.items.map(x=>({variant_id:x.variant_id,quantity:x.quantity})),p_customer_name:customer,p_customer_phone:phone,p_customer_state_code:null,p_discount_amount:effectiveDiscount,p_shipping_amount:0,p_payment_method:method,p_payment_amount:Math.max(0,payable),p_notes:notes};const {data,error}=await db.rpc(rpcName,rpcArgs);if(error)throw error;
-  const orderId=data.order_id;const [{data:o,error:oe}]=await Promise.all([db.from('orders').select('*').eq('id',orderId).single()]);if(oe)throw oe;
-  const bill={id:data.invoice_number||o.order_number||data.order_number,date:fmtDate(o.created_at),customer:o.customer_name||customer,phone:o.customer_phone||phone,total:Number(o.grand_total||data.grand_total||0),subtotal,discount:manualDiscount,items:posCart.map(x=>({name:x.combo_kit_id?`${x.combo_code} · ${x.name}`:x.name,qty:x.qty,price:Number(x.price),mrp:slReceiptMRP(x)}))};
-  posCart=[];savePOS();await refreshAdminData();await loadProducts();await loadPOSCombos();showBillModal(billPreviewHTML(bill),`<button class="btn outline" onclick="printBill(${esc(JSON.stringify(bill))})">Print bill</button><button class="btn" onclick="shareBillImage(${esc(JSON.stringify(bill))})">WhatsApp bill image</button><button class="btn outline" onclick="downloadBillImage(${esc(JSON.stringify(bill))})">Download JPG</button><button class="btn outline" onclick="document.getElementById('shafBillModal').remove();adminPage('pos')">Done</button>`);toast('Sale saved. Combo component stock updated.');
- }catch(e){toast('Sale not completed: '+(e.message||e));}
- finally{posCheckoutBusy=false;}
+  saved=true;
+  const items=posCart.map(x=>({name:x.combo_kit_id?`${x.combo_code} · ${x.name}`:x.name,qty:x.qty,price:Number(x.price),mrp:slReceiptMRP(x)}));
+  posCart=[];savePOS();renderPOSCart();
+  const orderId=data?.order_id;
+  let o=null;
+  if(orderId){try{const r=await db.from('orders').select('*').eq('id',orderId).single();if(!r.error)o=r.data}catch(e){console.warn('POS receipt lookup failed after save',e);}}
+  const id=data?.invoice_number||o?.order_number||data?.order_number;
+  const finalTotal=o?.grand_total??data?.grand_total;
+  if(!id||finalTotal==null||!Number.isFinite(Number(finalTotal)))throw new Error('Saved receipt details unavailable');
+  const bill={id,date:o?.created_at?fmtDate(o.created_at):new Date().toLocaleString('en-IN'),customer:o?.customer_name||customer,phone:o?.customer_phone||phone,total:Number(finalTotal),subtotal,discount:manualDiscount,items,method:o?.payment_method||method,tax:o?.tax_amount};
+  void (async()=>{try{await refreshAdminData();await loadProducts();await loadPOSCombos();}catch(e){console.warn('Saved sale, stock refresh pending',e)}})();showBillModal(billPreviewHTML(bill),`<button class="btn outline" onclick="printBill(${esc(JSON.stringify(bill))})">Print bill</button><button class="btn" onclick="shareBillImage(${esc(JSON.stringify(bill))})">WhatsApp bill image</button><button class="btn outline" onclick="downloadBillImage(${esc(JSON.stringify(bill))})">Download JPG</button><button class="btn outline" onclick="document.getElementById('shafBillModal').remove();adminPage('pos')">Done</button>`);toast('Sale saved.');
+ }catch(e){
+  if(saved){showBillModal('<p role="status">Sale saved. Open Billing History for the receipt. Do not enter the sale again.</p>','<button type="button" class="btn" onclick="document.getElementById(\'shafBillModal\').remove();adminPage(\'bills\')">Open Billing History</button>');}
+  else toast((e?.code?'Sale not completed: ':'Could not verify this sale. Check Billing History before retrying. ')+(e.message||e));
+ }
+ finally{posCheckoutBusy=false;if(!saved){controls.forEach(x=>x.disabled=false);if(confirmButton)confirmButton.textContent='Confirm sale';}}
 }
 async function makeBillImage(b){const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),w=900,rowH=54,h=360+b.items.length*rowH;canvas.width=w;canvas.height=h;ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.fillStyle='#222';ctx.textAlign='center';ctx.font='bold 34px Arial';ctx.fillText('ShafLivs Store',w/2,55);ctx.font='20px Arial';ctx.fillText('Rayakottai, Tamil Nadu',w/2,88);ctx.textAlign='left';ctx.font='20px Arial';ctx.fillText('Invoice No: '+b.id,50,145);ctx.fillText('Date: '+b.date,50,180);ctx.fillText('Customer: '+b.customer,50,215);ctx.fillText('Mobile: '+(b.phone||'—'),50,250);let y=310;ctx.font='bold 20px Arial';ctx.fillText('Product',50,y);ctx.fillText('Qty',570,y);ctx.fillText('Rate',660,y);ctx.fillText('Amount',770,y);ctx.font='19px Arial';for(const i of b.items){y+=rowH;ctx.fillText(String(i.name).slice(0,42),50,y);ctx.fillText(String(i.qty),570,y);ctx.fillText(money(i.price),660,y);ctx.fillText(money(i.price*i.qty),770,y);}y+=45;ctx.font='22px Arial';ctx.textAlign='right';ctx.fillText('Subtotal: '+money(b.subtotal),850,y);y+=38;ctx.fillText('Discount: -'+money(b.discount),850,y);y+=48;ctx.font='bold 30px Arial';ctx.fillText('TOTAL: '+money(b.total),850,y);y+=55;ctx.textAlign='center';ctx.font='20px Arial';ctx.fillText('Thank you for shopping with us!',w/2,y);return await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.94));}
 async function downloadBillImage(b){const blob=await makeBillImage(b);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(b.id||'ShafLivs-bill')+'.jpg';a.click();URL.revokeObjectURL(a.href);}
@@ -5160,7 +5298,7 @@ function renderPOSResults(){
  const combos=(posActiveCombos||[]).filter(c=>comboAvailableQty(c)>0&&matches(c.name,c.combo_code,c.description));
  const rows=adminProducts.filter(p=>p.status==='active').flatMap(p=>p.variants.filter(v=>v.stock_quantity>0).map(v=>({p,v}))).filter(({p,v})=>matches(p.name,v.sku,v.barcode,v.size,v.color));
  const moneyLabel=(p,m)=>Number(m)>Number(p)?'MRP <del>'+money(m)+'</del> · ':'';
- el.innerHTML=combos.map(c=>`<button type="button" class="bank-tile ref-pos-choice ref-pos-kit" data-ref-kit="${esc(c.id)}"><span><small>${esc(c.combo_code||'')} · COMBO KIT</small><b>${esc(c.name)}</b><small>${moneyLabel(c.selling_price,c.mrp)}${comboAvailableQty(c)} available · Editable inside bill</small></span><strong>${money(c.selling_price)}</strong></button>`).join('')
+ el.innerHTML=combos.map(c=>`<button type="button" class="bank-tile ref-pos-choice ref-pos-kit" data-ref-kit="${esc(c.id)}"><span><small>${esc(c.combo_code||'')} · COMBO KIT</small><b>${esc(c.name)}</b><small>${moneyLabel(c.selling_price,c.mrp)}${comboAvailableQty(c)} available · Edit items in bill</small></span><strong>${money(c.selling_price)}</strong></button>`).join('')
  +rows.map(({p,v})=>`<button type="button" class="bank-tile ref-pos-choice" data-ref-variant="${esc(v.id)}"><span><small>${esc(v.sku||'—')} · Stock: ${Number(v.stock_quantity)}</small><b>${esc(p.name)}</b><small>${esc([v.color,v.size&&'Size '+v.size].filter(Boolean).join(' · ')||'Default')}</small></span><strong>${money(v.selling_price)}</strong></button>`).join('')
  ||'<p class="muted">No matching in-stock products or combos.</p>';
  el.onclick=e=>{const b=e.target.closest('button');if(!b||!['admin','staff'].includes(currentRole))return;shafRefTap();if(b.dataset.refKit)addPOSCombo(b.dataset.refKit);else if(b.dataset.refVariant)addPOSVariant(b.dataset.refVariant);};
@@ -6374,7 +6512,7 @@ window.slAIApprove=async function(i,j){
     var r;
     if(a.type==='update_price')r=await db.rpc('bi_update_variant_price',{p_variant_id:p.variant_id,p_new_price:p.new_price,p_reason:'AI agent, approved by admin'});
     else if(a.type==='adjust_stock')r=await db.rpc('adjust_stock',{p_variant_id:p.variant_id,p_quantity_change:p.quantity_change,p_reason:'adjustment',p_note:String(p.reason||'AI agent, approved by admin').slice(0,200)});
-    else if(a.type==='update_order_status'){if(typeof updateOrderStatus==='function'){await updateOrderStatus(p.order_id,p.status);r={error:null}}else r=await db.from('orders').update({status:p.status}).eq('id',p.order_id)}
+    else if(a.type==='update_order_status'){await updateOrderStatus(p.order_id,p.status);r={error:null}}
     else if(a.type==='add_expense')r=await db.from('expenses').insert({expense_date:p.date,category:p.category,description:p.description||p.category,amount:p.amount,payment_method:p.payment_method||'cash',created_by:(typeof currentUser!=='undefined'&&currentUser&&currentUser.id)||null});
     else throw new Error('Unknown change');
     if(r&&r.error)throw r.error;
@@ -6441,13 +6579,15 @@ function words(n){n=Math.round(Number(n)||0);if(!n)return 'Zero';var a=['','One'
   function three(x){return (x>=100?a[Math.floor(x/100)]+' Hundred'+(x%100?' ':''):'')+(x%100?two(x%100):'')}
   var out=[],cr=Math.floor(n/1e7),lk=Math.floor(n/1e5)%100,th=Math.floor(n/1e3)%100,r=n%1000;
   if(cr)out.push(three(cr)+' Crore');if(lk)out.push(two(lk)+' Lakh');if(th)out.push(two(th)+' Thousand');if(r)out.push(three(r));return out.join(' ')}
+function amountWords(v){var n=Math.round((Number(v)||0)*100),p=n%100;return 'Rupees '+words(Math.floor(n/100))+(p?' and '+words(p)+' Paise':'')+' Only'}
+function paymentLabel(b){var names={cash:'Cash',upi:'UPI',card:'Card',bank_transfer:'Bank transfer',other:'Other'};var label=names[b.method]||'';if(b.tax!=null&&Number(b.tax)===0)label+=(label?' · ':'')+'0% Tax';return label}
 function norm(b){
   var items=(b.items||[]).map(function(i){return {name:i.name,qty:Number(i.qty)||0,price:Number(i.price)||0,mrp:i.mrp!=null&&Number(i.mrp)>0?Number(i.mrp):null,final:i.final!=null?Number(i.final):null}});
   var sub=b.subtotal!=null?Number(b.subtotal):items.reduce(function(n,i){return n+i.qty*i.price},0);
   var disc=Number(b.discount)||0,total=b.total!=null?Number(b.total):sub-disc;
-  if(!disc&&sub>total)disc=sub-total;
+  if(b.discount==null&&sub>total)disc=sub-total;
   var base=items.reduce(function(n,i){return n+(i.final==null?i.price*i.qty:i.final)},0),target=Math.min(Math.round(base*100),Math.max(0,Math.round(total*100))),left=target,remaining=base;items.forEach(function(i,k){var v=i.final==null?i.price*i.qty:i.final;var cents=k===items.length-1?left:Math.min(left,Math.max(0,Math.round(remaining>0?left*v/remaining:0)));i.final=cents/100;left-=cents;remaining-=v});var extra=Math.max(0,Math.round(total*100)-target)/100;
-  return {extra:extra,id:b.id||'Preview',date:b.date||new Date().toLocaleString('en-IN'),customer:b.customer||'Walk-in customer',phone:b.phone||'',items:items,sub:sub,disc:disc,total:total,qty:items.reduce(function(n,i){return n+i.qty},0)};
+  return {extra:extra,method:b.method,tax:b.tax,id:b.id||'Preview',date:b.date||new Date().toLocaleString('en-IN'),customer:b.customer||'Walk-in customer',phone:b.phone||'',items:items,sub:sub,disc:disc,total:total,qty:items.reduce(function(n,i){return n+i.qty},0)};
 }
 var CSS='.slb{position:relative;overflow:hidden;background:#fff;color:'+BRAND.ink+';max-width:620px;margin:auto;border-radius:14px;font-family:Inter,Arial,sans-serif;box-shadow:0 1px 0 #eee;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
 '.slb-wm{position:absolute;left:50%;top:58%;width:78%;max-width:440px;transform:translate(-50%,-50%);opacity:.09;pointer-events:none;z-index:0}'+
@@ -6466,7 +6606,7 @@ var CSS='.slb{position:relative;overflow:hidden;background:#fff;color:'+BRAND.in
 '.slb-body{min-height:190px}'+'.slb-rule{margin:22px 20px 0;border-top:2px solid '+BRAND.ink+';border-bottom:1px solid '+BRAND.ink+';height:3px}'+'.slb-sum{display:flex;gap:16px;align-items:flex-start;margin:14px 20px 0}'+'.slb-words{flex:1;font-size:12px;color:#5d534a;line-height:1.5}.slb-words small{display:block;color:#8a7683;font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;margin-bottom:2px}.slb-words i{font-style:italic;font-weight:600;color:'+BRAND.ink+'}'+'.slb-tot{margin:0 0 0 auto;width:min(270px,58%);font-size:13.5px}'+'@media(max-width:520px){.slb-sum{flex-direction:column-reverse;gap:12px}.slb-tot{width:100%}.slb-rule{margin-left:14px;margin-right:14px}.slb-sum{margin-left:14px;margin-right:14px}}'+
 '.slb-tot div{display:flex;justify-content:space-between;padding:4px 0}'+
 '.slb-grand{margin-top:6px;background:'+BRAND.plum+';color:'+BRAND.gold+';border-radius:10px;padding:10px 12px!important;font-size:18px;font-weight:800}'+
-'.slb-save{margin:10px 20px 0;text-align:center;background:#fff6e6;border:1px dashed '+BRAND.gold+';color:#8a5a12;border-radius:10px;padding:7px;font-size:13px;font-weight:700}'+
+'.slb-save{margin:10px 20px 0;text-align:center;background:#fff6e6;border:1px dashed '+BRAND.gold+';color:#8a5a12;border-radius:10px;padding:7px 12px;font-size:13px;font-weight:700;display:flex;justify-content:space-between;gap:8px}'+
 '.slb-foot{margin-top:16px;padding:14px 20px 16px;text-align:center;border-top:1px solid #f0e4ea}'+
 '.slb-foot b{display:block;font:italic 600 17px Georgia,serif;color:#9a7426}'+
 '.slb-foot small{display:block;margin-top:5px;color:#8a7683;font-size:11.5px}'+
@@ -6475,11 +6615,11 @@ function billHTML(raw){
   var b=norm(raw);
   return '<style>'+CSS+'</style><div class="slb" id="posBillPreview"><img class="slb-wm" src="'+WM+'" alt="">'+
    '<div class="slb-top"><img src="'+LOGO+'" alt="ShafLivs"><div><h2>'+BRAND.name+'</h2><span class="of">★ '+BRAND.tag+' ★</span><span class="pl">'+BRAND.place+'</span></div><div class="inv">INVOICE<b>'+H(b.id)+'</b></div></div>'+
-   '<div class="slb-meta"><div><small>Date</small><span>'+H(b.date)+'</span></div><div><small>Items</small><span>'+b.qty+'</span></div><div><small>Customer</small><span>'+H(b.customer)+'</span></div><div><small>Mobile</small><span>'+H(b.phone||'—')+'</span></div></div>'+
+   '<div class="slb-meta"><div><small>Date</small><span>'+H(b.date)+'</span></div><div><small>Items</small><span>'+b.qty+'</span></div><div><small>Customer</small><span>'+H(b.customer)+'</span></div><div><small>Mobile</small><span>'+H(b.phone||'—')+'</span></div>'+(paymentLabel(b)?'<div><small>Payment</small><span>'+H(paymentLabel(b))+'</span></div>':'')+'</div>'+
    '<div class="slb-body"><table><thead><tr><th>Product</th><th>Qty</th><th>MRP / unit</th><th>Final amount</th></tr></thead><tbody>'+b.items.map(function(i){return '<tr><td>'+H(i.name)+'</td><td>'+i.qty+'</td><td>'+(i.mrp==null?'—':M(i.mrp))+'</td><td>'+M(i.final)+'</td></tr>'}).join('')+'</tbody></table></div>'+
-   '<div class="slb-rule"></div><div class="slb-sum"><div class="slb-words"><small>Amount in words</small><i>Rupees '+words(b.total)+' Only</i><br><small style="margin-top:8px">Items / Quantity</small>'+b.items.length+' item'+(b.items.length>1?'s':'')+' · '+b.qty+' pcs</div>'+
+   '<div class="slb-rule"></div><div class="slb-sum"><div class="slb-words"><small>Amount in words</small><i>'+amountWords(b.total)+'</i><br><small style="margin-top:8px">Items / Quantity</small>'+b.items.length+' item'+(b.items.length>1?'s':'')+' · '+b.qty+' pcs</div>'+
    '<div class="slb-tot">'+(b.extra>0?'<div><span>Other charges</span><span>'+M(b.extra)+'</span></div>':'')+'<div class="slb-grand"><span>TOTAL</span><span>'+M(b.total)+'</span></div></div></div>'+
-   (b.disc>0?'<div class="slb-save">🎁 Store Privilege Adjustment</div>':'')+
+   (b.disc>0?'<div class="slb-save"><span>Store Privilege Adjustment</span><strong>−'+M(b.disc)+'</strong></div>':'')+
    '<div class="slb-foot"><b>Thank you for shopping with us!</b><small>'+BRAND.name+' '+BRAND.tag.charAt(0)+BRAND.tag.slice(1).toLowerCase()+' · '+BRAND.place+' · WhatsApp '+BRAND.wa+'</small></div><div class="slb-strip"></div></div>';
 }
 window.billPreviewHTML=function(b){return billHTML(b)};
@@ -6509,11 +6649,11 @@ window.makeBillImage=async function(raw){
   x.fillStyle=BRAND.gold;x.fillRect(40,y+12,W-80,3);y+=48;
   b.items.forEach(function(i,k){var ls=rows[k];x.textAlign='left';x.fillStyle=BRAND.ink;x.font='500 22px Arial';ls.forEach(function(l,j){x.fillText(l,40,y+j*28)});x.textAlign='right';x.fillText(String(i.qty),600,y);x.fillText(i.mrp==null?'—':M(i.mrp),730,y);x.font='bold 22px Arial';x.fillText(M(i.final),W-40,y);y+=Math.max(1,ls.length)*28;x.strokeStyle='#e8dbe3';x.setLineDash([6,5]);x.beginPath();x.moveTo(40,y);x.lineTo(W-40,y);x.stroke();x.setLineDash([]);y+=26});
   y=Math.max(y,393+260);y+=10;x.fillStyle=BRAND.ink;x.fillRect(40,y,W-80,3);x.fillRect(40,y+7,W-80,1);y+=44;
-  var wy=y;x.textAlign='left';x.fillStyle='#8a7683';x.font='bold 14px Arial';x.fillText('AMOUNT IN WORDS',40,wy-6);x.fillStyle=BRAND.ink;x.font='italic 600 19px Georgia';var wl=('Rupees '+words(b.total)+' Only').match(/.{1,34}(\s|$)/g)||[];wl.slice(0,3).forEach(function(l,j){x.fillText(l.trim(),40,wy+20+j*25)});
+  var wy=y;x.textAlign='left';x.fillStyle='#8a7683';x.font='bold 14px Arial';x.fillText('AMOUNT IN WORDS',40,wy-6);x.fillStyle=BRAND.ink;x.font='italic 600 19px Georgia';var wl=amountWords(b.total).match(/.{1,34}(\s|$)/g)||[];wl.slice(0,3).forEach(function(l,j){x.fillText(l.trim(),40,wy+20+j*25)});
   x.fillStyle='#8a7683';x.font='bold 14px Arial';x.fillText('ITEMS / QUANTITY',40,wy+20+Math.min(3,wl.length)*25+18);x.fillStyle=BRAND.ink;x.font='18px Arial';x.fillText(b.items.length+' items · '+b.qty+' pcs',40,wy+20+Math.min(3,wl.length)*25+42);
   x.textAlign='right';x.fillStyle=BRAND.ink;x.font='22px Arial';if(b.extra>0){x.fillText('Other charges   '+M(b.extra),W-40,y);y+=34}
   y+=24;x.fillStyle=BRAND.plum;var bx=W-420;x.beginPath();if(x.roundRect)x.roundRect(bx,y,380,62,14);else x.rect(bx,y,380,62);x.fill();x.fillStyle=BRAND.gold;x.font='bold 30px Arial';x.textAlign='left';x.fillText('TOTAL',bx+22,y+42);x.textAlign='right';x.fillText(M(b.total),W-62,y+42);y+=62;y=Math.max(y,wy+140);
-  if(b.disc>0){y+=24;x.fillStyle='#fff6e6';x.fillRect(40,y,W-80,50);x.strokeStyle=BRAND.gold;x.setLineDash([7,5]);x.strokeRect(40,y,W-80,50);x.setLineDash([]);x.fillStyle='#8a5a12';x.font='bold 21px Arial';x.textAlign='center';x.fillText('Store Privilege Adjustment',W/2,y+33);y+=50}
+  if(b.disc>0){y+=24;x.fillStyle='#fff6e6';x.fillRect(40,y,W-80,50);x.strokeStyle=BRAND.gold;x.setLineDash([7,5]);x.strokeRect(40,y,W-80,50);x.setLineDash([]);x.fillStyle='#8a5a12';x.font='bold 21px Arial';x.textAlign='center';x.fillText('Store Privilege Adjustment   −'+M(b.disc),W/2,y+33);y+=50}
   y+=56;x.textAlign='center';x.fillStyle='#9a7426';x.font='italic bold 27px Georgia';x.fillText('Thank you for shopping with us!',W/2,y);
   y+=32;x.fillStyle='#8a7683';x.font='17px Arial';x.fillText(BRAND.name+' Official · '+BRAND.place+' · WhatsApp '+BRAND.wa,W/2,y);
   for(var sx=0;sx<W;sx+=24){x.fillStyle=BRAND.plum;x.fillRect(sx,H2-10,18,10);x.fillStyle=BRAND.gold;x.fillRect(sx+18,H2-10,6,10)}
@@ -6811,6 +6951,48 @@ body:has(.shaf-ref-app) #sl-dashboard-mascot{display:none}
 #adminContent .sl-bank-catalog-search label { flex:1 1 250px; display:grid; gap:5px; font-size:.82rem; }
 #adminContent .sl-bank-catalog-search output { color:#52677d; font-size:.82rem; }
 #adminContent table[data-bank-catalog=sku] tr[hidden] { display:none; }
+
+#adminContent .sl-bank-catalog-sheet { border-color:#e1e6ec;background:#f4f7fc;color:#101f38 }
+#adminContent .sl-bank-catalog-head { border-bottom:2px solid #e5d5b6; background:#101f38;color:#fff }
+#adminContent .sl-bank-catalog-head p { color:#d2dceb }
+#adminContent .sl-bank-catalog-ref-block { border:1px solid #dce4f0; border-radius:14px; padding:12px; background:#fff; min-width:0 }
+#adminContent .sl-bank-catalog-ref-section-title { margin-bottom:9px }
+#adminContent .sl-bank-catalog-ref-section-title h3 { margin:0;color:#101f38;font-size:.94rem;font-weight:800 }
+#adminContent .sl-bank-catalog-ref-section-title p { margin:4px 0 0;color:#516175;font-size:.77rem }
+#adminContent .sl-bank-catalog-ref-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+#adminContent .sl-bank-catalog-ref-grid>.full,#adminContent .sl-bank-catalog-ref-choices,#adminContent .sl-bank-catalog-ref-grid>input[type=search] { grid-column:1/-1 }
+#adminContent .sl-bank-catalog-ref-pricing>.sl-bank-catalog-ref-grid { grid-template-columns:repeat(3,minmax(0,1fr)); align-items:stretch }
+#adminContent .sl-bank-catalog-ref-price { border:1px solid #dce8f8;background:#edf5ff;border-radius:10px;padding:8px; margin:0;min-width:0 }
+#adminContent .sl-bank-catalog-ref-price label { color:#162b4b;font-size:.76rem;font-weight:800 }
+#adminContent .sl-bank-catalog-ref-private,#adminContent .sl-bank-catalog-ref-box { background:#fff8eb;border-color:#eddcbb }
+#adminContent .sl-bank-catalog-ref-box { margin-top:10px }
+#adminContent .sl-bank-catalog-ref-pricing .sl-bank-catalog-cost { grid-column:auto; display:grid;align-content:start;padding:8px;gap:4px; min-width:0 }
+#adminContent .sl-bank-catalog-ref-pricing .sl-bank-catalog-cost strong { color:#6b4c1e }
+#adminContent .sl-bank-catalog-ref-pricing .sl-bank-catalog-cost output { font-size:.73rem }
+#adminContent .sl-bank-catalog-ref-public { display:grid;gap:5px;background:linear-gradient(120deg,#101f38,#1d4076);border:1px solid #274979;border-radius:13px;padding:12px;color:white;overflow-wrap:anywhere }
+#adminContent .sl-bank-catalog-ref-public-title { color:#f6d596;font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;font-weight:800 }
+#adminContent .sl-bank-catalog-ref-public-prices { display:flex;align-items:center;gap:8px;flex-wrap:wrap }
+#adminContent .sl-bank-catalog-ref-public-prices del { opacity:.75;font-size:.82rem }
+#adminContent .sl-bank-catalog-ref-public-prices span { background:#fff0cc;color:#573b05;padding:2px 7px;border-radius:10px;font-weight:750;font-size:.7rem }
+#adminContent .sl-bank-catalog-ref-public-prices span:empty { display:none }
+#adminContent .sl-bank-catalog-ref-choices { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:310px;overflow:auto;overscroll-behavior:contain;padding:0 4px 4px 0 }
+#adminContent .sl-bank-catalog-ref-choice { display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0;padding:8px;background:#f8faff;border:1px solid #e0e8f3;border-radius:9px }
+#adminContent .sl-bank-catalog-ref-choice[hidden] { display:none }
+#adminContent .sl-bank-catalog-ref-pick { display:flex;align-items:center;gap:7px;flex:1 1 auto;min-width:0;cursor:pointer }
+#adminContent .sl-bank-catalog-ref-pick input[type=checkbox] { width:auto;flex-shrink:0;accent-color:#2362d6 }
+#adminContent .sl-bank-catalog-ref-pick strong,#adminContent .sl-bank-catalog-ref-pick small { display:block;overflow-wrap:anywhere }
+#adminContent .sl-bank-catalog-ref-pick small { color:#516175;font-size:.7rem }
+#adminContent .sl-bank-catalog-ref-qty { display:grid;gap:2px;justify-items:center;color:#516175;font-size:.7rem }
+#adminContent .sl-bank-catalog-ref-qty input { max-width:63px;text-align:center }
+#adminContent .sl-bank-catalog-ref-actions { display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;grid-column:1/-1 }
+#adminContent .sl-bank-catalog-ref-actions #productSaveMsg { flex:1 1 100%;text-align:right;margin:0 }
+@media(max-width:600px) {
+  #adminContent .sl-bank-catalog-ref-block { padding:10px }
+  #adminContent .sl-bank-catalog-ref-choices { grid-template-columns:minmax(0,1fr) }
+  #adminContent .sl-bank-catalog-ref-pricing .sl-bank-catalog-cost { grid-column:1/-1 }
+  #adminContent .sl-bank-catalog-ref-pricing>.sl-bank-catalog-ref-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:7px }
+}
+
 #posWorkspace .sl-bank-pos-hint{display:block;font-size:.78rem;line-height:1.4;margin:.3rem 0 0;color:var(--pos-muted)}
 #posWorkspace #slBankAmountStatus:not(:empty){color:var(--pos-text);font-weight:700}
 #posWorkspace .sl-bank-pos-line-tools{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem}
@@ -6852,13 +7034,30 @@ body:has(.shaf-ref-app) #sl-dashboard-mascot{display:none}
 #adminView .sl-profit-compact .slx-stmt td{padding:10px 2px;font-size:13px}
 #adminView .sl-profit-compact .slx-stmt td:last-child{text-align:right;white-space:nowrap}
 @media(max-width:420px){#adminView .sl-profit-dates{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#adminView .sl-profit-dates button{grid-column:1/-1;justify-self:start}}
+#adminView .ref-order-filter{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:10px}
+.ref-order-filter label{flex:1 1 130px;min-width:0}
+.ref-order-list,.ref-order-lines{list-style:none;margin:0;padding:0}
+.ref-order-list>li+li,.ref-order-lines>li+li{border-top:1px solid #dbe3ef}
+.ref-order-list button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 3px;color:#101f38;background:#fff;border:0;text-align:left;cursor:pointer}
+.ref-order-list button:hover{background:#f1f6fd}
+.ref-order-list button span:last-child{text-align:right;flex-shrink:0}
+.ref-order-list small{display:block;color:#4d627b;margin-top:3px}
+.ref-order-address{background:#eff5ff;color:#142c4a;border-radius:12px;padding:10px;overflow-wrap:anywhere}
+.ref-order-address p{margin:3px 0}
+.ref-order-lines>li,.ref-order-total{display:flex;justify-content:space-between;gap:10px;padding:9px 0}
+.ref-order-note{white-space:pre-wrap;overflow-wrap:anywhere}
+.slbk-dialog .ref-input-label{display:grid;gap:3px;color:#314969}
+.slbk-dialog .ref-input{min-height:40px;border:1px solid #cbd5e1;border-radius:8px;background:white;color:#101f38;padding:5px}
+#adminView #screenTopActions{max-width:100%}
+@media(max-width:420px){#adminView #adminIdentity{max-width:45vw;overflow:hidden;text-overflow:ellipsis}}
+
 </style>
 <script id="sl-bank-controls">
 
 
 (function(){
 'use strict';
-const app=document.getElementById('adminApp'),root=document.getElementById('adminContent'),nav=document.getElementById('slSide');
+const app=document.getElementById('adminApp'),nav=document.getElementById('slSide');let root=document.getElementById('adminContent');
 if(!app||!root||!nav)return;
 const existingRoute=window.adminPage;
 const elevated=['dashboard','pos','bills','returns','products','combo','categories','sku','inventory','orders','delivery','customers','profit','reports','payments','marketing','reels','ai','settings','staff','apiManagement','insights'];
@@ -7079,24 +7278,9 @@ async function renderHome(isStaff){
  }catch(e){if(valid())homeHub.innerHTML='<div class="ref-loading" role="status">Store totals could not load. <button type="button" class="ref-button" onclick="shafRefHome()">Retry</button></div>';}
 }
 window.renderDashboard=()=>renderHome(false);window.renderStaffDashboard=()=>renderHome(true);
-window.shafRefRecent=async function(slot){
- const row=recentRows[slot],user=activeUser();
- if(!row||role()!=='admin'||!user||route()!=='dashboard')return;
- pulse();const detail=document.createElement('dialog');detail.className='slbk-dialog';
- detail.innerHTML='<div class="slbk-dialog-head"><h2>Order details</h2><button type="button" class="ref-button">Close</button></div><div class="slbk-dialog-body" aria-live="polite">Loading…</div>';
- detail.querySelector('button').onclick=()=>detail.close();detail.addEventListener('close',()=>detail.remove(),{once:true});
- document.body.append(detail);detail.showModal();
- try{
-  const {data:o,error}=await db.from('orders').select('*,order_items(*)').eq('id',row.id).single();
-  if(error)throw error;
-  if(!detail.open||role()!=='admin'||activeUser()?.id!==user.id)return;
-  const lines=(o.order_items||[]).map(i=>'<li>'+E(i.product_name_snapshot||i.product_name||'Item')+' × '+E(i.quantity||1)+'</li>').join('');
-  const address=o.shipping_address??o.delivery_address??o.address??'';
-  const location=o.delivery_location??o.location??'';
-  const print=(value)=>value&&typeof value==='object'?Object.values(value).filter(v=>typeof v==='string'||typeof v==='number').join(', '):value;
-  detail.querySelector('h2').textContent=o.order_number||'Order details';
-  detail.querySelector('.slbk-dialog-body').innerHTML='<p>'+E(o.customer_name||'Customer')+' · '+E(o.customer_phone||'—')+'</p><p>'+E(dateTime(o.created_at))+' · '+E(o.status||'—')+'</p>'+(address?'<p><b>Delivery address:</b> '+E(print(address))+'</p>':'')+(location?'<p><b>Location:</b> '+E(print(location))+'</p>':'')+'<ul>'+lines+'</ul><p><strong>'+E(cash(o.grand_total))+'</strong></p>';
- }catch(e){if(detail.open)detail.querySelector('.slbk-dialog-body').textContent='Could not load order details.';}
+window.shafRefRecent=function(slot){
+ const row=recentRows[slot];if(!row||role()!=='admin'||route()!=='dashboard')return;
+ pulse();return refOpenOrder(row);
 };
 function syncBar(){
  const title=document.getElementById('screenTitle'),actions=document.getElementById('screenTopActions'),heading=root.querySelector(':scope > .admin-title');
@@ -7118,18 +7302,6 @@ function exportProfit(){
  const csv='\uFEFF'+rows.map(row=>row.map(safeField).join(',')).join('\r\n'),url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'})),a=document.createElement('a');
  a.href=url;a.download='ShafLivs-Profit-and-Loss.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-async function filtered(which){
- if(role()!=='admin'||route()!=='orders')return;
- const heading=which==='pending'?'Pending orders':'Today’s orders';
- const surface=document.createElement('dialog');surface.className='slbk-dialog';
- surface.innerHTML='<div class="slbk-dialog-head"><h2>'+E(heading)+'</h2><button type="button" class="slbk-back">Close</button></div><div class="slbk-dialog-body" aria-live="polite">Loading…</div>';
- surface.querySelector('button').addEventListener('click',()=>surface.close());surface.addEventListener('close',()=>surface.remove());document.body.append(surface);surface.showModal();
- try{
-  let q=db.from('orders').select('order_number,created_at,grand_total,status,channel').order('created_at',{ascending:false}).limit(30);
-  if(which==='pending')q=q.eq('status','pending');else q=q.gte('created_at',new Date(today(new Date())+'T00:00:00+05:30').toISOString()).neq('status','cancelled');
-  const {data,error}=await q;if(error)throw error;if(surface.open)surface.querySelector('.slbk-dialog-body').innerHTML=list(data||[])+'<p class="slbk-note">Latest 30 · read-only</p>';
- }catch(e){if(surface.open)surface.querySelector('.slbk-dialog-body').textContent='Could not load these orders.';}
-}
 window.adminPage=function(page,elem){
  const who=role();if(!activeUser()||!['admin','staff'].includes(who))return;
  const target=who==='staff'&&!authPage(page)?home():page;
@@ -7140,7 +7312,9 @@ window.adminPage=function(page,elem){
  screen.classList.remove(anim);void screen.offsetWidth;screen.classList.add(anim);
  document.getElementById('screenTopActions').replaceChildren();
  document.getElementById('screenTitle').textContent=titles[target]||'ShafLivs Store';
- if(isHome)root.replaceChildren();
+ for(const el of document.querySelectorAll('dialog[data-ref-order-dialog],#shafBillModal'))el.remove();
+ const former=root;root=former.cloneNode(false);former.replaceWith(root);
+ watchRoot.disconnect();watchRoot.observe(root,{childList:true});
  const result=existingRoute.call(this,target,elem);
  requestAnimationFrame(syncBar);
  return result;
@@ -7151,13 +7325,13 @@ window.shafRefOpen=async function(page,action){
  if(!authPage(page))return;
  pulse();
  if(page==='insights'){window.open(location.pathname+location.search+'#/insights','_blank','noopener');return;}
+ if(page==='orders')refOrdersDefault=action==='pending'?'pending':action==='today-orders'?'today':'orders';
  const task=window.adminPage(page);requestAnimationFrame(()=>document.getElementById('screenTitle').focus({preventScroll:true}));
- if(page==='orders'&&action){filtered(action);return;}
  await Promise.resolve(task);
  if(page==='profit'&&action&&route()==='profit'&&typeof window.slPLPeriod==='function')window.slPLPeriod(action);
 };
 module.addEventListener('click',e=>{if(e.target.closest('[data-slbk-csv]')){pulse();exportProfit();}});
-let queued=false;new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;syncBar();});}).observe(root,{childList:true,subtree:false});
+let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;syncBar();});});watchRoot.observe(root,{childList:true});
 })();
 
 
@@ -7293,6 +7467,148 @@ let queued=false;new MutationObserver(()=>{if(queued)return;queued=true;requestA
       return {sku,purchase_cost:+cost,selling_price:+selling,mrp:mrp === '' ? null : +mrp,quantity:+qty,color:get('color')||null,size:get('size')||null,hsn_code:get('hsn_code')||null,gst_rate:first.gst_rate};
     })];
   };
+
+  function organizeCatalogEditor(form, kind) {
+    const isCombo = kind === 'combo';
+    const control = name => form.elements.namedItem(name);
+    const field = name => control(name)?.closest('.field');
+    function section(title, description) {
+      const block = el('section','sl-bank-catalog-full sl-bank-catalog-ref-block');
+      const heading = el('div','sl-bank-catalog-ref-section-title');
+      heading.append(el('h3','',title));
+      if (description) heading.append(el('p','',description));
+      const content = el('div','sl-bank-catalog-ref-grid');
+      block.append(heading,content);
+      return {block,content};
+    }
+    function collect(container, names) {
+      for (const name of names) {
+        const node = field(name);
+        if (node) container.append(node);
+      }
+    }
+    const basics = section(isCombo?'Combo details':'Product details', isCombo?'Write a name and description customers can recognize.':'Name, category and catalog information.');
+    collect(basics.content,isCombo?['name','description']:['name','category_id','brand','status','is_featured','fabric','keywords','wash_care','description']);
+    const pricing = section('3-tier pricing', 'Only selling price and MRP appear in the customer price preview.');
+    pricing.block.classList.add('sl-bank-catalog-ref-pricing');
+    const titles = isCombo
+      ? [['selling_price','Selling price'],['mrp','MRP']]
+      : [['purchase_cost','Purchase cost · private'],['selling_price','Selling price'],['mrp','MRP']];
+    for (const [name,title] of titles) {
+      const node = field(name);
+      if (!node) continue;
+      node.classList.add('sl-bank-catalog-ref-price');
+      if (name === 'purchase_cost') node.classList.add('sl-bank-catalog-ref-private');
+      const label = node.querySelector('label');
+      if (label) label.textContent = title+' (₹)';
+      pricing.content.append(node);
+    }
+    if (isCombo) {
+      const derived = form.querySelector('.sl-bank-catalog-cost');
+      if (derived) {
+        derived.classList.add('sl-bank-catalog-ref-private');
+        pricing.content.prepend(derived);
+      }
+      const box = section('Gift box · internal only','Box cost is tracked separately from product purchase cost.');
+      collect(box.content,['box_cost','box_weight_g']);
+      box.block.classList.add('sl-bank-catalog-ref-box');
+      pricing.block.append(box.block);
+    }
+    const media = section(isCombo?'Dedicated combo photos & videos':'Photos & videos', isCombo?'These files belong to the combo, not to individual products.':'Manage the photos and showcase videos for this product.');
+    collect(media.content,isCombo?['combo_media_files']:['product_image_files','product_video_files','image_url']);
+    const publicCard = el('section','sl-bank-catalog-full sl-bank-catalog-ref-public');
+    const headline = el('div','sl-bank-catalog-ref-public-title','Customer price preview');
+    const productName = el('strong');
+    const prices = el('div','sl-bank-catalog-ref-public-prices');
+    const sell = el('strong'), mrp = el('del'), badge = el('span');
+    prices.append(sell,mrp,badge);
+    publicCard.append(headline,productName,prices);
+    const update = () => {
+      productName.textContent = control('name')?.value.trim() || (isCombo?'Combo title':'Product title');
+      const rawSelling = control('selling_price')?.value || '';
+      const rawMrp = control('mrp')?.value || '';
+      const sellValue = Number(rawSelling), mrpValue = Number(rawMrp);
+      sell.textContent = rawSelling && Number.isFinite(sellValue) && sellValue > 0 ? displayMoney(sellValue) : 'Set a selling price';
+      const reduced = rawMrp && sellValue > 0 && mrpValue > sellValue && Number.isFinite(mrpValue);
+      mrp.textContent = reduced ? displayMoney(mrpValue) : '';
+      badge.textContent = reduced ? Math.round(100*(mrpValue-sellValue)/mrpValue)+'% OFF' : '';
+    };
+    form.addEventListener('input',update);
+    form.addEventListener('change',update);
+    form.addEventListener('click', event => {
+      if (event.target.closest('.sl-bank-catalog-variant')) update();
+    });
+    const variants = section(isCombo?'Exact product variants':'Size, color & variant matrix',isCombo?'Select the SKUs and quantities that make up this combo.':'Set the SKU, size, color and stock quantity for this variant.');
+    if (isCombo) {
+      const checkbox = form.querySelector('[data-combo-variant]');
+      const table = checkbox?.closest('table');
+      const container = table?.closest('.field');
+      if (table && container) {
+        const list = el('div','sl-bank-catalog-ref-choices');
+        const search = el('input');
+        search.type='search';
+        search.placeholder='Search by product, SKU, size or color';
+        search.setAttribute('aria-label','Find a combo component variant');
+        search.addEventListener('keydown',e => {if(e.key==='Enter') e.preventDefault();});
+        const pills = [];
+        for (const row of table.querySelectorAll('tbody tr')) {
+          const cells = row.cells;
+          const pick = row.querySelector('[data-combo-variant]');
+          const quantity = row.querySelector('input[type="number"]');
+          if (!pick || !quantity || cells.length < 5) continue;
+          const name = Array.from(cells[1].childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent).join(' ').trim();
+          const detail = [cells[1].querySelector('small')?.textContent,cells[2].textContent,'Stock '+cells[3].textContent].filter(Boolean).join(' · ');
+          const card = el('div','sl-bank-catalog-ref-choice');
+          const item = el('label','sl-bank-catalog-ref-pick');
+          const text = el('span');
+          text.append(el('strong','',name || 'Product variant'),el('small','',detail));
+          item.append(pick,text);
+          const qty = el('label','sl-bank-catalog-ref-qty','Qty');
+          qty.append(quantity);
+          card.append(item,qty);
+          list.append(card);
+          pills.push({card,text:(name+' '+detail).toLowerCase()});
+        }
+        if (pills.length) {
+          const noMatch = el('p','sl-bank-catalog-full','No matching variants.');
+          noMatch.hidden = true;
+          search.addEventListener('input',() => {
+            const q=search.value.toLowerCase().trim();
+            for (const {card,text} of pills) card.hidden=!text.includes(q);
+            noMatch.hidden = pills.some(({card})=>!card.hidden);
+          });
+          variants.content.append(search,list,noMatch,el('p','sl-bank-catalog-full','Changes apply to future combo bills only. Previously saved bills keep their original items.'));
+          container.remove();
+        } else variants.content.append(container);
+      } else {
+        const unlisted = form.querySelector('.table-wrap')?.closest('.field');
+        if (unlisted) variants.content.append(unlisted);
+      }
+    } else {
+      const matrix = form.querySelector('.sl-bank-catalog-card');
+      if (matrix) {
+        const title = matrix.querySelector('h3');
+        if (title) title.hidden = true;
+        if (form.querySelector('.sl-bank-catalog-variant-strip')) variants.content.prepend(matrix);
+      }
+      collect(variants.content,['sku','color','size','quantity','hsn_code','gst_rate']);
+      if (matrix && !matrix.querySelector('.sl-bank-catalog-variant-strip')) variants.content.append(matrix);
+    }
+    const addOrEdit = form.querySelector('[type="submit"], button.btn:not([type])');
+    const actions = addOrEdit?.closest('.field');
+    form.prepend(basics.block);
+    if (!isCombo) {
+      if (form.querySelector('.sl-bank-catalog-variant-strip')) basics.block.after(variants.block,pricing.block,publicCard,media.block);
+      else basics.block.after(pricing.block,publicCard,media.block,variants.block);
+    } else basics.block.after(pricing.block,publicCard,media.block,variants.block);
+    if (actions && !actions.closest('.sl-bank-catalog-ref-block')) {
+      actions.classList.add('sl-bank-catalog-ref-actions');
+      const hasCancel = [...actions.querySelectorAll('button')].some(b=>b.type==='button');
+      if (!hasCancel) actions.prepend(button('btn outline','Cancel', () => form.closest('dialog')?.close()));
+    }
+    update();
+  }
+
   const originalProduct = window.renderProductForm;
   if (typeof originalProduct === 'function') {
     window.renderProductForm = async function(root, product = null) {
@@ -7302,6 +7618,7 @@ let queued=false;new MutationObserver(()=>{if(queued)return;queued=true;requestA
       form.dataset.bankCatalog = 'product';
       if (product) existingVariants(form, product);
       else newVariants(form);
+      organizeCatalogEditor(form, 'product');
       const dialog = sheet(root,form,product?'Edit product':'New product','Product details, pricing, variants and media');
       if (!dialog) return;
       const reopen = button('btn','Open product editor', () => dialog.showModal());
@@ -7384,6 +7701,7 @@ let queued=false;new MutationObserver(()=>{if(queued)return;queued=true;requestA
       form.dataset.bankCatalog = 'combo';
       const editing = Boolean(form.elements.namedItem('combo_id')?.value);
       comboCost(form);
+      organizeCatalogEditor(form, 'combo');
       const dialog = sheet(root,form,editing?'Edit combo':'New combo','Components, selling price, MRP and combo-only media');
       if (!dialog) return;
       root.querySelector('.admin-title')?.append(button('btn',editing?'Open combo editor':'＋ New combo', () => dialog.showModal()));
@@ -7412,14 +7730,15 @@ let queued=false;new MutationObserver(()=>{if(queued)return;queued=true;requestA
   official.style.display='none';
   const heading=official.parentElement.querySelector('label'), input=e('input');
   input.type='number';input.min='0';input.step='.01';input.id='slBankAmountCollected';input.inputMode='decimal';
-  heading.textContent='Final amount collected (₹)';heading.htmlFor=input.id;
+  official.parentElement.classList.add('sl-pos-final');
+  heading.textContent='Customer paid / final billed (₹)';heading.htmlFor=input.id;
   const hint=e('small','Enter the agreed final sale amount, not a partial payment.','sl-bank-pos-hint');
   const status=e('small','','sl-bank-pos-hint');status.id='slBankAmountStatus';status.setAttribute('aria-live','polite');
-  input.setAttribute('aria-describedby',status.id);official.after(input,hint,status);
+  hint.id='slBankAmountHint';input.setAttribute('aria-describedby',hint.id+' '+status.id);official.after(input,hint,status);
   const savings=document.getElementById('posDiscountView');savings.previousElementSibling.textContent='Store Privilege Adjustment';
-  const total=document.getElementById('posTotal');total.previousElementSibling.textContent='Final bill total';
+  const total=document.getElementById('posTotal');total.previousElementSibling.textContent='Net payable';
   const preview=workspace.querySelector('.pos-actions button');preview.textContent='Review bill';preview.removeAttribute('onclick');
-  preview.addEventListener('click',()=>{if(validAmount())completePOS();else input.reportValidity();});
+  preview.addEventListener('click',()=>{if(validAmount()){shafRefTap();completePOS();}else input.reportValidity();});
   state={workspace,official,input,status,preview,signature:null};
   input.addEventListener('input',()=>renderPOSCart());
   return state;
@@ -7521,7 +7840,7 @@ let queued=false;new MutationObserver(()=>{if(queued)return;queued=true;requestA
    rows.forEach((row,index)=>{
     const original=posCart[index], tools=e('div',null,'sl-bank-pos-line-tools');
     if(!original)return;
-    if(original.combo_kit_id)tools.append(button('Edit items',()=>editCombo(original)));
+    if(original.combo_kit_id){row.classList.add('sl-pos-combo-line');tools.append(button('Edit combo items',()=>{shafRefTap();editCombo(original);}));}
     const remove=button('Remove',()=>{const actual=posCart.indexOf(original);if(actual!==-1)removePOSLine(actual);});
     remove.setAttribute('aria-label','Remove '+original.name+' from bill');tools.append(remove);
     row.firstElementChild.append(tools);
