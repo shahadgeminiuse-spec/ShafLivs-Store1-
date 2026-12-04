@@ -1,0 +1,100 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>ShafLivs | Order Desk Preview</title>
+<style>
+:root{--ink:#20291f;--muted:#52624f;--wash:#f5f7ef;--white:#fff;--line:#dce4d6;--accent:#315441;--soft:#e9f0e5;--gold:#e9c881;--warn:#fff2d7;--danger:#a0392b}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--wash);font:15px/1.5 system-ui,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.48}.mast{background:#203a2b;color:#fff;padding:14px clamp(15px,5vw,56px);display:flex;align-items:center;justify-content:space-between;gap:12px}.logo{font:700 24px Georgia,serif}.preview{border:1px solid #9eae9e;padding:4px 8px;border-radius:20px;font-size:11px;letter-spacing:.09em;color:#f7eccd;white-space:nowrap}.wrap{max-width:1110px;margin:auto;padding:clamp(12px,4vw,32px)}.hint{color:var(--muted);margin:.3em 0 1em}.eyebrow{font-size:11px;font-weight:760;text-transform:uppercase;letter-spacing:.13em;color:var(--accent)}h1{font:700 clamp(27px,5vw,40px)/1.12 Georgia,serif;margin:8px 0}h2,h3,p{margin:0 0 .65em}h2{font-size:22px}h3{font-size:16px}.nav,.actions,.tabs,.qty,.bill-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.nav{margin-bottom:22px}.tabs{margin-bottom:12px}.nav button,.tabs button,.secondary,.primary,.mini{border:1px solid var(--line);border-radius:10px;padding:9px 13px;color:var(--ink);background:#fff;font-weight:680;min-height:42px}.nav [aria-selected=true],.tabs [aria-selected=true],.primary{color:#fff;background:var(--accent);border-color:var(--accent)}.mini{padding:4px 9px;min-width:35px;min-height:36px}.list{display:grid;gap:10px}.row,.panel{border:1px solid var(--line);border-radius:16px;background:var(--white);padding:16px}.row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center}.row p{margin:4px 0}.badge{display:inline-block;font-weight:700;font-size:12px;border-radius:15px;background:var(--warn);padding:4px 8px}.badge.good{background:var(--soft);color:#2e5640}.amount{font-size:19px;font-weight:750}.row-right{text-align:right}.row-right p{margin-bottom:8px}.modal{border:0;border-radius:18px;width:min(920px,calc(100% - 20px));max-height:92dvh;padding:0;background:var(--wash);color:var(--ink);box-shadow:0 15px 50px #0005}.modal::backdrop{background:#17251fc2}.modal-header,.modal-footer{position:sticky;background:var(--wash);padding:13px 16px;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:12px}.modal-header{top:0;border-bottom:1px solid var(--line)}.modal-footer{bottom:0;border-top:1px solid var(--line);flex-wrap:wrap}.modal-header h2{margin:0}.modal-body{padding:12px 16px;display:grid;gap:12px}.cols{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}input,select,textarea{width:100%;min-width:0;color:var(--ink);background:#fff;border:1px solid #b3c2ad;border-radius:8px;padding:9px}label{display:block;font-size:13px;font-weight:670;margin:7px 0 3px}.line{display:grid;grid-template-columns:minmax(115px,1fr) auto auto;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:8px 0}.line:last-child{border-bottom:0}.chip{font-size:12px;color:var(--muted)}small{color:var(--muted)}.banner{border-radius:10px;background:var(--soft);padding:9px 11px;margin-bottom:10px}.banner.warn{background:var(--warn)}.danger{color:var(--danger)}.link{color:var(--accent)}.fill{flex:1}.total{display:flex;gap:8px 20px;flex-wrap:wrap;align-items:center;padding-top:10px}.radio{width:auto;vertical-align:middle;margin:0 6px 2px 0}.status-note{min-height:24px;color:#5b3315;font-weight:650}.sim{margin-top:14px}.aside{border-left:3px solid var(--gold);padding-left:9px;overflow-wrap:anywhere}.receipt{background:#fff;max-width:520px;margin:auto;padding:20px;border:1px dashed var(--line)}.receipt h2{text-align:center}.bill-actions{justify-content:flex-end}@media(max-width:620px){.cols{grid-template-columns:1fr}.line{grid-template-columns:minmax(80px,1fr) auto}.line strong:last-child{grid-column:2}.wrap{padding:13px}.row-right{text-align:left}.modal-body,.modal-footer,.modal-header{padding-left:12px;padding-right:12px}}@media print{body>*:not(dialog){display:none!important}.modal{position:static;max-height:none;box-shadow:none;width:100%}.modal>*:not(.modal-body),.bill-actions{display:none!important}.receipt{border:0}}
+</style></head><body>
+<header class="mast"><span class="logo">ShafLivs <span style="font:14px system-ui">/ Order Desk</span></span><span class="preview">DEMO · NO LIVE DATA</span></header>
+<main class="wrap"><nav class="nav" aria-label="Main views"><button id="online" aria-selected="true">Online Orders</button><button id="pos" aria-selected="false">POS / Billing</button></nav><section id="app"></section><div id="notice" class="status-note" role="status" aria-live="polite"></div></main>
+<dialog id="detail" class="modal" aria-labelledby="detail-title"></dialog><dialog id="receipt" class="modal" aria-labelledby="receipt-title"></dialog>
+<script>
+'use strict';
+const items=[
+ {id:'SH-M-GRN',name:'Dark green shirt · M',price:750,stock:6},{id:'SH-L-GRN',name:'Dark green shirt · L',price:800,stock:4},
+ {id:'PT-32-BLU',name:'Blue trousers · 32',price:799,stock:4},{id:'BLT-BRN',name:'Brown belt',price:299,stock:5},
+ {id:'WAT-BLK',name:'Black analog watch',price:499,stock:5},{id:'WAL-GLD',name:'Olive gold wallet',price:299,stock:5},
+ {id:'ATR-CHO',name:'Chocolate attar',price:299,stock:4},{id:'WAL-BLK',name:'Black wallet',price:349,stock:3}];
+const catalog=Object.fromEntries(items.map(i=>[i.id,i])), combo={id:'CB-06',name:'Men’s 6-in-1 Combo',price:1799, parts:['SH-M-GRN','PT-32-BLU','BLT-BRN','WAT-BLK','WAL-GLD','ATR-CHO']};
+const seedLines=()=>combo.parts.map(sku=>({sku,q:1}));
+const priced=(lines)=>lines.reduce((a,l)=>a+catalog[l.sku].price*l.q,0);
+const baseComponents=priced(seedLines());
+const state={view:'online',filter:'pending',posTab:'new',edit:null,orderId:null,posLines:[],demoBills:0,created:0,orders:[
+ {id:'DEMO-WA-01',name:'Demo customer',phone:'Not a live number',address:'Sample street, Rayakottai, Tamil Nadu 635116',status:'pending',text:'Okay pa, eduthukkuren. Book pannunga.',signal:'buy',lines:seedLines(),adjust:combo.price-baseComponents,original:combo.price,combo:true,notes:'',bill:null},
+ {id:'DEMO-WA-02',name:'Sample shopper',phone:'Not a live number',address:'Sample street, Krishnagiri, Tamil Nadu 635001',status:'pending',text:'Green shirt L size-ku maathalaama?',signal:'change',lines:[{sku:'SH-M-GRN',q:1}],adjust:0,original:750,combo:false,notes:'',bill:null}]};
+const $=s=>document.querySelector(s), money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(n), safe=t=>String(t??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]);
+const get=id=>state.orders.find(o=>o.id===id);const clone=x=>structuredClone(x);const total=o=>priced(o.lines)+o.adjust;
+const signalName={buy:'Likely ready to buy',change:'Change requested',unclear:'Clarify with customer',decline:'Customer declined'};
+function signal(t){const q=t.toLowerCase(); if(/\b(no|don't|cancel|vendam|venam|vendaam|not|later)\b|வேண்டாம்|ரத்து|பிறகு/.test(q))return 'decline';if(/\b(change|replace|swap|instead|maathu|mathu|maatha|maathalaama|maathikkuren|mathikkuren|size|colour|color)\b|மாத்த|மாற்ற|வேற|சைஸ்/.test(q))return 'change';if(/\?|\b(if|maybe|think|price|details|evlo|enakku therila)\b|யோசிக்க|எவ்வளவு/.test(q))return 'unclear';if(/^(yes|yeah|confirm|ஆம்|ஆமாம்)[!. ]*$/.test(q.trim()))return 'buy';if(/\b(book(?:\s+pann(?:unga|alam|ikkalam))?|i'll\s+take\s+it|i will take it|eduthukkuren|eduthukuren|confirm my order|place the order|go ahead)\b|எடுத்துக்கறேன்|எடுத்துக்குறேன்|எடுத்துக்கிறேன்|புக் பண்ண|ஆர்டர் போடுங்க/.test(q))return 'buy';return 'unclear';}
+function notice(msg){$('#notice').textContent=msg;}
+function setView(view){state.view=view;$('#online').setAttribute('aria-selected',view==='online');$('#pos').setAttribute('aria-selected',view==='pos');render();}
+const btn=(s,a,id='',cls='secondary')=>'<button type="button" class="'+cls+'" data-action="'+a+'" data-id="'+safe(id)+'">'+safe(s)+'</button>';
+const shell=(title,sub)=>'<p class="eyebrow">ShafLivs Store Official</p><h1>'+title+'</h1><p class="hint">'+sub+'</p>';
+function tabs(values,active,action){return '<div class="tabs">'+values.map(([key,label])=>'<button type="button" aria-selected="'+(key===active)+'" data-action="'+action+'" data-id="'+key+'">'+label+'</button>').join('')+'</div>';}
+function card(o,where){return '<article class="row"><div><span class="badge '+(o.status==='confirmed'?'good':'')+'">'+(o.status==='pending'?'Needs Admin review':o.bill?'Billed':'Confirmed by Admin')+'</span><p><strong>'+safe(o.id)+'</strong> · '+safe(o.name)+'</p><small>'+o.lines.reduce((n,l)=>n+l.q,0)+' pieces · '+safe(signalName[o.signal]||'WhatsApp')+'</small></div><div class="row-right"><p class="amount">'+money(total(o))+'</p>'+btn(where==='pos'?(o.bill?'View bill':o.status==='pending'?'Review order':'Generate bill'):'Open order',where==='pos'&&o.status==='confirmed'?'bill-order':'open-order',o.id)+'</div></article>';}
+function render(){
+ if(state.view==='online'){
+ const filtered=state.orders.filter(o=>state.filter==='all'||o.status===state.filter);
+ $('#app').innerHTML=shell('Online Orders','WhatsApp messages help you review an order. Only Admin can confirm it.')+tabs([['pending','Needs review ('+state.orders.filter(o=>o.status==='pending').length+')'],['confirmed','Confirmed'],['all','All orders']],state.filter,'filter')+'<section class="list">'+(filtered.map(o=>card(o,'online')).join('')||'<p class="panel">No orders in this view.</p>')+'</section><details class="panel sim"><summary><strong>Try a sample customer message</strong></summary><form id="sim"><label for="simText">WhatsApp wording</label><input id="simText" placeholder="e.g. சரி, புக் பண்ணுங்க" required maxlength="160"><div class="actions" style="margin-top:8px"><button class="primary">Add demo order</button></div></form></details>';
+ }else{
+ const recent=state.orders;
+ $('#app').innerHTML=shell('POS / Billing','Start a new bill, or bill the original order without making a second sale.')+tabs([['new','New POS Bill'],['recent','Recent Orders']],state.posTab,'pos-tab')+(state.posTab==='recent'?'<section class="list">'+recent.map(o=>card(o,'pos')).join('')+'</section>':'<div class="cols"><section class="panel"><h2>Product / Combo</h2><form id="posForm"><label for="posSku">Product SKU or combo code</label><input id="posSku" list="skuChoices" placeholder="e.g. SH-L-GRN or CB-06" required><datalist id="skuChoices">'+items.map(i=>'<option value="'+i.id+'">'+safe(i.name)+'</option>').join('')+'<option value="CB-06">Men’s 6-in-1 Combo</option></datalist><button class="primary" style="margin-top:10px">Add to bill</button></form></section><section class="panel"><h2>New POS bill</h2>'+state.posLines.map((x,i)=>'<div class="line"><span>'+safe(x.name)+'</span><span>'+x.q+' × '+money(x.price)+'</span>'+btn('Remove','pos-remove',i,'mini')+'</div>').join('')+'<p class="amount">'+money(state.posLines.reduce((a,l)=>a+l.price*l.q,0))+'</p><button class="primary" data-action="pos-bill" '+(!state.posLines.length?'disabled':'')+'>Preview bill</button></section></div>');
+ }
+}
+function openOrder(id){state.orderId=id;state.edit=clone(get(id));paintDetail();if(!$('#detail').open)$('#detail').showModal();}
+function paintDetail(){
+ const d=state.edit,o=get(state.orderId),diff=total(d)-o.original;
+ const locked=o.status!=='pending', can=!!d.lines.length&&total(d)>=0&&d.lines.every(l=>l.q<=catalog[l.sku].stock);
+ $('#detail').innerHTML='<header class="modal-header"><div><small>ONLINE ORDER · DEMO</small><h2 id="detail-title">'+safe(o.id)+'</h2></div>'+btn('Close','close-detail')+'</header><div class="modal-body"><div class="cols"><section class="panel"><h3>Customer & delivery</h3><p><strong>'+safe(o.name)+'</strong><br>'+safe(o.phone)+'</p><p>'+safe(o.address)+'</p><a class="link" href="https://www.google.com/maps/search/?api=1&amp;query='+encodeURIComponent('Rayakottai Tamil Nadu 635116')+'" target="_blank" rel="noopener">Open area on map ↗</a></section><section class="panel"><h3>Latest WhatsApp message</h3><div class="aside">'+safe(o.text)+'</div><p class="chip" style="margin-top:8px">'+safe(signalName[o.signal])+' · No automatic confirmation</p><label for="orderNote">Internal review note</label><textarea id="orderNote" rows="2" maxlength="400" '+(locked?'readonly':'')+'>'+safe(d.notes)+'</textarea></section></div><section class="panel"><h3>'+(d.combo?'Combo components':'Items')+'</h3>'+(d.combo?'<p class="chip">The original combo discount stays in this demo. Any quantity or item change shows the price difference.</p>':'')+d.lines.map((l,i)=>{const p=catalog[l.sku];return '<div class="line"><div><strong>'+safe(p.name)+'</strong><br><small>'+l.sku+' · '+money(p.price)+' each</small></div><div class="qty">'+(!locked?btn('−','minus',i,'mini'):'')+'<span>'+l.q+'</span>'+(!locked?btn('+','plus',i,'mini')+btn('Swap','swap',i,'mini'):'')+'</div><strong>'+money(p.price*l.q)+'</strong></div>';}).join('')+(!locked?'<form id="addForm"><label for="addSku">Add or replace by SKU</label><div class="actions"><input class="fill" id="addSku" list="detailSkus" placeholder="e.g. SH-L-GRN" required><datalist id="detailSkus">'+items.map(i=>'<option value="'+i.id+'">'+safe(i.name)+'</option>').join('')+'</datalist><button class="primary" id="skuSubmit">Add product</button></div></form>':'')+'<div class="total"><span>Original '+money(o.original)+'</span><span>Change '+(diff>=0?'+':'−')+money(Math.abs(diff))+'</span><strong class="amount">New total '+money(total(d))+'</strong></div>'+(!locked?'<p class="status-note" id="editNotice" role="status">'+(!can?'Order needs items, valid stock and a non-negative total.':'')+'</p>':'')+'</section></div><footer class="modal-footer"><span class="badge '+(locked?'good':'')+'">'+(locked?'Confirmed by Admin':'Awaiting Admin confirmation')+'</span><div class="actions">'+(locked?btn(o.bill?'View / print bill':'Generate bill','bill-order',o.id,'primary'):btn('Save changes','save-draft',o.id)+'<button class="primary" data-action="confirm-order" '+(!can?'disabled':'')+'>Confirm reviewed order</button>')+'</div></footer>';
+ $('#orderNote').addEventListener('input',e=>{state.edit.notes=e.target.value;});state.swap=null;
+}
+function save(confirm){
+ const o=get(state.orderId), d=state.edit;if(!o||o.status!=='pending')return;
+ if(!d.lines.length||total(d)<0||d.lines.some(l=>l.q>catalog[l.sku].stock))return editNotice('Check quantities and stock before saving.');
+ Object.assign(o,clone(d));if(confirm)o.status='confirmed';render();paintDetail();notice(confirm?'Demo order confirmed by Admin. No live order was changed.':'Demo changes saved. Order still needs review.');
+}
+function editNotice(message){const n=$('#editNotice');if(n)n.textContent=message;else notice(message);}
+function changeQty(i,delta){if(state.edit.status!=='pending')return;const l=state.edit.lines[i];if(!l)return;if(l.q+delta>catalog[l.sku].stock)return editNotice('Not enough sample stock.');l.q+=delta;if(l.q<=0)state.edit.lines.splice(i,1);paintDetail();}
+function issueOrder(id){const o=get(id);if(!o||o.status!=='confirmed')return;if(o.bill)return showReceipt(o.bill); const data={source:o.id,name:o.name,lines:o.lines.map(l=>({name:catalog[l.sku].name,q:l.q,price:catalog[l.sku].price})),adjust:o.adjust,total:total(o)};showReceipt(data,()=>{if(!o.bill){o.bill={...data,no:'DEMO-BILL-'+(++state.demoBills)};render();}showReceipt(o.bill);});}
+function previewPOS(){if(!state.posLines.length)return;const data={source:'New POS bill',name:'Walk-in demo',lines:clone(state.posLines),adjust:0,total:state.posLines.reduce((a,l)=>a+l.price*l.q,0)};showReceipt(data,()=>{state.posLines=[];render();showReceipt({...data,no:'DEMO-POS-'+(++state.demoBills)});});}
+function showReceipt(b,issue){
+ const modal=$('#receipt');modal.innerHTML='<header class="modal-header"><h2 id="receipt-title">'+(b.no?'Demo bill':'Bill preview')+'</h2>'+btn('Close','close-receipt')+'</header><div class="modal-body"><article class="receipt"><h2>ShafLivs Store</h2><p class="banner warn">Preview only · Not a tax invoice · No payment collected</p><p>'+safe(b.no||'Not issued')+' · '+safe(b.source)+'<br>'+safe(b.name)+'</p>'+b.lines.map(l=>'<div class="line"><span>'+safe(l.name)+'</span><span>× '+l.q+'</span><strong>'+money(l.price*l.q)+'</strong></div>').join('')+(b.adjust?'<p>Combo price adjustment: '+money(b.adjust)+'</p>':'')+'<p class="amount">Total '+money(b.total)+'</p></article><div class="bill-actions">'+(issue?btn('Issue demo bill','issue','', 'primary'):btn('Print demo bill','print'))+'</div></div>';state.issue=issue;
+ if(!modal.open)modal.showModal();
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const a=b.dataset.action,id=b.dataset.id;
+ if(b.id==='online'||b.id==='pos'){setView(b.id);return;}
+ if(a==='filter'){state.filter=id;render();}
+ if(a==='pos-tab'){state.posTab=id;render();}
+ if(a==='open-order')openOrder(id);
+ if(a==='close-detail')$('#detail').close();
+ if(a==='close-receipt')$('#receipt').close();
+ if(a==='minus'||a==='plus')changeQty(Number(id),a==='plus'?1:-1);
+ if(a==='swap'){state.swap=Number(id);$('#addSku').focus();$('#skuSubmit').textContent='Replace product';editNotice('Enter a different SKU for this item.');}
+ if(a==='save-draft')save(false);
+ if(a==='confirm-order')save(true);
+ if(a==='bill-order')issueOrder(id);
+ if(a==='pos-remove'){state.posLines.splice(Number(id),1);render();}
+ if(a==='pos-bill')previewPOS();
+ if(a==='issue'&&state.issue){const run=state.issue;state.issue=null;run();}
+ if(a==='print')window.print();
+});
+document.addEventListener('submit',e=>{
+ if(!['sim','addForm','posForm'].includes(e.target.id))return;e.preventDefault();
+ if(e.target.id==='sim'){
+  const v=$('#simText').value.trim();if(!v)return;const o={...clone(state.orders[0]),id:'DEMO-WA-'+(3+(state.created++)),status:'pending',text:v,signal:signal(v),lines:seedLines(),adjust:combo.price-baseComponents,original:combo.price,combo:true,bill:null,notes:''};state.orders.unshift(o);state.filter='pending';render();openOrder(o.id);
+ }else if(e.target.id==='addForm'){
+  const sku=$('#addSku').value.trim().toUpperCase(),p=catalog[sku],l=state.edit.lines,swap=state.swap;
+  if(!p)return editNotice('SKU not found. Pick a product from the suggestions.');
+  if(swap!==null&&l[swap]?.sku===sku)return editNotice('Choose a different SKU to replace this item.');
+  const q=swap!==null&&l[swap]?l[swap].q:1,existing=l.find(x=>x.sku===sku);
+  if((existing?.q||0)+q>p.stock)return editNotice('Not enough sample stock for this SKU.');
+  if(swap!==null&&l[swap])l.splice(swap,1);
+  if(existing)existing.q+=q;else l.push({sku,q});paintDetail();
+ }else{
+  const sku=$('#posSku').value.trim().toUpperCase(),p=sku===combo.id?combo:catalog[sku];if(!p)return notice('Enter a valid product SKU or combo code.');
+  const used=new Map();for(const x of [...state.posLines,{id:sku,q:1}])for(const part of (x.id===combo.id?combo.parts:[x.id]))used.set(part,(used.get(part)||0)+x.q);
+  if([...used].some(([k,q])=>q>catalog[k].stock))return notice("Not enough sample stock for this selection.");
+  const existing=state.posLines.find(x=>x.id===sku);if(existing)existing.q++;else state.posLines.push({id:sku,name:p.name,price:p.price,q:1});render();
+ }
+});
+render();
+</script></body></html>
