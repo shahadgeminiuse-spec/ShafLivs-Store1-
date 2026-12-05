@@ -1,9 +1,9 @@
-import {uuid,json,fail,protect,ready,auth,db,own,provider,remote,result} from '../lib/vton.mjs';
+import {uuid,json,fail,protect,ready,auth,db,own,provider,remote,result,previewAuthConfig} from '../lib/vton.mjs';
 export default {fetch:protect(async req=>{
  if(req.method!=='GET')return json({error:'method_not_allowed'},405,{Allow:'GET'});
  const q=new URL(req.url).searchParams;
  if(q.get('availability')==='1'){
-  try{ready();return json({enabled:true});}catch{return json({enabled:false});}
+  try{ready();return json({enabled:true,auth:previewAuthConfig()});}catch{return json({enabled:false});}
  }
  ready();const user=await auth(req),id=q.get('job_id')||'',image=q.get('image')==='1';
  if(!uuid.test(id))throw fail(400,'invalid_job');

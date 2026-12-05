@@ -2,13 +2,22 @@ const colourWords=[['green',/\bgreen\b|பச்சை/i],['red',/\bred\b|சி
 const el=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n};
 const cash=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(n);
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-async function getToken(){
- const auth=window.__SL_DB?.auth;
- if(auth){const t=(await auth.getSession()).data?.session?.access_token;if(t)return t}
- const ref=new URL(window.__SL_SB.url).hostname.split('.')[0];
- let data;try{data=JSON.parse(localStorage.getItem('sb-'+ref+'-auth-token')||'null')}catch{}
- if(!data?.access_token||data.expires_at*1000<=Date.now())throw Error('Sign in to ShafLivs on this preview before generating.');
- return data.access_token;
+let previewSession=null;
+function getToken(){
+ if(!previewSession?.token||previewSession.until<=Date.now())throw Error('Sign in to the separate try-on preview again.');
+ return previewSession.token;
+}
+async function signInPreview(cfg,email,password,signal){
+ const u=new URL(cfg.url);
+ if(!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(u.origin)||u.origin!==cfg.url||
+    u.hostname==='acxhrvrnemkpgzrozlqd.supabase.co')throw Error('Preview sign-in is not configured.');
+ const r=await fetch(u.origin+'/auth/v1/token?grant_type=password',{
+  method:'POST',headers:{apikey:cfg.key,'Content-Type':'application/json'},
+  body:JSON.stringify({email,password}),cache:'no-store',redirect:'error',signal
+ });
+ const z=await r.json().catch(()=>({}));
+ if(!r.ok||!z.access_token||!Number.isFinite(z.expires_in))throw Error('Sign-in failed. Use the test account from the try-on preview project.');
+ return {token:z.access_token,until:Date.now()+z.expires_in*1000,origin:u.origin};
 }
 async function imageFile(f){
  if(!f||!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>16*1024**2)throw Error('Choose a JPG, PNG or WebP photo up to 16 MB.');
@@ -43,7 +52,7 @@ export function tryonFollowUp(text,hasContext=false){
 async function availability(){
  const res=await fetch('/api/tryon-status?availability=1',{cache:'no-store',signal:AbortSignal.timeout(5000)});
  if(!res.ok)throw Error('status unavailable');
- return (await res.json()).enabled===true;
+ return res.json();
 }
 const unavailableTa='இந்த preview-ல photo generation இன்னும் enable ஆகல. அதனால try-on படம் வராது. உங்க photo image provider-க்கு அனுப்பப்படல.';
 const unavailableEn='Photo generation is not enabled in this preview, so a try-on image will not appear. No photo was sent to the image provider.';
@@ -59,7 +68,7 @@ export function mount(log,form){
   if(phase==='ready'){reply(ta?'Preview இந்த chat-ல தயாரா இருக்கு.':'Your preview is ready in this chat.');return}
   try{
    const on=await availability();
-   if(!on){reply(ta?unavailableTa:unavailableEn);return}
+   if(!on.enabled){reply(ta?unavailableTa:unavailableEn);return}
    if(phase==='failed'){reply(ta?'முந்தைய try-on முடியல. மீண்டும் முயற்சி செய்ய Try on a combo அழுத்துங்க.':'The last try-on did not finish. Use Try on a combo to retry.');return}
    reply(ta?'இப்போ active try-on இல்லை. Try on a combo அழுத்தி ஒரு combo select பண்ணுங்க.':'No try-on is running. Tap Try on a combo to select a combo and start.');
   }catch{reply(ta?'இப்போ try-on status-ஐ verify பண்ண முடியல. கொஞ்ச நேரம் கழிச்சு மீண்டும் முயற்சி பண்ணுங்க.':'I could not check try-on status. Please try again shortly.');}
@@ -87,7 +96,34 @@ export function mount(log,form){
   const current=panel;current.append(el('p','Checking try-on availability…'));scroll();
   let on;try{on=await availability()}catch{if(panel===current)current.replaceChildren(el('p','Try-on status could not be checked. Try again shortly.'));phase='failed';return}
   if(panel!==current)return;
-  if(!on){current.replaceChildren(el('p',unavailableEn));phase='disabled';return}
+  if(!on.enabled||!on.auth){current.replaceChildren(el('p',unavailableEn));phase='disabled';return}
+  if(previewSession?.origin!==on.auth.url||previewSession.until<=Date.now()){
+   previewSession=null;showSignIn(c,current,on.auth);return;
+  }
+  showUpload(c,current);
+ }
+ function showSignIn(c,current,config){
+  current.replaceChildren();phase='sign_in';
+  const f=el('form');f.className='sl-vton-controls';
+  const email=el('input');email.type='email';email.required=true;email.setAttribute('aria-label','Preview email');email.autocomplete='username';email.placeholder='Preview email';
+  const pw=el('input');pw.type='password';pw.required=true;pw.setAttribute('aria-label','Preview password');pw.autocomplete='current-password';pw.placeholder='Preview password';
+  const go=el('button','Sign in to try-on preview');go.type='submit';
+  const cancel=el('button','Cancel');cancel.type='button';cancel.onclick=close;
+  const hint=el('p');hint.setAttribute('role','status');
+  f.append(el('p','Use the separate preview test account. Do not enter your live-store admin password.'),email,pw,go,cancel,hint);current.append(f);scroll();
+  f.onsubmit=async e=>{
+   e.preventDefault();if(controller)return;
+   const ctl=new AbortController();controller=ctl;go.disabled=true;
+   let password=pw.value;pw.value='';
+   try{
+    const session=await signInPreview(config,email.value.trim(),password,ctl.signal);
+    if(ctl.signal.aborted||panel!==current)return;
+    previewSession=session;f.reset();showUpload(c,current);
+   }catch(x){if(!ctl.signal.aborted)hint.textContent=x.message||'Preview sign-in failed.'}
+   finally{password='';if(controller===ctl)controller=null;go.disabled=false;}
+  };
+ }
+ function showUpload(c,current){
   current.replaceChildren();phase='awaiting_photo';
   const f=el('form');f.className='sl-vton-controls';
   const pic=el('input');pic.type='file';pic.accept='image/jpeg,image/png,image/webp';pic.required=true;pic.setAttribute('aria-label','Full-body photo');
@@ -128,6 +164,6 @@ export function mount(log,form){
    finally{if(controller===ctl)controller=null;submit.disabled=false;pic.value='';}
   };
  }
- launch.onclick=()=>open();window.addEventListener('pagehide',close);
+ launch.onclick=()=>open();window.addEventListener('pagehide',()=>{previewSession=null;close()});
  return {open,close,hasContext,explainStatus,isFollowUp:tryonFollowUp};
 }

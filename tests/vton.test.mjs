@@ -8,7 +8,7 @@ const jpg=new Uint8Array([255,216,255,217]), page='https://preview.test';
 const header=(u='one')=>({Authorization:'Bearer '+u,Origin:page});
 function req(consent='yes'){const f=new FormData();f.append('request_id',id);f.append('combo_id',kit);f.append('consent',consent);f.append('photo',new Blob([jpg],{type:'image/jpeg'}),'photo.jpg');return new Request(page+'/api/tryon-start',{method:'POST',headers:header(),body:f})}
 test('single provider combo job, async completion, private bytes, disabled and consent gates',async()=>{
- Object.assign(process.env,{VERCEL_ENV:'preview',VTON_ENABLED:'true',VTON_PROVIDER_PRIVACY_VERIFIED:'true',SUPABASE_URL:'https://db.test',SUPABASE_ANON_KEY:'anon',SUPABASE_SERVICE_ROLE_KEY:'test-only',FITROOM_API_KEY:'test-only',VTON_CATALOG_HOSTS:'cat.test',VTON_RESULT_HOSTS:'img.test'});
+ Object.assign(process.env,{VERCEL_ENV:'preview',VTON_ENABLED:'true',VTON_PROVIDER_PRIVACY_VERIFIED:'true',SUPABASE_URL:'https://abcdefghijklmnopqrst.supabase.co',SUPABASE_ANON_KEY:'sb_publishable_test',SUPABASE_SERVICE_ROLE_KEY:'test-only',FITROOM_API_KEY:'test-only',VTON_CATALOG_HOSTS:'cat.test',VTON_RESULT_HOSTS:'img.test'});
  let row=null,submits=0,reads=0;const old=globalThis.fetch;
  globalThis.fetch=async(raw,o={})=>{
   const u=new URL(raw),p=u.pathname,m=o.method||'GET';
@@ -40,6 +40,14 @@ test('single provider combo job, async completion, private bytes, disabled and c
   throw Error(u.href);
  };
  try{
+  const about=()=>status.fetch(new Request(page+'/api/tryon-status?availability=1'));
+  assert.deepEqual(await (await about()).json(),{enabled:true,auth:{url:'https://abcdefghijklmnopqrst.supabase.co',key:'sb_publishable_test'}});
+  process.env.SUPABASE_URL='https://acxhrvrnemkpgzrozlqd.supabase.co';
+  assert.deepEqual(await (await about()).json(),{enabled:false});
+  process.env.SUPABASE_URL='https://abcdefghijklmnopqrst.supabase.co';
+  process.env.SUPABASE_ANON_KEY='sb_secret_no';
+  assert.deepEqual(await (await about()).json(),{enabled:false});
+  process.env.SUPABASE_ANON_KEY='sb_publishable_test';
   process.env.VTON_PROVIDER_PRIVACY_VERIFIED='false';assert.equal((await start.fetch(req())).status,503);process.env.VTON_PROVIDER_PRIVACY_VERIFIED='true';
   process.env.VERCEL_ENV='production';assert.equal((await start.fetch(req())).status,503);process.env.VERCEL_ENV='preview';
   assert.equal((await start.fetch(req('no'))).status,400);
