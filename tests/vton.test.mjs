@@ -56,3 +56,11 @@ test('single provider combo job, async completion, private bytes, disabled and c
   assert.deepEqual(new Uint8Array(await img.arrayBuffer()),jpg);
  }finally{globalThis.fetch=old}
 });
+
+test('photo problem follow-ups route to try-on status, not product search',async()=>{
+ const {tryonFollowUp}=await import('../media/shaflivs-vton.mjs');
+ for(const q of ['Photo vara la','Ella a photo send panna combo selatuku but varala photo','The try-on image is not showing','படம் வரவில்லை'])assert.equal(tryonFollowUp(q),true,q);
+ assert.equal(tryonFollowUp('What happened?',true),true);
+ assert.equal(tryonFollowUp('What happened?',false),false);
+ for(const q of ['Show me product photos','Price','Green shirt'])assert.equal(tryonFollowUp(q),false,q);
+});

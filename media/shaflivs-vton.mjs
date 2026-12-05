@@ -35,19 +35,43 @@ async function parsed(r){
  })[j.error]||'Could not complete this try-on. Please try again.');
  return j;
 }
+export function tryonFollowUp(text,hasContext=false){
+ const photo=/\b(photo|image|picture|pic|selfie|try[ -]?on)\b|போட்டோ|ஃபோட்டோ|படம்/i;
+ const missing=/\b(vara\s*l[ae]?|varala|varalai|varalae|varla|not\s+(?:come|coming|show(?:ing)?|load(?:ing)?|generated|received)|never\s+(?:came|showed)|no\s+(?:photo|image|preview)|missing|stuck|failed|what happened)\b|வரல|வரவில்லை|வரலையே|காணவில்லை|காட்டல/i;
+ return (photo.test(text)&&missing.test(text))||(hasContext&&/^what happened[?!. ]*$|^என்ன ஆச்சு[?!. ]*$/i.test(text.trim()));
+}
+async function availability(){
+ const res=await fetch('/api/tryon-status?availability=1',{cache:'no-store',signal:AbortSignal.timeout(5000)});
+ if(!res.ok)throw Error('status unavailable');
+ return (await res.json()).enabled===true;
+}
+const unavailableTa='இந்த preview-ல photo generation இன்னும் enable ஆகல. அதனால try-on படம் வராது. உங்க photo image provider-க்கு அனுப்பப்படல.';
+const unavailableEn='Photo generation is not enabled in this preview, so a try-on image will not appear. No photo was sent to the image provider.';
 export function mount(log,form){
  const tools=el('div');tools.className='sl-vton-tools';
  const launch=el('button','Try on a combo');launch.type='button';tools.append(launch);form.before(tools);
  const style=el('style','.sl-vton-tools{padding:3px 9px}.sl-vton-tools button,.sl-vton-controls button{border:1px solid #d4c8ad;border-radius:9px;padding:6px 9px;background:#f5ecd9;color:#29231a}.sl-vton-controls{display:grid;gap:7px}.sl-vton-controls img{width:100%;max-width:380px;border-radius:9px}.sl-vton-controls input{max-width:100%}');document.head.append(style);
- let controller,photoURL,panel;
+ let controller,photoURL,panel,phase='idle';
+ const hasContext=()=>phase!=='idle';
+ async function explainStatus(text,reply){
+  const ta=/[\u0B80-\u0BFF]|varala|vara\s*l|varla|panna/i.test(text);
+  if(phase==='processing'){reply(ta?'உங்க try-on படம் உருவாகிட்டு இருக்கு; இதே chat-ல வரும்.':'Your try-on is still generating. It will appear in this chat when ready.');return}
+  if(phase==='ready'){reply(ta?'Preview இந்த chat-ல தயாரா இருக்கு.':'Your preview is ready in this chat.');return}
+  try{
+   const on=await availability();
+   if(!on){reply(ta?unavailableTa:unavailableEn);return}
+   if(phase==='failed'){reply(ta?'முந்தைய try-on முடியல. மீண்டும் முயற்சி செய்ய Try on a combo அழுத்துங்க.':'The last try-on did not finish. Use Try on a combo to retry.');return}
+   reply(ta?'இப்போ active try-on இல்லை. Try on a combo அழுத்தி ஒரு combo select பண்ணுங்க.':'No try-on is running. Tap Try on a combo to select a combo and start.');
+  }catch{reply(ta?'இப்போ try-on status-ஐ verify பண்ண முடியல. கொஞ்ச நேரம் கழிச்சு மீண்டும் முயற்சி பண்ணுங்க.':'I could not check try-on status. Please try again shortly.');}
+ }
  function close(){
-  controller?.abort();controller=null;
+  controller?.abort();controller=null;phase='idle';
   if(photoURL)URL.revokeObjectURL(photoURL);photoURL=null;
   if(panel){panel.querySelectorAll('input').forEach(i=>{if(i.type==='file')i.value=''});panel.remove();panel=null}
  }
  function scroll(){log.scrollTop=log.scrollHeight}
  function open(question=''){
-  close();panel=el('section');panel.className='sl-ai-msg assistant sl-vton-controls';log.append(panel);
+  close();phase='selecting';panel=el('section');panel.className='sl-ai-msg assistant sl-vton-controls';log.append(panel);
   const ta=/[\u0B80-\u0BFF]/.test(question);
   const exact=colourWords.find(([,re])=>re.test(question));
   const all=window.__SL_TRYON_CATALOG?.();
@@ -58,8 +82,13 @@ export function mount(log,form){
   for(const c of combos){const b=el('button',c.name+' · '+cash(c.price));b.type='button';b.onclick=()=>upload(c);panel.append(b)}
   scroll();
  }
- function upload(c){
-  close();panel=el('section');panel.className='sl-ai-msg assistant sl-vton-controls';log.append(panel);
+ async function upload(c){
+  close();phase='checking';panel=el('section');panel.className='sl-ai-msg assistant sl-vton-controls';log.append(panel);
+  const current=panel;current.append(el('p','Checking try-on availability…'));scroll();
+  let on;try{on=await availability()}catch{if(panel===current)current.replaceChildren(el('p','Try-on status could not be checked. Try again shortly.'));phase='failed';return}
+  if(panel!==current)return;
+  if(!on){current.replaceChildren(el('p',unavailableEn));phase='disabled';return}
+  current.replaceChildren();phase='awaiting_photo';
   const f=el('form');f.className='sl-vton-controls';
   const pic=el('input');pic.type='file';pic.accept='image/jpeg,image/png,image/webp';pic.required=true;pic.setAttribute('aria-label','Full-body photo');
   const label=el('label');const consent=el('input');consent.type='checkbox';consent.required=true;
@@ -74,7 +103,7 @@ export function mount(log,form){
     await getToken();
     const blob=await imageFile(pic.files?.[0]);if(signal.aborted)return;
     const fd=new FormData();fd.append('request_id',id);fd.append('combo_id',c.id);fd.append('consent','yes');fd.append('photo',blob,'model.jpg');pic.value='';
-    status.textContent='Stitching your combo, please wait 15-20 seconds…';
+    phase='processing';status.textContent='Stitching your combo, please wait 15-20 seconds…';
     let started;try{started=await parsed(await request('/api/tryon-start',{method:'POST',body:fd},signal))}finally{fd.delete('photo')}
     if(started.job_id!==id)throw Error('Could not match the try-on job.');
     const deadline=Date.now()+120000;
@@ -91,14 +120,14 @@ export function mount(log,form){
      const output=await asset.blob();if(signal.aborted)return;
      photoURL=URL.createObjectURL(output);const img=el('img');img.src=photoURL;img.alt=c.name+' AI style preview';
      const clear=el('button','Clear preview');clear.type='button';clear.onclick=close;
-     panel.replaceChildren(img,el('p','AI style preview of the shirt and pants only. Not a fit or exact colour guarantee.'),clear);
+     phase='ready';panel.replaceChildren(img,el('p','AI style preview of the shirt and pants only. Not a fit or exact colour guarantee.'),clear);
      const link=el('a','View combo in store');link.href='#/combo/'+encodeURIComponent(c.id);panel.append(link);scroll();return;
     }
-    if(!signal.aborted)status.textContent='This is taking longer than expected. No order was placed.';
-   }catch(x){if(!signal.aborted)status.textContent=x.message||'Try-on temporarily unavailable.'}
+    if(!signal.aborted){phase='failed';status.textContent='This is taking longer than expected. No order was placed.';}
+   }catch(x){if(!signal.aborted){phase='failed';status.textContent=x.message||'Try-on temporarily unavailable.'}}
    finally{if(controller===ctl)controller=null;submit.disabled=false;pic.value='';}
   };
  }
  launch.onclick=()=>open();window.addEventListener('pagehide',close);
- return {open,close};
+ return {open,close,hasContext,explainStatus,isFollowUp:tryonFollowUp};
 }

@@ -1,7 +1,11 @@
 import {uuid,json,fail,protect,ready,auth,db,own,provider,remote,result} from '../lib/vton.mjs';
 export default {fetch:protect(async req=>{
  if(req.method!=='GET')return json({error:'method_not_allowed'},405,{Allow:'GET'});
- ready();const user=await auth(req),q=new URL(req.url).searchParams,id=q.get('job_id')||'',image=q.get('image')==='1';
+ const q=new URL(req.url).searchParams;
+ if(q.get('availability')==='1'){
+  try{ready();return json({enabled:true});}catch{return json({enabled:false});}
+ }
+ ready();const user=await auth(req),id=q.get('job_id')||'',image=q.get('image')==='1';
  if(!uuid.test(id))throw fail(400,'invalid_job');
  const [j]=await db('vton_jobs',{...own(id,user),select:'status,result_url,provider_task_id,expires_at'});
  if(!j)throw fail(404,'job_not_found');if(Date.parse(j.expires_at)<=Date.now())throw fail(410,'preview_expired');

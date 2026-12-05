@@ -8623,6 +8623,11 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
     message("assistant","வணக்கம்! 👋 ShafLivs Store-க்கு வரவேற்கிறோம். Shirts, combos, size, colour, price, stock அல்லது order பற்றி என்ன வேண்டுமானாலும் கேளுங்கள். நான் உதவுகிறேன்.");
     form.addEventListener("submit",async function(ev){
       ev.preventDefault();const text=String(input.value||"").trim();if(!text||busy)return;
+      if(comboTryOn && comboTryOn.isFollowUp(text,comboTryOn.hasContext())){
+        input.value="";message("user",text);
+        void comboTryOn.explainStatus(text,(reply)=>message("assistant",reply));
+        return;
+      }
       if(comboTryOn && /try[ -]?on|virtual fit|try this (?:combo|look)|போட்டா எப்படி|அணிந்தா எப்படி/i.test(text)){
         input.value="";message("user",text);comboTryOn.open(text);return;
       }
