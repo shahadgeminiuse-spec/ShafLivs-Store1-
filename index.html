@@ -1070,10 +1070,10 @@ function shopPage(catSlug,q){
 function combosPage(){
   return '<section class="page"><div class="wrap"><p class="eyebrow">Best value</p><h1 class="page-title">Combos</h1>'+(state.combos.length?'<div class="grid3">'+state.combos.map(comboTile).join("")+'</div>':emptyBox("Our first combos are on the way","Complete looks will appear here soon. Meanwhile, shop single products.")) +'</div></section>'+footer();
 }
-function gallery(imgs,videos,name){
+function gallery(imgs,videos,name,linkedPhotos=[]){
   var media=imgs.map(function(u){return {t:"i",u:u}}).concat(videos.map(function(u){return {t:"v",u:u}}));
   if(!media.length)return '<div class="gal-main"><div class="ph">Photo coming soon</div></div>';
-  return '<div class="gal-main" id="galMain">'+mediaEl(media[0],name,1)+'</div>'+(media.length>1?'<div class="thumbs" role="tablist">'+media.map(function(m,i){return '<button role="tab" aria-selected="'+(i===0)+'" class="'+(i===0?'on':'')+'" data-m="'+i+'" aria-label="'+(m.t==="v"?"Video":"Photo "+(i+1))+'">'+(m.t==="i"?'<img src="'+esc(m.u)+'" alt="" loading="lazy">':'<span style="display:grid;place-items:center;height:100%;font-size:11px;font-weight:600">▶ Video</span>')+'</button>'}).join("")+'</div>':'')+'<script type="application/json" id="galData">'+JSON.stringify(media).replace(/</g,"\\u003c")+'<\/script>';
+  return '<div class="gal-main" id="galMain">'+mediaEl(media[0],name,1)+'</div>'+(media.length>1&&media.some(function(m){return m.t==="v"||!linkedPhotos.includes(m.u)})?'<div class="thumbs" role="tablist">'+media.map(function(m,i){if(m.t==="i"&&linkedPhotos.includes(m.u))return "";return '<button role="tab" aria-selected="'+(i===0)+'" class="'+(i===0?'on':'')+'" data-m="'+i+'" aria-label="'+(m.t==="v"?"Video":"Photo "+(i+1))+'">'+(m.t==="i"?'<img src="'+esc(m.u)+'" alt="" loading="lazy">':'<span style="display:grid;place-items:center;height:100%;font-size:11px;font-weight:600">▶ Video</span>')+'</button>'}).join("")+'</div>':'')+'<script type="application/json" id="galData">'+JSON.stringify(media).replace(/</g,"\\u003c")+'<\/script>';
 }
 function mediaEl(m,name,i){return m.t==="v"?'<video src="'+esc(m.u)+'" controls playsinline muted loop autoplay preload="metadata"></video>':'<img src="'+esc(m.u)+'" alt="'+esc(name)+' — photo '+i+'" fetchpriority="high">'}
 
@@ -1096,30 +1096,36 @@ function wireSingleChoices(){
  var host=$('[data-sf-product]');if(!host)return;
  var p=state.products.find(function(x){return x.id===host.dataset.sfProduct});if(!p)return;
  var colors=sfColors(p),color=colors.length===1?colors[0]:'',size='';
+ var swatches=$('[data-sf-swatches]');
  var hasSizes=p.variants.some(function(v){return sfOpt(v.size)});
  var panel=host.closest('.pd-copy'),galleryMain=$("#galMain"),selectColourPhoto=function(){
    if(!galleryMain||!(p.photoColours||[]).some(function(row){return row.colours.length}))return;
    var photo=p.images.find(function(url){return p.photoColours.some(function(row){return row.url===url&&row.colours.some(function(tag){return sfOpt(tag).toLowerCase()===sfOpt(color).toLowerCase()})})})||p.images[0];
    if(photo)galleryMain.dispatchEvent(new CustomEvent('shaf:colour-photo',{detail:photo}));
- },buttons=$('[data-buyp],[data-addp]',panel),stock=$('.stock',panel),price=$('.price',panel);
+ },buttons=$$('[data-buyp],[data-addp]',panel),stock=$('.stock',panel),price=$('.price',panel);
  function paint(){
    var sizes=uniq(sfColorRows(p,color).map(function(v){return sfOpt(v.size)}).filter(Boolean));
    var chosen=sfResolve(p,color,size);
-   host.innerHTML=(colors.length?'<p class="stock" style="margin:0 0 5px">Colour'+(color?' · '+esc(color):'')+'</p><div class="sizes" role="group" aria-label="Choose colour">'+colors.map(function(c){
-       return '<button type="button" data-sf-color="'+esc(c)+'" aria-label="'+esc(c)+'" title="'+esc(c)+'" aria-pressed="'+(color===c)+'" class="'+(color===c?'on':'')+'" style="display:inline-grid;place-items:center;width:42px;height:42px;min-width:42px;border-radius:50%;padding:7px"><span aria-hidden="true" style="width:21px;height:21px;border:1px solid #79747a;border-radius:50%;background:'+sfSwatch(c)+'"></span></button>';
-   }).join('')+'</div>':'')+(hasSizes?'<p class="stock" style="margin:5px 0">'+(/pants?|jeans|trousers|chinos/i.test(p.category?.name||'')?'Choose waist size':'Choose size')+'</p><div class="sizes" role="group" aria-label="Choose size">'+(sizes.length?sizes.map(function(s){return '<button type="button" data-sf-size="'+esc(s)+'" aria-pressed="'+(size===s)+'" class="'+(size===s?'on':'')+'" '+(sfResolve(p,color,s)?'':'disabled')+'>'+esc(s)+'</button>'}).join(''):(colors.length&&!color?'Choose a colour first.':'No sizes available.'))+'</div>':'');
+   if(swatches)swatches.innerHTML='<p class="stock" aria-live="polite" style="margin:0 0 5px">Colour'+(color?' · '+esc(color):'')+'</p><div class="sizes" role="group" aria-label="Choose colour">'+colors.map(function(c){
+       return '<button type="button" data-sf-color="'+esc(c)+'" aria-label="'+esc(c)+'" title="'+esc(c)+'" aria-pressed="'+(color===c)+'" class="'+(color===c?'on':'')+'" style="display:inline-grid;place-items:center;width:48px;height:48px;min-width:48px;border-radius:50%;padding:6px"><span aria-hidden="true" style="width:31px;height:31px;border:1px solid #79747a;border-radius:50%;background:'+sfSwatch(c)+'"></span></button>';
+   }).join('')+'</div>';
+   host.innerHTML=(hasSizes?'<p class="stock" style="margin:5px 0">'+(/pants?|jeans|trousers|chinos/i.test(p.category?.name||'')?'Choose waist size':'Choose size')+'</p><div class="sizes" role="group" aria-label="Choose size">'+(sizes.length?sizes.map(function(s){return '<button type="button" data-sf-size="'+esc(s)+'" aria-pressed="'+(size===s)+'" class="'+(size===s?'on':'')+'" '+(sfResolve(p,color,s)?'':'disabled')+'>'+esc(s)+'</button>'}).join(''):(colors.length&&!color?'Choose a colour first.':'No sizes available.'))+'</div>':'');
    buttons.forEach(function(b){b.disabled=!chosen;if(chosen)b.dataset.variant=chosen.id;else delete b.dataset.variant});
    if(stock)stock.textContent=chosen?chosen.stock+' available':!p.stock?'No stock available':colors.length&&!color?'Choose a colour':hasSizes?'Choose an available size':'Combination unavailable';
    if(price)price.innerHTML=chosen?priceHtml(chosen.selling_price,chosen.mrp):priceHtml(p.price,p.mrp);
  }
- host.addEventListener('click',function(event){
+ function chooseOneSize(){var rows=sfColorRows(p,color).filter(function(v){return v.stock>0});var s=rows.length===1?sfOpt(rows[0].size):'';return /^(one size|free size)$/i.test(s)?s:'';}
+ function pick(event){
    var b=event.target.closest('button');if(!b||b.disabled)return;
-   if(b.hasAttribute('data-sf-color')){color=b.dataset.sfColor;if(!sfResolve(p,color,size))size='';selectColourPhoto();}
+   if(b.hasAttribute('data-sf-color')){color=b.dataset.sfColor;if(!sfResolve(p,color,size))size=chooseOneSize();selectColourPhoto();}
    else if(b.hasAttribute('data-sf-size')){if(!sfResolve(p,color,b.dataset.sfSize))return;size=b.dataset.sfSize;}
    else return;
    var key=b.hasAttribute('data-sf-color')?'sfColor':'sfSize',value=b.dataset[key];paint();
-   $('button',host).find(function(x){return x.dataset[key]===value})?.focus({preventScroll:true});
- });
+   $$('button',key==='sfColor'?swatches:host).find(function(x){return x.dataset[key]===value})?.focus({preventScroll:true});
+ }
+ host.addEventListener('click',pick);
+ if(swatches)swatches.addEventListener('click',pick);
+ if(color)size=chooseOneSize();
  paint();
  selectColourPhoto();
 }
@@ -1128,23 +1134,28 @@ function productDescription(p){
  var english=String(p.description||'').trim(),ta=p.details?.description_ta;
  if(!english)return '';
  var translated=ta&&p.details.description_ta_source===english;
- return '<div class="catalog-copy"><p class="desc" id="catalogDescription" lang="en" style="white-space:pre-line">'+esc(english)+'</p>'+
- (translated?'<button type="button" class="back" data-description-translate aria-controls="catalogDescription" aria-pressed="false" style="margin:0 0 10px">Translate to தமிழ்</button>':'')+'</div>';
+ return '<section class="catalog-copy" aria-labelledby="catalogDescriptionTitle" style="margin:24px 0 16px;padding:clamp(16px,4vw,26px);border:1px solid var(--line,var(--text2));background:var(--bg2);border-radius:16px"><div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px"><h2 id="catalogDescriptionTitle" style="margin:0;font-size:clamp(20px,5vw,27px)">Description</h2>'+
+ (translated?'<button type="button" class="back" data-description-translate aria-controls="catalogDescription" aria-pressed="false" style="margin:0;min-height:44px">Translate to தமிழ்</button>':'')+'</div><p class="desc" id="catalogDescription" lang="en" style="margin:0;max-width:70ch;white-space:pre-line">'+esc(english)+'</p></section>';
 }
 function productPage(slug){
   var p=productBySlug(slug);
   if(!p)return notFound();
   track("product_view",p.id);
+  var options=sfColors(p),linkedPhotos=(p.photoColours||[]).filter(function(row){return row.colours.some(function(c){return options.some(function(option){return sfOpt(option).toLowerCase()===sfOpt(c).toLowerCase()})})}).map(function(row){return row.url});
   var specs=[["Category",p.category&&p.category.name],["Colour",colorsText(p)],["Sizes",sizesText(p)],["Fabric",p.details.fabric],["Details",highlights(p)],["Care",p.details.wash_care],["Brand",p.brand]].filter(function(s){return s[1]});
   var inCombos=state.combos.filter(function(c){return c.items.some(function(i){return i.product.id===p.id})});
-  return '<section class="page"><div class="wrap"><button class="back" data-back>← Back</button><div class="pd"><div class="catalog-detail-media">'+catalogSoldBadge(p)+gallery(p.images,p.videos,p.name)+'</div><div class="pd-copy"><p class="eyebrow">'+esc(p.category?p.category.name:"ShafLivs")+'</p><h1>'+esc(p.name)+'</h1>'+productDescription(p)+'<div class="price">'+priceHtml(p.price,p.mrp)+'</div><p class="stock">'+(p.stock?(p.stock<=3?"Hurry — only "+p.stock+" left":"In stock") :"No stock available")+'</p>'+sizePicker(p)+'<div class="buy-row"><button class="btn" data-buyp="'+esc(p.id)+'" '+(p.variants.length===1?'data-variant="'+esc(p.variants[0].id)+'"':'')+' '+(p.stock?'':'disabled')+'>'+(p.stock?'Buy Now':'Sold out')+'</button><button class="btn outline" data-addp="'+esc(p.id)+'" '+(p.variants.length===1?'data-variant="'+esc(p.variants[0].id)+'"':'')+' '+(p.stock?'':'disabled')+'>Add to bag</button><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I'm interested in: "+p.name))+'" target="_blank" rel="noopener">Ask on WhatsApp</a></div>'+(specs.length?'<dl class="specs">'+specs.map(function(s){return '<div><dt>'+esc(s[0])+'</dt><dd>'+esc(s[1])+'</dd></div>'}).join("")+'</dl>':'')+(inCombos.length?'<div class="inside"><p class="eyebrow" style="margin:0 0 8px">Also in these combos</p>'+inCombos.map(function(c){return '<a href="#/combo/'+encodeURIComponent(c.id)+'">'+(c.images[0]?'<img src="'+esc(c.images[0])+'" alt="">':'<div></div>')+'<div><strong>'+esc(c.name)+'</strong><small>'+money(c.selling_price)+' · '+c.items.length+' pieces</small></div></a>'}).join("")+'</div>':'')+'<p class="hint">Colours can look slightly different on screens. Not sure about size? Message us before ordering.</p></div></div></div></section>'+productRelated(p)+footer();
+  return '<section class="page"><div class="wrap"><button class="back" data-back>← Back</button><div class="pd"><div class="catalog-detail-media">'+catalogSoldBadge(p)+gallery(p.images,p.videos,p.name,linkedPhotos)+(options.length?'<div class="single-choices product-swatches" data-sf-swatches style="margin:12px 0"></div>':'')+'</div><div class="pd-copy"><p class="eyebrow">'+esc(p.category?p.category.name:"ShafLivs")+'</p><h1>'+esc(p.name)+'</h1><div class="price">'+priceHtml(p.price,p.mrp)+'</div><p class="stock">'+(p.stock?(p.stock<=3?"Hurry — only "+p.stock+" left":"In stock") :"No stock available")+'</p>'+sizePicker(p)+'<div class="buy-row"><button class="btn" data-buyp="'+esc(p.id)+'" '+(p.variants.length===1?'data-variant="'+esc(p.variants[0].id)+'"':'')+' '+(p.stock?'':'disabled')+'>'+(p.stock?'Buy Now':'Sold out')+'</button><button class="btn outline" data-addp="'+esc(p.id)+'" '+(p.variants.length===1?'data-variant="'+esc(p.variants[0].id)+'"':'')+' '+(p.stock?'':'disabled')+'>Add to bag</button><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I'm interested in: "+p.name))+'" target="_blank" rel="noopener">Ask on WhatsApp</a></div>'+(specs.length?'<dl class="specs">'+specs.map(function(s){return '<div><dt>'+esc(s[0])+'</dt><dd>'+esc(s[1])+'</dd></div>'}).join("")+'</dl>':'')+(inCombos.length?'<div class="inside"><p class="eyebrow" style="margin:0 0 8px">Also in these combos</p>'+inCombos.map(function(c){return '<a href="#/combo/'+encodeURIComponent(c.id)+'">'+(c.images[0]?'<img src="'+esc(c.images[0])+'" alt="">':'<div></div>')+'<div><strong>'+esc(c.name)+'</strong><small>'+money(c.selling_price)+' · '+c.items.length+' pieces</small></div></a>'}).join("")+'</div>':'')+'<p class="hint">Colours can look slightly different on screens. Not sure about size? Message us before ordering.</p></div></div>'+productDescription(p)+'</div></section>'+productRelated(p)+footer();
 }
 /* Below a product: other active products from the same category (real data only) */
 function productRelated(p){
   var catId=p.category&&p.category.id;
   var active=state.products.filter(function(x){return x.id!==p.id&&x.status==="active"});
-  var same=catId?active.filter(function(x){return x.category&&x.category.id===catId}):[];
-  var similar=same.concat(active.filter(function(x){return !same.some(function(y){return y.id===x.id})})).slice(0,6);
+  var groups=new Map();
+  active.forEach(function(x){var key=x.category?.id||'';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x)});
+  var own=groups.get(catId||'')||[];groups.delete(catId||'');
+  if(!groups.size)return '';
+  var pools=Array.from(groups.values()).concat(own.length?[own.slice(0,2)]:[]),similar=[];
+  while(similar.length<6&&pools.some(function(pool){return pool.length})){pools.forEach(function(pool){if(pool.length&&similar.length<6)similar.push(pool.shift())});}
   if(!similar.length)return '';
   return '<section class="sec related"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">You may also like</p><h2>Similar Products</h2></div><a class="link" href="#/shop">Explore all →</a></div><div class="grid">'+similar.map(tile).join("")+'</div></div></section>';
 }
@@ -1186,6 +1197,9 @@ function route(){
   if(/^(admin|\/admin|\/staff|\/insights|insights)/i.test(h)){location.reload();return}
   if(parts[0]==="cart"){location.replace("#/");openBag();return}
   if(!state.loaded){if(state.error){app.innerHTML=errorPage();$("#retry").onclick=boot}return}
+  if(parts[0]==="product"){if(state.lastStoreHash&&!state.lastStoreHash.startsWith("#/product/"))state.productReturnHash=state.lastStoreHash;}
+  else state.productReturnHash="";
+  state.lastStoreHash=location.hash||"#/";
   var html;
   switch(parts[0]){
     case "shop":html=shopPage(parts[1]&&decodeURIComponent(parts[1]),q);break;
@@ -1220,11 +1234,11 @@ function wire(){
   $$("[data-quick]").forEach(function(b){b.onclick=function(e){e.preventDefault();addToBag("v:"+b.dataset.quick,b.dataset.name)}});
   $$("[data-addc]").forEach(function(b){b.onclick=function(){addToBag("c:"+b.dataset.addc)}});
   $$("[data-buyc]").forEach(function(b){b.onclick=function(){if(addToBag("c:"+b.dataset.buyc)){closeBag();location.hash="#/checkout"}}});
-  $(".sizes").filter(function(g){return !g.closest(".single-choices")}).forEach(function(g){$("button",g).forEach(function(b){b.onclick=function(){$$("button",g).forEach(function(x){x.classList.remove("on");x.setAttribute("aria-checked","false")});b.classList.add("on");b.setAttribute("aria-checked","true")}})});
+  $$(".sizes").filter(function(g){return !g.closest(".single-choices")}).forEach(function(g){$$("button",g).forEach(function(b){b.onclick=function(){$$("button",g).forEach(function(x){x.classList.remove("on");x.setAttribute("aria-checked","false")});b.classList.add("on");b.setAttribute("aria-checked","true")}})});
   $$("[data-openbag]").forEach(function(b){b.onclick=openBag});
-  $$("[data-back]").forEach(function(b){b.onclick=function(){if(history.length>1)history.back();else location.hash="#/shop"}});
+  $$("[data-back]").forEach(function(b){b.onclick=function(){if(location.hash.startsWith("#/product/"))location.hash=state.productReturnHash||"#/shop";else if(history.length>1)history.back();else location.hash="#/shop"}});
   var gd=$("#galData");if(gd){var media=JSON.parse(gd.textContent),main=$("#galMain"),name=($("h1")||{}).textContent||"",cur=0;
-    var sel=function(i){cur=i;main.innerHTML=mediaEl(media[i],name,i+1);$$(".thumbs button").forEach(function(t,k){t.classList.toggle("on",k===i);t.setAttribute("aria-selected",k===i)});var im=$("img",main);if(im)im.onclick=function(){openZoom(im.src,im.alt)}};
+    var sel=function(i){cur=i;main.innerHTML=mediaEl(media[i],name,i+1);$$(".thumbs button").forEach(function(t){var on=Number(t.dataset.m)===i;t.classList.toggle("on",on);t.setAttribute("aria-selected",on)});var im=$("img",main);if(im)im.onclick=function(){openZoom(im.src,im.alt)}};
     $$(".thumbs button").forEach(function(t){t.onclick=function(){sel(Number(t.dataset.m))}});
     main.addEventListener("shaf:colour-photo",function(e){var i=media.findIndex(function(m){return m.t==="i"&&m.u===e.detail});if(i>=0&&i!==cur)sel(i)});
     var im0=$("img",main);if(im0)im0.onclick=function(){openZoom(im0.src,im0.alt)};
@@ -4021,7 +4035,7 @@ const field = (label,name,type='text',value='',extra='') => `<div class="field">
 const tableEmpty = n => `<tr><td colspan="${n}" class="muted">No records found.</td></tr>`;
 
 function normalizeProduct(p){
-  const vars=(p.product_variants||[]).filter(v=>v.is_active!==false).map(v=>({...v,stock_quantity:Number(v.stock_levels?.[0]?.quantity ?? v.stock_levels?.quantity ?? 0),purchase_cost:Number(v.variant_costs?.[0]?.purchase_cost ?? 0)}));
+  const vars=(p.product_variants||[]).filter(v=>v.is_active!==false).map(v=>({...v,stock_quantity:Number(v.stock_levels?.[0]?.quantity ?? v.stock_levels?.quantity ?? 0),purchase_cost:Number(v.variant_costs?.[0]?.purchase_cost ?? v.variant_costs?.purchase_cost ?? 0)}));
   // Use a priced variant for the storefront's "from" price; never show ₹0
   // merely because the first variant is incomplete.
   const priced=vars.filter(v=>Number(v.selling_price)>0).sort((a,b)=>Number(a.selling_price)-Number(b.selling_price));
@@ -4031,7 +4045,7 @@ function normalizeProduct(p){
 }
 async function fetchNormalizedProducts(activeOnly=false){
  const variantSelect=activeOnly?'id,sku,barcode,size,color,selling_price,mrp,gst_rate,hsn_code,is_active,stock_levels(quantity)':'id,sku,barcode,size,color,selling_price,mrp,gst_rate,hsn_code,is_active,variant_costs(purchase_cost,minimum_selling_price),stock_levels(quantity)';
- const q=db.from('products').select(`*,categories(name),product_variants(${variantSelect}),product_images(image_url,is_primary,position),product_details(highlights,fabric,wash_care),product_showcase_videos(id,video_url,poster_url,duration_seconds,position)`).order('created_at',{ascending:false});
+ const q=db.from('products').select(`*,categories(name),product_variants(${variantSelect}),product_images(image_url,is_primary,position),product_details(highlights,fabric,wash_care,description_ta,description_ta_source),product_showcase_videos(id,video_url,poster_url,duration_seconds,position)`).order('created_at',{ascending:false});
  if(activeOnly) q.eq('status','active');
  const {data,error}=await q;
  if(error) throw error;
@@ -5122,7 +5136,7 @@ async function renderProductForm(root,p=null){
    <div class="field"><label>Product name *</label><input name="name" required value="${esc(p?.name||'')}"></div><div class="field"><label>Category *</label><select name="category_id" required><option value="">Select category</option>${cats.map(c=>`<option value="${c.id}" ${p?.category_id===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
    ${field('Brand','brand','text',p?.brand||'')}${field('SKU / Barcode','sku','text',v.sku||'')}${field('Selling price (₹) *','selling_price','number',v.selling_price??'','min="0" step="0.01" required')}${field('Purchase cost (₹) *','purchase_cost','number',v.purchase_cost??'','min="0" step="0.01" required')}${field('MRP (₹)','mrp','number',v.mrp??'','min="0" step="0.01"')}${field('GST %','gst_rate','number',v.gst_rate??0,'min="0" max="100" step="0.01"')}${field('Opening / current stock','quantity','number',v.stock_quantity??0,'min="0" step="1"')}${field('Size','size','text',v.size||'')}${field('Colour','color','text',v.color||'')}${field('HSN code','hsn_code','text',v.hsn_code||'')}
    <div class="field"><label>Status</label><select name="status"><option value="draft" ${p?.status==='draft'?'selected':''}>Draft</option><option value="active" ${!p||p.status==='active'?'selected':''}>Active</option><option value="archived" ${p?.status==='archived'?'selected':''}>Archived</option></select></div><div class="field"><label>Featured</label><select name="is_featured"><option value="false" ${!p?.is_featured?'selected':''}>No</option><option value="true" ${p?.is_featured?'selected':''}>Yes</option></select></div>
-   <div class="field full"><label>Description (English)</label><textarea name="description">${esc(p?.description||'')}</textarea><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn outline" data-ai-description onclick="shafDraftDescription(this)">✨ Generate with AI</button><small class="muted" data-ai-description-status role="status">Uses your photos and product details. Review and edit before saving.</small></div></div><div class="field full"><label>Keywords / Highlights (comma separated)</label><input name="keywords" value="${esc((details.highlights||[]).join(', '))}" placeholder="cotton, kurti, casual wear, summer"><small class="muted">Saved to the existing product_details.highlights field.</small></div><div class="field"><label>Fabric</label><input name="fabric" value="${esc(details.fabric||'')}" placeholder="Cotton, rayon, silk…"></div><div class="field"><label>Wash care</label><input name="wash_care" value="${esc(details.wash_care||'')}" placeholder="Gentle wash, hand wash…"></div>
+   <div class="field full"><label>Description (English)</label><textarea name="description">${esc(p?.description||'')}</textarea><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn outline" data-ai-description onclick="shafDraftDescription(this)">✨ Generate with AI</button><small class="muted" data-ai-description-status role="status">Uses your photos and product details. Review and edit before saving.</small></div></div><div class="field full"><label for="productDescriptionTamil">Description (தமிழ்) · optional</label><textarea id="productDescriptionTamil" name="description_tamil">${esc(details.description_ta_source===String(p?.description||'').trim()?details.description_ta||'':'')}</textarea><small class="muted">Edit the Tamil text here, or leave blank to try automatic translation.</small></div><div class="field full"><label>Keywords / Highlights (comma separated)</label><input name="keywords" value="${esc((details.highlights||[]).join(', '))}" placeholder="cotton, kurti, casual wear, summer"><small class="muted">Saved to the existing product_details.highlights field.</small></div><div class="field"><label>Fabric</label><input name="fabric" value="${esc(details.fabric||'')}" placeholder="Cotton, rayon, silk…"></div><div class="field"><label>Wash care</label><input name="wash_care" value="${esc(details.wash_care||'')}" placeholder="Gentle wash, hand wash…"></div>
    <div class="field full"><label>Product photos</label><input name="product_image_files" id="productImageFiles" type="file" accept="image/*" multiple><div id="adminProductImagePreview" class="media-preview-grid" style="margin-top:8px"></div><small class="muted">Choose “Use as cover” for the storefront cover. Set Photo colour to show a matching photo when a customer picks a colour.</small></div><div class="field full"><label>Product showcase videos (multiple)</label><input name="product_video_files" id="productVideoFiles" type="file" accept="video/*" multiple onchange="previewAdminProductVideos(this)"><div id="adminProductVideoPreview" class="media-preview-grid" style="margin-top:8px">${existingShowcaseVideos.map((x,i)=>`<div class="media-item" data-video-id="${esc(x.id)}"><video controls playsinline preload="metadata" style="max-width:220px;width:100%;border-radius:10px" src="${esc(x.video_url)}"></video><small class="muted">Saved video ${i+1}</small><button type="button" class="btn danger" onclick="deleteProductShowcaseVideo('${esc(x.id)}','${esc(p.id)}')">Remove</button></div>`).join('')}</div><small class="muted">Select multiple videos. Each video: up to 100 MB and 31 seconds. Newly selected videos are added; remove any saved video individually. Existing videos remain unless removed.</small>${p?.id?`<div style="margin-top:8px"><button type="button" class="btn outline" onclick="manageProductVideos('${p.id}')">Manage uploaded videos</button></div>`:`<small class="muted">Save the product first to manage uploaded videos.</small>`}</div>
    <div class="field full"><label>Or image URL (optional)</label><input name="image_url" value="" placeholder="https://..."></div><div class="field full"><button class="btn" type="submit">Save product</button><p id="productSaveMsg" class="muted"></p></div></form>`);
   sfCoverMount(root.querySelector('#productFormV2'),'product',p?.id||null,existingPhotos,p?.variants||[]);
@@ -5195,6 +5209,10 @@ async function shafDraftDescription(btn){
 async function shafTamilFields(form,productId,description){
  const english=String(description||'').trim();
  if(!english)return {fields:{description_ta:null,description_ta_source:null},warning:false};
+ const manual=form.elements.namedItem('description_tamil');
+ const entered=String(manual?.value||'').trim();
+ const englishField=form.elements.namedItem('description');
+ if(entered&&(entered!==manual.defaultValue.trim()||english===String(englishField?.defaultValue||'').trim()))return {fields:{description_ta:entered,description_ta_source:english},warning:false};
  const ai=form.shafCopyDraft;
  if(ai?.english===english&&ai.tamil)return {fields:{description_ta:ai.tamil,description_ta_source:english},warning:false};
  try{
@@ -5206,7 +5224,7 @@ async function shafTamilFields(form,productId,description){
 }
 
 async function saveProductV2(ev,id,variantId){
- ev.preventDefault();const f=ev.target,fd=new FormData(f),msg=document.getElementById('productSaveMsg');if(f.querySelector('[data-ai-description]')?.disabled){msg.textContent='Wait for the AI draft, then review and save.';return;}if(f.dataset.saving==='1')return;f.dataset.saving='1';msg.textContent='Saving product and photos…';
+ ev.preventDefault();const f=ev.target,fd=new FormData(f),msg=document.getElementById('productSaveMsg');if(f.querySelector('[data-ai-description]')?.disabled){msg.textContent='Wait for the AI draft, then review and save.';return;}if(f.dataset.saving==='1'||f.dataset.createdProduct)return;f.dataset.saving='1';msg.style.color='';msg.textContent='Saving product and photos…';
  const name=String(fd.get('name')).trim(),category_id=fd.get('category_id');
  const variant={sku:String(fd.get('sku')||'').trim()||null,selling_price:Number(fd.get('selling_price')),purchase_cost:Number(fd.get('purchase_cost')),mrp:fd.get('mrp')?Number(fd.get('mrp')):null,gst_rate:Number(fd.get('gst_rate')||0),quantity:Number(fd.get('quantity')||0),size:String(fd.get('size')||'').trim()||null,color:String(fd.get('color')||'').trim()||null,hsn_code:String(fd.get('hsn_code')||'').trim()||null};
  try{
@@ -5226,7 +5244,7 @@ async function saveProductV2(ev,id,variantId){
   if(!name||!category_id||!Number.isFinite(variant.selling_price)||variant.selling_price<=0||!Number.isFinite(variant.purchase_cost)||variant.purchase_cost<0||!Number.isInteger(variant.quantity)||variant.quantity<0||!Number.isFinite(variant.gst_rate)||variant.gst_rate<0||variant.gst_rate>100||(variant.mrp!==null&&(!Number.isFinite(variant.mrp)||variant.mrp<variant.selling_price)))throw new Error('Enter valid product, price, purchase cost, stock and GST details.');
   let productId=id;
   if(id){const {error:pe}=await db.from('products').update(product).eq('id',id);if(pe)throw pe;if(!variantId)throw new Error('This product has no active variant to edit.');const {error:ve}=await db.from('product_variants').update({sku:variant.sku,selling_price:variant.selling_price,mrp:variant.mrp,gst_rate:variant.gst_rate,size:variant.size,color:variant.color,hsn_code:variant.hsn_code}).eq('id',variantId);if(ve)throw ve;const {error:ce}=await db.from('variant_costs').upsert({variant_id:variantId,purchase_cost:variant.purchase_cost,updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:'variant_id'});if(ce)throw ce;const old=adminProducts.find(x=>x.id===id)?.variants.find(x=>x.id===variantId)?.stock_quantity??0;const delta=variant.quantity-old;if(delta){const {error:se}=await db.rpc('adjust_stock',{p_variant_id:variantId,p_quantity_change:delta,p_reason:'manual_adjustment',p_note:'Product form stock update'});if(se)throw se;}}
-  else{const {error}=await db.rpc('admin_create_product',{p_product:product,p_variants:window.shafBankCreateVariants?.(f,variant)||[variant]});if(error)throw error;const {data:found,error:fe}=await db.from('products').select('id').eq('slug',product.slug).single();if(fe)throw fe;productId=found.id;}
+  else{const {data:created,error}=await db.rpc('admin_create_product',{p_product:product,p_variants:window.shafBankCreateVariants?.(f,variant)||[variant]});if(error)throw error;f.dataset.createdProduct='1';productId=created?.product_id;if(!productId){const {data:found,error:fe}=await db.from('products').select('id').eq('slug',product.slug).single();if(fe)throw fe;productId=found.id;}}
   // Product photos belong in product_images; public.products has no image_url column.
   const {data:existingImages,error:existingImagesError}=await db.from('product_images').select('id,image_url,is_primary,position').eq('product_id',productId).order('position',{ascending:true});
   if(existingImagesError)throw existingImagesError;
@@ -5260,11 +5278,18 @@ async function saveProductV2(ev,id,variantId){
    const {error:videoSaveError}=await db.from('product_showcase_videos').insert({product_id:productId,video_url:videoPublic.publicUrl,storage_path:videoPath,duration_seconds:duration,position,created_by:currentUser?.id||null});if(videoSaveError){await db.storage.from('product-showcase-videos').remove([videoPath]);throw videoSaveError;}
   }
   const keywords=String(fd.get('keywords')||'').split(',').map(x=>x.trim()).filter(Boolean);
-  if(product.description.trim())msg.textContent='Saving product details and Tamil description…';
-  const ta=await shafTamilFields(f,productId,product.description);
-  const {error:detailsError}=await db.from('product_details').upsert({product_id:productId,...ta.fields,highlights:keywords,fabric:String(fd.get('fabric')||'').trim()||null,wash_care:String(fd.get('wash_care')||'').trim()||null,updated_at:new Date().toISOString()},{onConflict:'product_id'});if(detailsError)throw detailsError;
+  const {error:detailsError}=await db.from('product_details').upsert({product_id:productId,highlights:keywords,fabric:String(fd.get('fabric')||'').trim()||null,wash_care:String(fd.get('wash_care')||'').trim()||null,updated_at:new Date().toISOString()},{onConflict:'product_id'});if(detailsError)throw detailsError;
+  let ta={warning:false};
+  if(product.description.trim()){
+   msg.textContent='Product saved. Checking Tamil description…';
+   let timeout;
+   try{
+    ta=await Promise.race([shafTamilFields(f,productId,product.description),new Promise(resolve=>{timeout=setTimeout(()=>resolve({warning:true}),8000)})]);
+    if(!ta.warning&&ta.fields.description_ta){const {error}=await db.from('product_details').update(ta.fields).eq('product_id',productId);if(error)ta.warning=true;}
+   }finally{clearTimeout(timeout);}
+  }
   await refreshAdminData();await loadProducts();toast(ta.warning?'Product saved in English. Tamil unavailable; reopen and save to retry.':'Product saved successfully');const saved=adminProducts.find(x=>x.id===productId);if(f.isConnected&&saved)await renderProductForm(document.getElementById('adminContent'),saved);
- }catch(e){msg.textContent=e.message||String(e);msg.style.color='#b33';}finally{delete f.dataset.saving;}
+ }catch(e){msg.textContent=(f.dataset.createdProduct?'Product and stock were created. Open this item in Products to finish setup rather than adding it again. ':'')+(e.message||String(e));msg.style.color='#b33';}finally{delete f.dataset.saving;}
 }
 
 
@@ -6614,7 +6639,7 @@ window.fetchNormalizedProducts = async function (activeOnly) {
   // Keep the existing authenticated Admin data path unchanged.
   if (!activeOnly) {
     const result = await db.from('products')
-      .select('*,categories(name),product_variants(id,sku,barcode,size,color,selling_price,mrp,gst_rate,hsn_code,is_active,variant_costs(purchase_cost,minimum_selling_price),stock_levels(quantity)),product_images(image_url,is_primary,position),product_details(highlights,fabric,wash_care),product_showcase_videos(id,video_url,poster_url,duration_seconds,position)')
+      .select('*,categories(name),product_variants(id,sku,barcode,size,color,selling_price,mrp,gst_rate,hsn_code,is_active,variant_costs(purchase_cost,minimum_selling_price),stock_levels(quantity)),product_images(image_url,is_primary,position),product_details(highlights,fabric,wash_care,description_ta,description_ta_source),product_showcase_videos(id,video_url,poster_url,duration_seconds,position)')
       .order('created_at', { ascending: false });
 
     if (result.error) throw result.error;
@@ -8315,7 +8340,7 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
       }
     }
     const basics = section(isCombo?'Combo details':'Product details', isCombo?'Write a name and description customers can recognize.':'Name, category and catalog information.');
-    collect(basics.content,isCombo?['name','description']:['name','category_id','brand','status','is_featured','fabric','keywords','wash_care','description']);
+    collect(basics.content,isCombo?['name','description']:['name','category_id','brand','status','is_featured','fabric','keywords','wash_care','description','description_tamil']);
     const pricing = section('3-tier pricing', 'Only selling price and MRP appear in the customer price preview.');
     pricing.block.classList.add('sl-bank-catalog-ref-pricing');
     const titles = isCombo
