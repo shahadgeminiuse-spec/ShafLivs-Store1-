@@ -4295,6 +4295,29 @@ function __legacy_posQty_1(id,d){const x=posCart.find(i=>i.variant_id===id);if(!
 async function __legacy_completePOS_1(){if(!posCart.length)return toast('Add at least one item');if(posCart.some(x=>!x.variant_id||!Number.isFinite(Number(x.price))||Number(x.price)<=0||!Number.isInteger(Number(x.qty))||Number(x.qty)<=0))return toast('This bill contains an old or invalid line. Remove it and add the correct product variant before checkout.');const subtotal=posCart.reduce((n,x)=>n+x.price*x.qty,0);const discount=Number(document.getElementById('posDiscount')?.value||0);const paid=Number(document.getElementById('posPaid')?.value||0);if(discount<0||discount>subtotal||paid<0)return toast('Check discount and payment values');const customer=document.getElementById('posCustomer')?.value||'Walk-in customer';const phone=document.getElementById('posPhone')?.value||'';const method=document.getElementById('posPayment')?.value||'cash';try{const {data,error}=await db.rpc('create_pos_sale',{p_items:posCart.map(x=>({variant_id:x.variant_id,quantity:x.qty})),p_customer_name:customer,p_customer_phone:phone,p_customer_state_code:null,p_discount_amount:discount,p_shipping_amount:0,p_payment_method:method,p_payment_amount:paid,p_notes:null});if(error)throw error;const orderId=data.order_id;const [{data:o,error:oe},{data:items,error:ie}]=await Promise.all([db.from('orders').select('*').eq('id',orderId).single(),db.from('order_items').select('*').eq('order_id',orderId)]);if(oe)throw oe;if(ie)throw ie;const bill={id:data.invoice_number||o.order_number||data.order_number,date:fmtDate(o.created_at),customer:o.customer_name||customer,phone:o.customer_phone||phone,total:Number(o.grand_total||data.grand_total||0),items:(items||[]).map(i=>({name:i.product_name_snapshot,qty:i.quantity,price:i.unit_price}))};posCart=[];savePOS();await refreshAdminData();await loadProducts();printBill(bill);adminPage('pos');toast('Sale saved securely to Supabase');}catch(e){toast('Sale not completed: '+(e.message||e));}}
 
 const refOrderStatus=['pending','confirmed','packed','shipped','completed','cancelled'];
+const refOrderLabel={pending:'Pending',confirmed:'Confirmed',packed:'Packed',shipped:'Shipped',completed:'Delivered',cancelled:'Cancelled'};
+const refOrderMessage={
+ pending:'உங்கள் ஆர்டர் உறுதிப்படுத்தக் காத்திருக்கிறது. / Your order is awaiting confirmation.',
+ confirmed:'உங்கள் ஆர்டர் உறுதி செய்யப்பட்டது. / Your order is confirmed.',
+ packed:'உங்கள் ஆர்டர் பேக் செய்யப்பட்டது. / Your order is packed.',
+ shipped:'உங்கள் ஆர்டர் அனுப்பப்பட்டது. / Your order has shipped.',
+ completed:'உங்கள் ஆர்டர் டெலிவரி செய்யப்பட்டது. / Your order was delivered.',
+ cancelled:'உங்கள் ஆர்டர் ரத்து செய்யப்பட்டது. / Your order was cancelled.'
+};
+function refOrderWhatsApp(o,status){
+ const raw=String(o.customer_phone||'').replace(/\D/g,'');
+ const phone=raw.length===10?'91'+raw:raw;
+ if(!/^[1-9][0-9]{10,14}$/.test(phone)||!refOrderMessage[status])return '';
+ return 'https://wa.me/'+phone+'?text='+encodeURIComponent('ShafLivs Store · '+o.order_number+'\n'+refOrderMessage[status]);
+}
+async function refNotifyStatus(id,updatedAt){
+ try{
+  const {data:{session}}=await db.auth.getSession();
+  if(!session?.access_token)return 'manual';
+  const r=await db.functions.invoke('notify-order-status',{body:{id,updatedAt},headers:{Authorization:'Bearer '+session.access_token}});
+  return r.error?'unknown':r.data?.state||'unknown';
+ }catch{return 'unknown';}
+}
 const refOrderListFields='id,order_number,created_at,customer_name,channel,status,grand_total';
 const refOrderDate=(v)=>new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(v));
 function refOrderDateText(v){try{return refOrderDate(v)}catch{return '—';}}
@@ -4320,76 +4343,93 @@ async function refOpenOrder(row,onChange){
   try{const n=JSON.parse(note);note=typeof n==='string'?n:[n?.customer_note,n?.customer_notes,n?.order_note,n?.message,n?.note,n?.whatsapp_reply].filter(v=>typeof v==='string'&&v.trim()).join(' · ');}catch{}
   const contact=[o.shipping_recipient_name,o.shipping_phone].filter(Boolean).join(' · ');
   title.textContent=o.order_number||'Order details';
-  body.innerHTML=`<p><strong>${esc(o.customer_name||'Customer')}</strong> · ${esc(o.customer_phone||'—')}</p><p>${esc(refOrderDateText(o.created_at))} · ${esc(o.channel||'Online')} · <b>${esc(o.status||'—')}</b></p>
+  body.innerHTML=`<p><strong>${esc(o.customer_name||'Customer')}</strong> · ${esc(o.customer_phone||'—')}</p><p>${esc(refOrderDateText(o.created_at))} · ${esc(o.channel||'Online')} · <b>${esc(refOrderLabel[o.status]||o.status||'—')}</b></p>
     ${address?`<div class="ref-order-address"><b>Delivery address</b>${contact?`<p>${esc(contact)}</p>`:''}<p>${esc(address)}</p></div>`:''}
     <ul class="ref-order-lines">${(o.order_items||[]).map(i=>`<li><span>${esc(i.product_name_snapshot||'Item')} × ${Number(i.quantity||1)}</span><b>${money(i.line_total)}</b></li>`).join('')||'<li>No item details saved.</li>'}</ul>
     <p class="ref-order-total">Order total <strong>${money(o.grand_total)}</strong></p>${note?`<p class="ref-order-note"><b>Order note:</b> ${esc(note)}</p>`:''}
     ${o.status==='pending'?'<p class="muted">Verify the customer’s WhatsApp reply before confirming. Confirm changes the status only. It does not reserve stock, create a bill, or record payment.</p>':''}`;
-  if(o.status==='pending'&&o.channel!=='pos'&&onChange){
+  if(o.channel!=='pos'){
    const form=document.createElement('form');form.className='ref-order-filter';
-   form.innerHTML='<button type="submit" class="ref-button">Confirm order</button><p role="status" class="muted"></p>';
+   const controls=onChange&&o.status!=='cancelled';
+   form.innerHTML=(controls?'<label class="ref-input-label">Update status<select class="ref-input" name="status">'+refOrderStatus.map(s=>'<option value="'+s+'"'+(o.status===s?' selected':'')+'>'+refOrderLabel[s]+'</option>').join('')+'</select></label><button type="submit" class="ref-button" value="save">Save status</button>':'')+(controls&&o.status==='pending'?'<button type="submit" class="ref-button" value="confirm">Confirm order</button>':'')+'<p role="status" class="muted" style="flex-basis:100%;margin:0"></p><a class="ref-button" target="_blank" rel="noopener noreferrer" hidden>Open WhatsApp message</a>';
    body.append(form);
+   const message=form.querySelector('[role="status"]'),link=form.querySelector('a');
+   const showLink=status=>{const url=refOrderWhatsApp(o,status);link.hidden=!url;if(url)link.href=url;else link.removeAttribute('href');};
+   let busy=false;
+   showLink(o.status);
    form.onsubmit=async event=>{
-    event.preventDefault();if(!valid())return;
-    const save=form.querySelector('button'),message=form.querySelector('[role="status"]');
-    if(save.disabled)return;save.disabled=true;message.textContent='Confirming order…';
-    try{await updateOrderStatus(o.id,'confirmed','pending');if(valid()){dialog.close();onChange();}}
-    catch(e){if(valid())message.textContent=e.message||'Could not confirm. Refresh orders and try again.';}
-    finally{save.disabled=false;}
-   };
-  }else if(o.status!=='pending'&&o.channel!=='pos'&&onChange){
-   const form=document.createElement('form');form.className='ref-order-filter';
-   form.innerHTML='<label class="ref-input-label">Update status<select class="ref-input" name="status">'+refOrderStatus.map(s=>'<option value="'+s+'"'+(o.status===s?' selected':'')+'>'+s+'</option>').join('')+'</select></label><button type="submit" class="ref-button">Save status</button>';
-   body.append(form);
-   form.onsubmit=async event=>{
-    event.preventDefault();if(!valid())return;
-    const status=form.elements.status.value;if(status===o.status)return;
-    const save=form.querySelector('button');save.disabled=true;
-    try{await updateOrderStatus(o.id,status,o.status);if(valid()){dialog.close();onChange();}}
-    catch(e){if(valid())toast(e.message||'Could not update order status');}
-    finally{save.disabled=false;}
+    event.preventDefault();if(!valid()||!controls||busy)return;
+    const status=event.submitter?.value==='confirm'?'confirmed':form.elements.status.value;
+    if(status===o.status)return;
+    if(status==='cancelled'&&!window.confirm('Cancel this order? It will be kept in the Cancelled tab.'))return;
+    busy=true;form.querySelectorAll('button,select').forEach(x=>x.disabled=true);link.hidden=true;
+    message.textContent='Saving order status…';
+    try{
+     const saved=await updateOrderStatus(o.id,status,o.status);
+     onChange();
+     if(valid()){
+      message.textContent='Status saved. Checking WhatsApp…';
+      form.querySelectorAll('button,select,label').forEach(x=>x.remove());
+      title.textContent=(o.order_number||'Order')+' · '+refOrderLabel[status];
+     }
+     const notify=await refNotifyStatus(o.id,saved.updated_at);
+     if(valid()){
+      if(notify==='accepted')message.textContent='Status saved. WhatsApp accepted the customer update.';
+      else if(notify==='manual'){message.textContent='Status saved. WhatsApp was not sent automatically.';showLink(status);}
+      else if(notify==='stale'){message.textContent='Status saved, then changed again. Reopen this order to see the latest status.';}
+      else {message.textContent='Status saved. WhatsApp delivery is unverified. Check the customer chat before sending again.';showLink(status);}
+     }
+    }catch(e){if(valid()){message.textContent=e.message||'Could not update order status.';showLink(o.status);}}
+    finally{busy=false;form.querySelectorAll('button,select').forEach(x=>x.disabled=false);}
    };
   }
  }catch(e){if(valid())body.textContent='Order details could not load.';}
 }
 let refOrdersDefault='';
+function refOrderQuery(q,archive,which){
+ q=q.neq('channel','pos');
+ if(archive)return q.eq('status','cancelled');
+ q=q.neq('status','cancelled');
+ if(which==='today')return q.gte('created_at',refOrderToday());
+ return refOrderStatus.includes(which)&&which!=='cancelled'?q.eq('status',which):q;
+}
 async function renderOrders(root){
  if(currentRole!=='admin'||!currentUser)return;
  const user=currentUser.id,first=refOrdersDefault||'orders';refOrdersDefault='';
- root.innerHTML=adminHead('Online Orders')+`<section class="panel" data-ref-orders><form class="ref-order-filter">
-  <label class="ref-input-label">Show<select name="view" class="ref-input"><option value="orders">All online orders</option><option value="pending">Awaiting confirmation</option><option value="today">Today's orders</option></select></label>
-  <button type="submit" class="btn outline">Refresh</button>
- </form><div data-ref-order-results aria-live="polite"></div></section>`;
+ root.innerHTML=adminHead("Online Orders")+`<section class="panel" data-ref-orders><nav aria-label="Order views" class="ref-order-filter"><button type="button" class="ref-button" data-orders-tab="active" aria-pressed="true">Active orders</button><button type="button" class="ref-button" data-orders-tab="archive" aria-pressed="false">Cancelled</button></nav><form class="ref-order-filter">
+ <label class="ref-input-label">Status<select name="view" class="ref-input"><option value="orders">All active orders</option><option value="today">Today’s active orders</option>${refOrderStatus.filter(s=>s!=="cancelled").map(s=>`<option value="${s}">${refOrderLabel[s]}</option>`).join("")}</select></label>
+ <button type="submit" class="btn outline">Refresh</button></form><p data-order-archive class="muted" hidden>Cancelled orders are saved here for reference.</p><div data-ref-order-results aria-live="polite"></div><div data-order-pages class="ref-order-filter" hidden><button type="button" data-order-prev class="ref-button">Previous</button><span></span><button type="button" data-order-next class="ref-button">Next</button></div></section>`;
  const host=root.querySelector('[data-ref-orders]'),out=host.querySelector('[data-ref-order-results]'),form=host.querySelector('form'),select=form.elements.view;
- let serial=0,rows=[];
+ const pages=host.querySelector('[data-order-pages]'),prev=pages.querySelector('[data-order-prev]'),next=pages.querySelector('[data-order-next]');
+ let serial=0,rows=[],archive=false,page=0;const size=30;
  const valid=()=>host.isConnected&&currentRole==='admin'&&currentUser?.id===user;
  async function load(){
-  const req=++serial,which=select.value;rows=[];out.textContent='Loading orders…';
+  const req=++serial;rows=[];pages.hidden=true;out.textContent='Loading orders…';
   try{
-   let q=db.from('orders').select(refOrderListFields).order('created_at',{ascending:false}).limit(100);
-   if(which==='pending')q=q.eq('status','pending').neq('channel','pos');
-   else if(which==='today')q=q.gte('created_at',refOrderToday()).neq('status','cancelled');
-   else q=q.neq('channel','pos');
-   const {data,error}=await q;if(!valid()||req!==serial)return;if(error)throw error;
+   const q=refOrderQuery(db.from('orders').select(refOrderListFields,{count:'exact'}),archive,select.value).order('created_at',{ascending:false}).order('id',{ascending:false}).range(page*size,(page+1)*size-1);
+   const {data,error,count}=await q;if(!valid()||req!==serial)return;if(error)throw error;
+   if(count&&page*size>=count){page=Math.max(0,Math.ceil(count/size)-1);return load();}
    rows=data||[];
-   out.innerHTML=rows.length?`<ul class="ref-order-list">${rows.map((o,i)=>`<li><button type="button" data-ref-open-order="${i}"><span><b>${esc(o.order_number||'Order')}</b><small>${esc(o.customer_name||'Customer')} · ${esc(refOrderDateText(o.created_at))}</small></span><span><b>${money(o.grand_total)}</b><small>${o.status==='pending'&&o.channel!=='pos'?'Pending · Review &amp; confirm':esc(o.status||'—')}</small></span></button></li>`).join('')}</ul>`:'<p class="muted">No orders in this view.</p>';
+   out.innerHTML=rows.length?`<ul class="ref-order-list">${rows.map((o,i)=>`<li><button type="button" data-ref-open-order="${i}"><span><b>${esc(o.order_number||"Order")}</b><small>${esc(o.customer_name||"Customer")} · ${esc(refOrderDateText(o.created_at))}</small></span><span><b>${money(o.grand_total)}</b><small>${o.status==="pending"?"Pending · Review &amp; confirm":esc(refOrderLabel[o.status]||o.status||"—")}</small></span></button></li>`).join("")}</ul>`:`<p class="muted">${archive?"No cancelled orders.":"No active orders in this view."}</p>`;
+   pages.hidden=!(count>size);pages.querySelector('span').textContent=(page+1)+' / '+Math.max(1,Math.ceil((count||0)/size));prev.disabled=page===0;next.disabled=(page+1)*size>=count;
   }catch(e){if(valid()&&req===serial)out.textContent='Orders could not load. Use Refresh to retry.';}
  }
  select.value=first;
+ host.querySelectorAll('[data-orders-tab]').forEach(b=>b.onclick=()=>{archive=b.dataset.ordersTab==='archive';page=0;host.querySelectorAll('[data-orders-tab]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));select.closest('label').hidden=archive;host.querySelector('[data-order-archive]').hidden=!archive;load();});
  form.onsubmit=e=>{e.preventDefault();load();};
- select.onchange=load;
+ select.onchange=()=>{page=0;load();};prev.onclick=()=>{if(page>0){page--;load();}};next.onclick=()=>{if(!next.disabled){page++;load();}};
  out.onclick=e=>{const b=e.target.closest('[data-ref-open-order]');if(b&&valid())refOpenOrder(rows[Number(b.dataset.refOpenOrder)],load);};
  return load();
 }
 async function updateOrderStatus(id,status,previous){
  if(currentRole!=='admin'||!currentUser)throw Error('Admin access is required.');
  if(!refOrderStatus.includes(status))throw Error('Choose a valid order status.');
- let q=db.from('orders').update({status,updated_at:new Date().toISOString()}).eq('id',id);
+ let q=db.from('orders').update({status,updated_at:new Date().toISOString()}).eq('id',id).neq('channel','pos').neq('status','cancelled');
  if(previous!==undefined)q=q.eq('status',previous);
- const {data,error}=await q.select('id').maybeSingle();
+ const {data,error}=await q.select('id,updated_at').maybeSingle();
  if(error)throw error;
  if(!data?.id)throw Error('Order changed or could not be updated. Refresh and try again.');
- toast('Order status updated');
+ return data;
 }
 
 async function __legacy_renderStaff_0(root){root.innerHTML=adminHead('Staff Management')+panel('<p class="muted">Loading user profiles…</p>');try{const {data,error}=await db.from('profiles').select('id,full_name,phone,role,is_active,created_at').order('created_at',{ascending:false});if(error)throw error;root.innerHTML=adminHead('Staff Management')+panel(`<p class="muted">Staff accounts are created in Supabase Authentication. Add a display name and phone here; this page does not create passwords or invite users.</p><div class="table-wrap"><table class="data-table"><thead><tr><th>Name</th><th>Phone</th><th>Role</th><th>Active</th><th>Save</th></tr></thead><tbody>${(data||[]).map(p=>`<tr><td><input id="name-${p.id}" value="${esc(p.full_name||'')}" placeholder="Name (account ${p.id.slice(0,8)})" aria-label="Staff name"></td><td><input id="phone-${p.id}" value="${esc(p.phone||'')}" placeholder="Not provided" aria-label="Staff phone"></td><td><select id="role-${p.id}"><option value="admin" ${p.role==='admin'?'selected':''}>Admin</option><option value="staff" ${p.role==='staff'?'selected':''}>Staff</option></select></td><td><input id="active-${p.id}" type="checkbox" ${p.is_active?'checked':''}></td><td><button class="btn outline" onclick="saveStaffProfile('${p.id}')">Save</button><small class="muted" style="display:block">ID ${p.id.slice(0,8)}</small></td></tr>`).join('')||tableEmpty(5)}</tbody></table></div>`);}catch(e){root.innerHTML=adminHead('Staff Management')+panel(`<p class="danger">${safeErr(e)}</p>`);}}
@@ -7850,6 +7890,8 @@ body:has(.shaf-ref-app) #sl-dashboard-mascot{display:none}
 @media(max-width:420px){#adminView .sl-profit-dates{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#adminView .sl-profit-dates button{grid-column:1/-1;justify-self:start}}
 #adminView .ref-order-filter{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:10px}
 .ref-order-filter label{flex:1 1 130px;min-width:0}
+#adminView [data-ref-orders] [hidden],.slbk-dialog [hidden]{display:none!important}
+#adminView [data-orders-tab][aria-pressed=true]{background:#214f9e;color:#fff}
 .ref-order-list,.ref-order-lines{list-style:none;margin:0;padding:0}
 .ref-order-list>li+li,.ref-order-lines>li+li{border-top:1px solid #dbe3ef}
 .ref-order-list button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 3px;color:#101f38;background:#fff;border:0;text-align:left;cursor:pointer}
@@ -8087,37 +8129,9 @@ return isStaff?`
           </div>
         </div>
 
-        <!-- Bottom Recent Orders Card -->
-        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
-          <div class="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between">
-            <div>
-              <h3 class="text-sm font-extrabold text-[#101f38]">Recent Orders</h3>
-              <p class="text-[11px] text-slate-500">Tap any row for order details</p>
-            </div>
-            <button type="button" onclick="shafRefOpen('orders')" class="text-xs font-extrabold text-[#2362d6] hover:underline cursor-pointer">
-              View All →
-            </button>
-          </div>
-          <div class="divide-y divide-slate-100">
-            ${recent.slice(0, 5).map(o => `
-              <button type="button" onclick="shafRefRecent(${o.slot})" class="w-full text-left px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50 transition cursor-pointer">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-2">
-                    <strong class="text-xs text-[#101f38] truncate">${E(o.order_number || "Order")}</strong>
-                    <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase ${o.channel === 'pos' ? 'bg-slate-100 text-slate-700' : 'bg-emerald-50 text-emerald-700'}">
-                      ${E(o.channel || "Online")}
-                    </span>
-                  </div>
-                  <p class="text-[11px] text-slate-500 truncate mt-0.5">${E(o.customer_name || "Customer")} · ${E(dateTime(o.created_at))}</p>
-                </div>
-                <div class="text-right shrink-0">
-                  <strong class="text-xs sm:text-sm text-[#101f38] block">${cash(o.grand_total)}</strong>
-                  <span class="text-[10px] font-bold ${o.status === 'pending' ? 'text-amber-700' : 'text-emerald-700'}">${E(o.status||"—")}</span>
-                </div>
-              </button>
-            `).join('')}
-          </div>
-        </div>
+        <button type="button" onclick="shafRefOpen('orders')" class="bank-tile w-full bg-white border border-slate-200 rounded-2xl px-4 py-3 flex items-center justify-between">
+          <strong class="text-sm text-[#101f38]">Online Orders</strong><span class="text-xs font-bold text-[#2362d6]">View &amp; filter →</span>
+        </button>
 `;
 }
 const homeHub=document.getElementById('homeHubContainer'),module=document.getElementById('moduleScreenContainer');
@@ -8145,11 +8159,10 @@ async function renderHome(isStaff){
    }
    if(valid())homeHub.innerHTML=markup(true,{today_sales:sales,bill_count:countResult.count??0},[]);
   }else{
-   const [stats,orders]=await Promise.all([db.rpc('admin_dashboard_summary'),db.from('orders').select('id,order_number,created_at,grand_total,status,channel,customer_name').neq('status','pending').neq('status','cancelled').order('created_at',{ascending:false}).limit(5)]);
-   if(stats.error)throw stats.error;if(orders.error)throw orders.error;
+   const stats=await db.rpc('admin_dashboard_summary');
+   if(stats.error)throw stats.error;
    if(!valid())return;
-   recentRows=(orders.data||[]).map((o,slot)=>({...o,slot}));homeHub.innerHTML=markup(false,stats.data||{},recentRows);
-   const list=homeHub.querySelector('.divide-y');if(list&&!recentRows.length)list.textContent='No recent orders.';
+   homeHub.innerHTML=markup(false,stats.data||{},[]);
   }
  }catch(e){if(valid())homeHub.innerHTML='<div class="ref-loading" role="status">Store totals could not load. <button type="button" class="ref-button" onclick="shafRefHome()">Retry</button></div>';}
 }
