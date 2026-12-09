@@ -653,6 +653,34 @@ html:not(.sl-app-boot) .home-categories .cat span.ic img{width:100%;height:100%;
 html:not(.sl-app-boot) .hero-media-box img[src^="data:image/svg"]{object-fit:contain;padding:5px}
 html:not(.sl-app-boot) .staff-access{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;padding:14px 0}
 html:not(.sl-app-boot) .staff-access a{display:inline-flex;align-items:center;min-height:40px;padding:8px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font-size:12px;font-weight:600}
+</style>
+<style id="sl-mobile-home-compact">
+@media(max-width:699px){
+  html:not(.sl-app-boot) body:has(#app > .hero-split){padding-top:48px}
+  html:not(.sl-app-boot) body:has(#app > .hero-split) .nav{height:48px}
+  html:not(.sl-app-boot) body:has(#app > .hero-split) .searchbar{top:48px}
+  html:not(.sl-app-boot) #app > .hero.hero-split{margin-top:2px;min-height:0;aspect-ratio:16/9}
+  html:not(.sl-app-boot) #app > .hero.hero-split .hs{gap:7px;padding:6px}
+  html:not(.sl-app-boot) #app > .hero.hero-split .hero-info-box{padding-top:2px}
+  html:not(.sl-app-boot) #app > .hero.hero-split .hero-media-box{aspect-ratio:auto;min-height:0}
+  html:not(.sl-app-boot) #app > :is(.home-categories,.home-combos).sec{padding-top:6px;padding-bottom:0}
+  html:not(.sl-app-boot) #app > :is(.home-categories,.home-combos) .sec-head{margin-bottom:4px}
+  html:not(.sl-app-boot) #app > :is(.home-categories,.home-combos) .sec-head h2{font-size:17px;line-height:1.05}
+  html:not(.sl-app-boot) #app > .home-categories .cats{gap:5px;grid-template-columns:repeat(3,minmax(0,1fr))}
+  html:not(.sl-app-boot) #app > .home-categories .cat{gap:2px;padding:3px 3px 4px;min-height:54px;border-radius:10px}
+  html:not(.sl-app-boot) #app > .home-categories .cat span.ic{width:32px;height:32px;max-width:32px;padding:2px;border-radius:8px}
+  html:not(.sl-app-boot) #app > .home-categories .cat span.ic img{display:block;object-fit:contain;filter:drop-shadow(0 1px 1px rgba(24,18,20,.45))}
+  html:not(.sl-app-boot) #app > .home-categories .cat small{font-size:10px;line-height:1.12;min-height:0}
+  html:not(.sl-app-boot) #app > .home-combos .combo-strip{gap:5px;padding:1px 1px 5px;border-bottom:1px solid var(--line);scroll-padding-inline:1px}
+  html:not(.sl-app-boot) #app > .home-combos .combo-strip > .ctile{flex:0 0 calc((100% - 10px)/3);width:auto;min-width:0;max-width:none;border:1px solid var(--line);border-radius:9px;box-shadow:0 2px 6px rgba(0,0,0,.10)}
+  html:not(.sl-app-boot) #app > .home-combos .ctile figure{aspect-ratio:5/4}
+  html:not(.sl-app-boot) #app > .home-combos .ctile .info{padding:4px 5px}
+  html:not(.sl-app-boot) #app > .home-combos .ctile h3{font-size:10px;line-height:1.15;min-height:2.3em;overflow-wrap:anywhere}
+  html:not(.sl-app-boot) #app > .home-combos .ctile .price{font-size:11px}
+  html:not(.sl-app-boot) #app > .home-combos .combo-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;padding:0 4px 4px}
+  html:not(.sl-app-boot) #app > .home-combos .combo-actions .btn{min-height:30px;font-size:10px;padding-inline:2px;white-space:nowrap}
+  html:not(.sl-app-boot) #app > .home-combos .note{margin-top:5px!important}
+}
 </style></head>
 <body>
 <header class="nav" id="nav"><div class="wrap">
@@ -975,14 +1003,47 @@ function gallery(imgs,videos,name){
   return '<div class="gal-main" id="galMain">'+mediaEl(media[0],name,1)+'</div>'+(media.length>1?'<div class="thumbs" role="tablist">'+media.map(function(m,i){return '<button role="tab" aria-selected="'+(i===0)+'" class="'+(i===0?'on':'')+'" data-m="'+i+'" aria-label="'+(m.t==="v"?"Video":"Photo "+(i+1))+'">'+(m.t==="i"?'<img src="'+esc(m.u)+'" alt="" loading="lazy">':'<span style="display:grid;place-items:center;height:100%;font-size:11px;font-weight:600">▶ Video</span>')+'</button>'}).join("")+'</div>':'')+'<script type="application/json" id="galData">'+JSON.stringify(media).replace(/</g,"\\u003c")+'<\/script>';
 }
 function mediaEl(m,name,i){return m.t==="v"?'<video src="'+esc(m.u)+'" controls playsinline muted loop autoplay preload="metadata"></video>':'<img src="'+esc(m.u)+'" alt="'+esc(name)+' — photo '+i+'" fetchpriority="high">'}
+
+function sfOpt(x){return x==null?'':String(x).trim()}
+function sfColors(p){return uniq(p.variants.map(function(v){return sfOpt(v.color)}).filter(Boolean))}
+function sfColorRows(p,color){return p.variants.filter(function(v){return sfOpt(v.color)===color})}
+function sfSwatch(c){
+ var n=c.toLowerCase().trim(),palette={'navy blue':'#172744','royal blue':'#4169e1','sky blue':'#87ceeb','olive green':'#626b37','light blue':'#add8e6','dark blue':'#00008b','off white':'#faf7ef','off-white':'#faf7ef','charcoal':'#42464c','wine':'#722f37','cream':'#fff4d6'};
+ var value=Object.hasOwn(palette,n)?palette[n]:n.replace(/\s+/g,'');
+ return (/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/.test(value)||/^[a-z]+$/.test(value)&&!['inherit','initial','unset','revert','currentcolor','transparent'].includes(value)&&globalThis.CSS?.supports('color',value))?value:'#8b8b91';
+}
+function sfResolve(p,color,size){
+ var variants=sfColorRows(p,color).filter(function(v){return sfOpt(v.size)===size});
+ return variants.length===1&&variants[0].stock>0?variants[0]:null;
+}
 function sizePicker(p){
-  if(p.variants.length<2)return "";
-  var first=p.variants.filter(function(v){return v.stock>0})[0]||p.variants[0];
-  var multiColor=p.variants.some(function(o){return o.color!==p.variants[0].color});
-  return '<p class="stock" style="margin:0 0 8px">Choose size</p><div class="sizes" role="radiogroup" aria-label="Choose size">'+p.variants.map(function(v){
-    var lab=[v.size,multiColor?v.color:""].filter(Boolean).join(" ")||"One size";
-    return '<button type="button" role="radio" aria-checked="'+(v===first)+'" class="'+(v===first?'on':'')+'" data-v="'+esc(v.id)+'" '+(v.stock?'':'disabled')+'>'+esc(lab)+'</button>';
-  }).join("")+'</div>';
+ return '<div class="single-choices" data-sf-product="'+esc(p.id)+'"></div>';
+}
+function wireSingleChoices(){
+ var host=$('[data-sf-product]');if(!host)return;
+ var p=state.products.find(function(x){return x.id===host.dataset.sfProduct});if(!p)return;
+ var colors=sfColors(p),color=colors.length===1?colors[0]:'',size='';
+ var hasSizes=p.variants.some(function(v){return sfOpt(v.size)});
+ var panel=host.closest('.pd-copy'),buttons=$('[data-buyp],[data-addp]',panel),stock=$('.stock',panel),price=$('.price',panel);
+ function paint(){
+   var sizes=uniq(sfColorRows(p,color).map(function(v){return sfOpt(v.size)}).filter(Boolean));
+   var chosen=sfResolve(p,color,size);
+   host.innerHTML=(colors.length?'<p class="stock" style="margin:0 0 5px">Colour'+(color?' · '+esc(color):'')+'</p><div class="sizes" role="group" aria-label="Choose colour">'+colors.map(function(c){
+       return '<button type="button" data-sf-color="'+esc(c)+'" aria-label="'+esc(c)+'" title="'+esc(c)+'" aria-pressed="'+(color===c)+'" class="'+(color===c?'on':'')+'" style="display:inline-grid;place-items:center;width:42px;height:42px;min-width:42px;border-radius:50%;padding:7px"><span aria-hidden="true" style="width:21px;height:21px;border:1px solid #79747a;border-radius:50%;background:'+sfSwatch(c)+'"></span></button>';
+   }).join('')+'</div>':'')+(hasSizes?'<p class="stock" style="margin:5px 0">'+(/pants?|jeans|trousers|chinos/i.test(p.category?.name||'')?'Choose waist size':'Choose size')+'</p><div class="sizes" role="group" aria-label="Choose size">'+(sizes.length?sizes.map(function(s){return '<button type="button" data-sf-size="'+esc(s)+'" aria-pressed="'+(size===s)+'" class="'+(size===s?'on':'')+'" '+(sfResolve(p,color,s)?'':'disabled')+'>'+esc(s)+'</button>'}).join(''):(colors.length&&!color?'Choose a colour first.':'No sizes available.'))+'</div>':'');
+   buttons.forEach(function(b){b.disabled=!chosen;if(chosen)b.dataset.variant=chosen.id;else delete b.dataset.variant});
+   if(stock)stock.textContent=chosen?chosen.stock+' available':!p.stock?'Sold out — ask us for a restock':colors.length&&!color?'Choose a colour':hasSizes?'Choose an available size':'Combination unavailable';
+   if(price)price.innerHTML=chosen?priceHtml(chosen.selling_price,chosen.mrp):priceHtml(p.price,p.mrp);
+ }
+ host.addEventListener('click',function(event){
+   var b=event.target.closest('button');if(!b||b.disabled)return;
+   if(b.hasAttribute('data-sf-color')){color=b.dataset.sfColor;if(!sfResolve(p,color,size))size='';}
+   else if(b.hasAttribute('data-sf-size')){if(!sfResolve(p,color,b.dataset.sfSize))return;size=b.dataset.sfSize;}
+   else return;
+   var key=b.hasAttribute('data-sf-color')?'sfColor':'sfSize',value=b.dataset[key];paint();
+   $('button',host).find(function(x){return x.dataset[key]===value})?.focus({preventScroll:true});
+ });
+ paint();
 }
 function productPage(slug){
   var p=productBySlug(slug);
@@ -1059,18 +1120,13 @@ function route(){
   heroI=0;initHero();
 }
 function wire(){
-  $$("[data-buyp]").forEach(function(b){b.onclick=function(){var p=state.products.filter(function(x){return x.id===b.dataset.buyp})[0];if(!p)return;var selected=$(".sizes .on"),vid=selected?selected.dataset.v:b.dataset.variant;if(!vid){toast("Please choose a size first.");return}var v=p.variants.filter(function(x){return x.id===vid})[0];if(!v||v.stock<1){toast("This size is currently out of stock.");return}var key="v:"+vid,qty=(Number(state.bag[key])||0)+1;if(qty>v.stock){toast("Only "+v.stock+" available right now.");return}state.bag[key]=qty;saveBag();location.hash="#/checkout"}});
-  $$("[data-addp]").forEach(function(b){b.onclick=function(){
-    var p=state.products.filter(function(x){return x.id===b.dataset.addp})[0];if(!p)return;
-    var vid=b.dataset.variant;
-    if(!vid){var pk=$(".sizes .on");vid=pk?pk.dataset.v:(p.variants.filter(function(v){return v.stock>0})[0]||{}).id}
-    if(!vid)return toast("Sold out right now — ask us on WhatsApp.");
-    addToBag("v:"+vid,p.name);
-  }});
+  wireSingleChoices();
+  $$("[data-buyp]").forEach(function(b){b.onclick=function(){var p=state.products.find(function(x){return x.id===b.dataset.buyp});if(!p)return;var vid=b.dataset.variant,v=p.variants.find(function(x){return x.id===vid});if(!v||v.stock<1)return toast("Choose an available colour and size.");var key="v:"+vid,qty=(Number(state.bag[key])||0)+1;if(qty>v.stock)return toast("Only "+v.stock+" available right now.");state.bag[key]=qty;saveBag();location.hash="#/checkout"}});
+  $$("[data-addp]").forEach(function(b){b.onclick=function(){var p=state.products.find(function(x){return x.id===b.dataset.addp});if(!p)return;var vid=b.dataset.variant,v=p.variants.find(function(x){return x.id===vid});if(!v||v.stock<1)return toast("Choose an available colour and size.");addToBag("v:"+vid,p.name)}});
   $$("[data-quick]").forEach(function(b){b.onclick=function(e){e.preventDefault();addToBag("v:"+b.dataset.quick,b.dataset.name)}});
   $$("[data-addc]").forEach(function(b){b.onclick=function(){addToBag("c:"+b.dataset.addc)}});
   $$("[data-buyc]").forEach(function(b){b.onclick=function(){if(addToBag("c:"+b.dataset.buyc)){closeBag();location.hash="#/checkout"}}});
-  $$(".sizes").forEach(function(g){$$("button",g).forEach(function(b){b.onclick=function(){$$("button",g).forEach(function(x){x.classList.remove("on");x.setAttribute("aria-checked","false")});b.classList.add("on");b.setAttribute("aria-checked","true")}})});
+  $(".sizes").filter(function(g){return !g.closest(".single-choices")}).forEach(function(g){$("button",g).forEach(function(b){b.onclick=function(){$$("button",g).forEach(function(x){x.classList.remove("on");x.setAttribute("aria-checked","false")});b.classList.add("on");b.setAttribute("aria-checked","true")}})});
   $$("[data-openbag]").forEach(function(b){b.onclick=openBag});
   $$("[data-back]").forEach(function(b){b.onclick=function(){if(history.length>1)history.back();else location.hash="#/shop"}});
   var gd=$("#galData");if(gd){var media=JSON.parse(gd.textContent),main=$("#galMain"),name=($("h1")||{}).textContent||"",cur=0;
