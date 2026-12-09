@@ -6147,6 +6147,27 @@ function shafStockValue(variants){
  },{units:0,value:0,missing:0});
 }
 function shafStockAmount(x){return shafPrivateMoney.format(x.value/100)+(x.missing?' known':'');}
+function shafStockByCategory(items,categoryOf,variantsOf){
+ const groups=new Map();
+ for(const item of items||[]){
+  const category=categoryOf(item)||{},id=category.id||'',name=String(category.name||'').trim()||'Uncategorised';
+  const cost=shafStockValue(variantsOf(item));
+  if(!cost.units)continue;
+  if(!groups.has(id))groups.set(id,{name,units:0,value:0,missing:0});
+  const total=groups.get(id);
+  total.units+=cost.units;total.value+=cost.value;total.missing+=cost.missing;
+ }
+ return [...groups.values()].sort((a,b)=>a.name.localeCompare(b.name,'en-IN'));
+}
+function shafCategoryStockPanel(rows){
+ const heading='<h3 style="margin:0 0 4px">Purchase cost by category</h3>';
+ if(!rows.length)return '<section class="ref-catalog-notice">'+heading+'<p style="margin:0">No units in stock.</p></section>';
+ return '<section class="ref-catalog-notice">'+heading+
+  '<p style="margin:0 0 5px">Current stock × saved purchase cost</p>'+
+  '<table style="width:100%;border-collapse:collapse;table-layout:fixed"><thead><tr><th scope="col" style="text-align:left">Category</th><th scope="col" style="width:20%;text-align:right">Units</th><th scope="col" style="width:35%;text-align:right">Cost value</th></tr></thead><tbody>'+
+  rows.map(r=>'<tr><th scope="row" style="text-align:left;padding:6px 0;overflow-wrap:anywhere">'+esc(r.name)+(r.missing?' <small style="display:block">'+r.missing+' stocked SKU(s) missing cost</small>':'')+'</th><td style="text-align:right">'+r.units+'</td><td style="text-align:right;overflow-wrap:anywhere">'+esc(shafStockAmount(r))+'</td></tr>').join('')+
+  '</tbody></table></section>';
+}
 async function renderAdminProducts(root){
  if(currentRole!=='admin'||!currentUser)return;
  const owner=currentUser.id;
@@ -6154,6 +6175,7 @@ async function renderAdminProducts(root){
  `<section data-ref-products class="space-y-3">
    <div class="ref-catalog-notice"><strong>Three-tier pricing</strong> · Purchase cost is private. Selling price and MRP are separate.</div>
    <div class="ref-catalog-notice" data-ref-stock-value aria-live="polite">Calculating total stock at purchase cost…</div>
+   <div data-ref-stock-categories></div>
    <div class="ref-catalog-filter"><label class="ref-input-label">Find a product<input type="search" data-ref-search class="ref-input" placeholder="Name, SKU, barcode or brand"></label>
     <label class="ref-input-label">Status<select class="ref-input" data-ref-status><option value="">All statuses</option><option value="active">Active</option><option value="draft">Draft</option><option value="archived">Archived</option></select></label></div>
    <div data-ref-list class="space-y-3" aria-live="polite">Loading catalogue…</div>
@@ -6165,6 +6187,7 @@ async function renderAdminProducts(root){
   const stock=shafStockValue(catalogue.flatMap(p=>p.variants||[]));
   const summary=host.querySelector('[data-ref-stock-value]');
   summary.textContent='Total stock at purchase cost: '+shafStockAmount(stock)+' · '+stock.units+' units'+(stock.missing?' · '+stock.missing+' stocked SKU(s) missing cost':'')+'. Current units × saved purchase cost, not supplier invoice spend.';
+  host.querySelector('[data-ref-stock-categories]').innerHTML=shafCategoryStockPanel(shafStockByCategory(catalogue,p=>({id:p.category_id,name:p.category}),p=>p.variants));
   function draw(){
    const q=host.querySelector('[data-ref-search]').value.toLowerCase().trim(),state=host.querySelector('[data-ref-status]').value;
    list.innerHTML=catalogue.map((p,i)=>{
@@ -7113,7 +7136,7 @@ async function loadPL(){
     db.from('order_items').select('order_id,variant_id,product_name_snapshot,sku_snapshot,quantity,unit_price,discount_amount,purchase_cost_snapshot,line_total').limit(30000),
     db.from('expenses').select('expense_date,category,description,amount').limit(10000),
     db.from('returns').select('refund_amount,status,created_at').in('status',['refunded','completed']).limit(10000),
-    db.from('product_variants').select('id,selling_price,variant_costs(purchase_cost),stock_levels(quantity)').eq('is_active',true).limit(5000),
+    db.from('product_variants').select('id,selling_price,variant_costs(purchase_cost),stock_levels(quantity),products(category_id,categories(name))').eq('is_active',true).limit(5000),
     db.from('combo_kits').select('id,name').limit(1000),
     db.from('shipments').select('order_id,shipping_cost,status').limit(10000),
     db.from('app_settings').select('key,value').like('key','combo_packaging_%').limit(10000),
@@ -7209,12 +7232,14 @@ window.renderProfit=async function(rootEl){
   if(!loaded){output.innerHTML=failed?'<p>Profit &amp; Loss could not load. <button class="btn outline" type="button" onclick="adminPage(\'profit\')">Retry</button></p>':'<p class="muted">Loading profit statement…</p>';return;}
   var C=calc(loaded,rg[0],rg[1]), warnings=[];
   var stockVal=shafStockValue(loaded.variants);
+  var categoryStock=shafStockByCategory(loaded.variants,v=>({id:v.products?.category_id,name:v.products?.categories?.name}),v=>[v]);
   if(C.missing)warnings.push(C.missing+' sold line(s) have no saved purchase cost; their profit is excluded.');
   if(loaded.shipmentUnavailable)warnings.push('Shipment costs could not load.');
   if(loaded.boxSettingsUnavailable)warnings.push('Box settings unavailable; fallback costs were used.');
   if(C.unclearCombos)warnings.push('Some combo quantities are not recorded.');
   function row(label,n,total){return '<tr'+(total?' class="tot"':'')+'><td>'+label+'</td><td'+(total?' class="'+cls(n)+'"':'')+'>'+M(n)+'</td></tr>';}
   output.innerHTML='<p class="ref-catalog-notice"><strong>Current stock at purchase cost: '+shafStockAmount(stockVal)+'</strong> · '+stockVal.units+' units'+(stockVal.missing?' · '+stockVal.missing+' stocked SKU(s) missing cost':'')+'</p>'+
+   shafCategoryStockPanel(categoryStock)+
    (warnings.length?'<p class="slx-warn">'+H(warnings.join(' '))+'</p>':'')+
    '<table class="slx-stmt" aria-label="Profit statement"><tbody>'+
    row('Sales · '+C.bills+' completed bills'+(C.replacementCount?' + '+C.replacementCount+' replacement(s)':''),C.sales)+
