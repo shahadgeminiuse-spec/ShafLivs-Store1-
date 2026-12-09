@@ -4950,9 +4950,32 @@ async function sfRemoveUploadedMedia(kind,id,owner){
  return r.data;
 }
 const sfEditors=new WeakMap();
+function sfVariantUploadEntries(st){
+ if(st.kind!=='product')return [];
+ return [...st.form.querySelectorAll('input[data-variant-photo]')].flatMap(input=>{
+  const row=input.closest('[data-catalog-variant]');
+  const colour=String((row?row.querySelector('[data-catalog-field="color"]'):st.form.elements.namedItem('color'))?.value||'').trim();
+  return [...input.files].map((file,i)=>({key:input.dataset.variantPhoto+':'+i,file,video:false,variantColour:colour,variantInput:input,variantIndex:i})).filter(entry=>entry.file.size);
+ });
+}
+function sfPendingProductPhotos(form){
+ const st=sfEditors.get(form);
+ return st?sfCoverEntries(st).filter(entry=>entry.file&&!entry.video):[];
+}
+function sfVariantUploadSummary(form){
+ const st=sfEditors.get(form);if(!st||st.kind!=='product')return;
+ for(const input of form.querySelectorAll('input[data-variant-photo]')){
+  const box=input.closest('[data-variant-photo-picker]'),status=box?.querySelector('[data-variant-photo-status]');
+  const count=input.files.length;
+  const button=box?.querySelector('[data-variant-photo-cover]');
+  if(status)status.textContent=count?count+' photo'+(count===1?'':'s')+' selected. Saved with this variant’s colour.':'Choose the matching photo for this colour. Optional.';
+  if(button){button.hidden=!count;button.setAttribute('aria-pressed',String(st.picked===input.dataset.variantPhoto+':0'));}
+ }
+}
 function sfCoverEntries(st){
  const entries=st.rows.map(r=>({key:r.id,url:r.image_url||r.media_url,video:r.media_type==='video',row:r}));
  [...st.input.files].forEach((f,i)=>entries.push({key:'new:'+i,file:f,video:f.type.startsWith('video/')}));
+ entries.push(...sfVariantUploadEntries(st));
  const url=String(st.url?.value||'').trim();
  if(url&&!entries.some(x=>x.url===url))entries.push({key:'url',url});
  return entries;
@@ -4990,7 +5013,7 @@ function sfPhotoColourPlan(form){
 }
 async function sfSavePhotoColours(plan,added){
  for(const item of plan){
-  const id=(item.key.startsWith('new:')||item.key==='url')?added[item.key]:item.key;
+  const id=(item.key.startsWith('new:')||item.key.startsWith('vp-')||item.key==='url')?added[item.key]:item.key;
   if(!id)throw new Error('Could not match a photo to its saved row. Reopen the product and set Photo colour again.');
   if(item.color&&!item.before.includes(item.color)){
    const {error}=await db.from('product_image_colors').upsert({image_id:id,color:item.color},{onConflict:'image_id,color',ignoreDuplicates:true});
@@ -5006,7 +5029,7 @@ async function sfSavePhotoColours(plan,added){
 function sfCoverMount(form,kind,owner,rows,variants=[]){
  const input=form?.querySelector(kind==='combo'?'#comboMediaFiles':'#productImageFiles'),host=form?.querySelector(kind==='combo'?'#comboMediaPreview':'#adminProductImagePreview');
  if(!host||!input)return;
- const st={input,host,kind,owner,rows:rows||[],url:kind==='product'?form.elements.namedItem('image_url'):null,urls:[],picked:'',busy:false,variants,colours:new Map((rows||[]).map(r=>[r.id,r.product_image_colors?.[0]?.color||''])),edited:new Set()};
+ const st={form,input,host,kind,owner,rows:rows||[],url:kind==='product'?form.elements.namedItem('image_url'):null,urls:[],picked:'',busy:false,variants,colours:new Map((rows||[]).map(r=>[r.id,r.product_image_colors?.[0]?.color||''])),edited:new Set()};
  st.picked=st.rows.find(x=>kind==='combo'?x.is_cover:x.is_primary)?.id||'';
  sfEditors.set(form,st);input.onchange=()=>{
   if(st.picked.startsWith('new:'))st.picked='';
@@ -5015,7 +5038,7 @@ function sfCoverMount(form,kind,owner,rows,variants=[]){
  };
  if(st.url)st.url.addEventListener('change',()=>{st.colours.delete('url');st.edited.delete('url');sfCoverPaint(form);});
  if(kind==='product'){
-  form.addEventListener('input',event=>{if(event.target.matches('input[name="color"],input[data-catalog-field="color"]'))sfRefreshPhotoColours(form);});
+  form.addEventListener('input',event=>{if(event.target.matches('input[name="color"],input[data-catalog-field="color"]')){if(sfVariantUploadEntries(st).length)sfCoverPaint(form);else sfRefreshPhotoColours(form);}});
   form.addEventListener('click',event=>{if(event.target.closest('.sl-bank-catalog-variant-strip,.sl-bank-catalog-extra-row'))queueMicrotask(()=>sfRefreshPhotoColours(form));});
  }
  sfCoverPaint(form);
@@ -5035,9 +5058,11 @@ function sfCoverPaint(form){
   node.style.cssText='width:100%;height:96px;object-fit:contain;border-radius:8px';card.append(node);
   if(!e.video){
    const label=document.createElement('label'),pick=document.createElement('input');pick.name='catalog_cover';pick.type='radio';pick.checked=e.key===st.picked;pick.style.width='auto';
-   pick.onchange=()=>{if(pick.checked)st.picked=e.key;};label.style.cssText='font-size:12px;display:flex;align-items:center;gap:5px';
+   pick.onchange=()=>{if(pick.checked){st.picked=e.key;sfVariantUploadSummary(form);}};label.style.cssText='font-size:12px;display:flex;align-items:center;gap:5px';
    label.append(pick,document.createTextNode('Use as cover'));card.append(label);
-   if(st.kind==='product'){
+   if(e.variantInput){
+    const note=document.createElement('small');note.textContent=e.variantColour?'Linked to '+e.variantColour:'Enter this variant’s colour';card.append(note);
+   }else if(st.kind==='product'){
     const assignment=document.createElement('label'),menu=document.createElement('select');
     assignment.style.cssText='font-size:12px;display:grid;gap:3px;min-width:0';
     menu.style.cssText='width:100%;min-width:0;font-size:13px;min-height:36px';
@@ -5056,6 +5081,12 @@ function sfCoverPaint(form){
      st.rows=st.rows.filter(x=>x.id!==e.key);if(st.picked===e.key)st.picked='';sfCoverPaint(form);
      toast(done.shared?'Media removed from this listing; file is still used by another listing.':'Media removed from the catalogue and storage');
     }catch(err){toast(err.message||String(err));}finally{st.busy=false;}
+   }else if(e.variantInput){
+    const input=e.variantInput,d=new DataTransfer();
+    [...input.files].forEach((file,i)=>{if(i!==e.variantIndex)d.items.add(file);});
+    if(st.picked===e.key)st.picked='';
+    else if(st.picked.startsWith(input.dataset.variantPhoto+':')&&Number(st.picked.split(':').at(-1))>e.variantIndex)st.picked=input.dataset.variantPhoto+':'+(Number(st.picked.split(':').at(-1))-1);
+    input.files=d.files;sfCoverPaint(form);
    }else if(e.key==='url'){st.url.value='';st.colours.delete(e.key);st.edited.delete(e.key);sfCoverPaint(form);}
    else{const k=Number(e.key.slice(4)),d=new DataTransfer();[...st.input.files].forEach((f,i)=>{if(k!==i)d.items.add(f);});if(st.picked===e.key)st.picked='';else if(st.picked.startsWith('new:')&&Number(st.picked.slice(4))>k)st.picked='new:'+(Number(st.picked.slice(4))-1);st.input.files=d.files;
     const shift=key=>!key.startsWith('new:')||Number(key.slice(4))<k?key:Number(key.slice(4))===k?null:'new:'+(Number(key.slice(4))-1);
@@ -5066,6 +5097,7 @@ function sfCoverPaint(form){
   card.append(button);st.host.append(card);
  });
  sfRefreshPhotoColours(form);
+ sfVariantUploadSummary(form);
 }
 function sfCoverRead(form){
  const st=sfEditors.get(form);if(!st)return '';
@@ -5074,7 +5106,7 @@ function sfCoverRead(form){
  if(picked)return picked.key;if(photos.length>1)throw new Error('Select “Use as cover” on one photo before saving.');return photos[0]?.key||'';
 }
 async function sfCoverSave(kind,owner,key,added){
- if(!key)return;const id=(key.startsWith('new:')||key==='url')?added[key]:key;
+ if(!key)return;const id=(key.startsWith('new:')||key.startsWith('vp-')||key==='url')?added[key]:key;
  if(!id)throw new Error('Media saved. Reopen the item and select the cover again.');
  const {error}=await db.rpc('admin_set_catalog_cover',{p_kind:kind,p_owner:owner,p_media:id});if(error)throw error;
 }
@@ -5179,7 +5211,12 @@ async function saveProductV2(ev,id,variantId){
  const variant={sku:String(fd.get('sku')||'').trim()||null,selling_price:Number(fd.get('selling_price')),purchase_cost:Number(fd.get('purchase_cost')),mrp:fd.get('mrp')?Number(fd.get('mrp')):null,gst_rate:Number(fd.get('gst_rate')||0),quantity:Number(fd.get('quantity')||0),size:String(fd.get('size')||'').trim()||null,color:String(fd.get('color')||'').trim()||null,hsn_code:String(fd.get('hsn_code')||'').trim()||null};
  try{
   const coverChoice=sfCoverRead(f),colourPlan=sfPhotoColourPlan(f),addedMedia={};
-  const selectedImageFiles=[...(fd.getAll('product_image_files')||[])].filter(x=>x instanceof File&&x.size);
+  const pendingPhotos=sfPendingProductPhotos(f);
+  for(const entry of pendingPhotos){
+   if(entry.variantInput&&!entry.variantColour)throw new Error('Enter a colour for each variant with a photo before saving.');
+   if(entry.variantInput)colourPlan.push({key:entry.key,color:entry.variantColour,before:[]});
+  }
+  const selectedImageFiles=pendingPhotos.map(entry=>entry.file);
   if(selectedImageFiles.length>4)throw new Error('Select no more than 4 product photos.');
   for(const photo of selectedImageFiles){if(!photo.type.startsWith('image/'))throw new Error('Only image files are accepted in the product photo field.');if(photo.size>8*1024*1024)throw new Error('Each product photo must be 8 MB or smaller.');}
   if(id){const {data:savedPhotos,error:countErr}=await db.from('product_images').select('image_url').eq('product_id',id);if(countErr)throw countErr;const supplied=String(fd.get('image_url')||'').trim(),newUrl=supplied&&!(savedPhotos||[]).some(x=>x.image_url===supplied);if((savedPhotos||[]).length+selectedImageFiles.length+(newUrl?1:0)>4)throw new Error(`A product can have at most 4 photos. It currently has ${(savedPhotos||[]).length} saved.`);}
@@ -5195,14 +5232,14 @@ async function saveProductV2(ev,id,variantId){
   if(existingImagesError)throw existingImagesError;
   let nextPosition=(existingImages||[]).reduce((m,x)=>Math.max(m,Number(x.position||0)+1),0);
 
-  const files=[...(fd.getAll('product_image_files')||[])].filter(x=>x instanceof File&&x.size);
+  const files=selectedImageFiles;
   if((existingImages||[]).length+files.length>4)throw new Error(`A product can have at most 4 photos. It already has ${(existingImages||[]).length}; remove a saved photo before adding more.`);
   for(let i=0;i<files.length;i++){
    const file=files[i];if(!file.type.startsWith('image/'))throw new Error('Only image files are accepted in this photo field.');if(file.size>8*1024*1024)throw new Error('Each image must be 8 MB or smaller.');
    const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';const path=`products/${productId}/${crypto.randomUUID()}.${ext}`;
    const {error:upErr}=await db.storage.from('product-images').upload(path,file,{upsert:false,contentType:file.type});if(upErr)throw upErr;
    const {data:pub}=db.storage.from('product-images').getPublicUrl(path);const imageUrl=pub.publicUrl;
-   const {data:row,error:imErr}=await db.from('product_images').insert({product_id:productId,image_url:imageUrl,storage_path:path,is_primary:false,position:nextPosition++,alt_text:name}).select('id').single();if(imErr){await db.storage.from('product-images').remove([path]);throw imErr;}addedMedia['new:'+i]=row.id;
+   const {data:row,error:imErr}=await db.from('product_images').insert({product_id:productId,image_url:imageUrl,storage_path:path,is_primary:false,position:nextPosition++,alt_text:name}).select('id').single();if(imErr){await db.storage.from('product-images').remove([path]);throw imErr;}addedMedia[pendingPhotos[i].key]=row.id;
   }
   const suppliedImageUrl=String(fd.get('image_url')||'').trim();
   if(suppliedImageUrl&&!(existingImages||[]).some(x=>x.image_url===suppliedImageUrl)){
@@ -8143,6 +8180,29 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
   }
   const editFields = ['sku','selling_price','purchase_cost','mrp','gst_rate','quantity','size','color','hsn_code'];
   const toField = (v, field) => (field === 'quantity' ? v.stock_quantity : v[field]) ?? (field === 'gst_rate' || field === 'quantity' ? 0 : '');
+  let nextVariantPhoto=0;
+  function variantPhotoPicker(form) {
+    const box=el('div','sl-bank-catalog-full');
+    box.dataset.variantPhotoPicker='1';
+    box.style.cssText='grid-column:1/-1;display:grid;gap:7px;padding:11px;border:1px solid var(--line, #81909f);border-radius:10px;color:inherit';
+    const label=el('label','','Upload photo for this colour');
+    label.style.cssText='display:grid;gap:6px;color:inherit;font-weight:650';
+    const input=el('input');input.type='file';input.accept='image/*';input.multiple=true;input.dataset.variantPhoto='vp-'+(++nextVariantPhoto);
+    input.style.cssText='width:100%;min-width:0;color:inherit;font-weight:400';
+    label.append(input);
+    const status=el('small','','Choose the matching photo for this colour. Optional.');status.dataset.variantPhotoStatus='1';
+    const cover=button('btn outline','Use first photo as cover',()=>{
+      const st=sfEditors.get(form);if(st&&input.files.length){st.picked=input.dataset.variantPhoto+':0';sfCoverPaint(form);}
+    });
+    cover.dataset.variantPhotoCover='1';cover.hidden=true;cover.style.cssText='justify-self:start';
+    input.addEventListener('change',()=>{
+      const st=sfEditors.get(form);
+      if(st?.picked.startsWith(input.dataset.variantPhoto+':'))st.picked='';
+      sfCoverPaint(form);
+    });
+    box.append(label,status,cover);
+    return box;
+  }
   function existingVariants(form, product) {
     const variants = product?.variants || [];
     if (!variants.length) return;
@@ -8155,7 +8215,9 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
     for (const [i, v] of variants.entries()) {
       const item = button('sl-bank-catalog-variant', '', () => {
         if (i === index) return;
-        if (baseline() !== last && !window.confirm('Switch variants and discard changes to this variant? Your product details and media choices will stay in the form.')) return;
+        const pendingPhoto=form.querySelector('[data-variant-photo-main] input[data-variant-photo]');
+        if ((baseline() !== last || pendingPhoto?.files.length) && !window.confirm('Switch variants and discard unsaved changes and photos for this variant? Keep the current variant to save them first.')) return;
+        if(pendingPhoto?.files.length){pendingPhoto.value='';pendingPhoto.dispatchEvent(new Event('change'));}
         for (const f of editFields) {
           const input = form.elements.namedItem(f);
           if (input) input.value = toField(v, f);
@@ -8203,8 +8265,10 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
         l.append(field);
         row.append(l);
       }
+      row.append(variantPhotoPicker(form));
       row.append(button('btn outline','Remove variant', () => {
         row.remove();
+        sfCoverPaint(form);
         add.disabled = false;
         add.focus();
       }));
@@ -8212,7 +8276,7 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
       add.disabled = rows.children.length >= 49;
       row.querySelector('input')?.focus();
     });
-    group.append(el('h3','','Variant matrix'),el('p','','Fill in the first variant above. Add rows for each additional SKU; all rows save with this product.'),rows,add);
+    group.append(el('h3','','Variant matrix'),el('p','','Fill in the first variant above. Add a row for each additional SKU and upload its colour photo in that row. Everything saves with this product.'),rows,add);
     const before = form.elements.namedItem('description')?.closest('.field');
     if (before) before.before(group);
     else form.append(group);
@@ -8355,6 +8419,7 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
         if (form.querySelector('.sl-bank-catalog-variant-strip')) variants.content.prepend(matrix);
       }
       collect(variants.content,['sku','color','size','quantity','hsn_code','gst_rate']);
+      const photoPicker=variantPhotoPicker(form);photoPicker.dataset.variantPhotoMain='1';variants.content.append(photoPicker);
       if (matrix && !matrix.querySelector('.sl-bank-catalog-variant-strip')) variants.content.append(matrix);
     }
     const addOrEdit = form.querySelector('[type="submit"], button.btn:not([type])');
