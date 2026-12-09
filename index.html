@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6f1e7">
+<meta name="theme-color" content="#0a1120">
 <meta name="description" content="ShafLivs Store — complete combo looks, shirts, pants and accessories. Order easily, confirm on WhatsApp, cash on delivery.">
 <title>ShafLivs Store — Combos, Fashion & Accessories</title>
 <script>
@@ -29,18 +29,18 @@
 <script src="https://unpkg.com/lenis@1.3.11/dist/lenis.min.js" defer></script>
 <style>
 /* ===== Theme tokens =====
-   Soft, warm palettes. They rotate according to Admin → Store Settings → Customer website theme
+   Dark navy and black palettes. They rotate according to Admin → Store Settings → Customer website theme
    (auto every 10/12/15 s, manual, or daily). @property makes the swap fade smoothly. */
-@property --bg{syntax:"<color>";inherits:true;initial-value:#f6f1e7}
-@property --bg2{syntax:"<color>";inherits:true;initial-value:#ece4d5}
-@property --card{syntax:"<color>";inherits:true;initial-value:#fffdf8}
-@property --text{syntax:"<color>";inherits:true;initial-value:#1f2b40}
-@property --text2{syntax:"<color>";inherits:true;initial-value:#5d6574}
-@property --accent{syntax:"<color>";inherits:true;initial-value:#24508f}
-@property --accent2{syntax:"<color>";inherits:true;initial-value:#c58a2c}
-@property --soft{syntax:"<color>";inherits:true;initial-value:#e3ebf6}
+@property --bg{syntax:"<color>";inherits:true;initial-value:#0a1120}
+@property --bg2{syntax:"<color>";inherits:true;initial-value:#101d31}
+@property --card{syntax:"<color>";inherits:true;initial-value:#162337}
+@property --text{syntax:"<color>";inherits:true;initial-value:#edf3fc}
+@property --text2{syntax:"<color>";inherits:true;initial-value:#b8c6d8}
+@property --accent{syntax:"<color>";inherits:true;initial-value:#a8caff}
+@property --accent2{syntax:"<color>";inherits:true;initial-value:#d2ab6b}
+@property --soft{syntax:"<color>";inherits:true;initial-value:#20334e}
 :root{
-  --bg:#f6f1e7;--bg2:#ece4d5;--card:#fffdf8;--text:#1f2b40;--text2:#5d6574;--accent:#24508f;--accent2:#c58a2c;--soft:#e3ebf6;
+  --bg:#0a1120;--bg2:#101d31;--card:#162337;--text:#edf3fc;--text2:#b8c6d8;--accent:#a8caff;--soft:#20334e;--accent2:#d2ab6b;--on-accent:#101826;
   --line:color-mix(in srgb,var(--text) 13%,transparent);
   --serif:"Cormorant Garamond",Georgia,serif;--sans:Inter,ui-sans-serif,system-ui,sans-serif;
   --silk:cubic-bezier(.2,.7,.1,1);--drawer:cubic-bezier(.7,0,.2,1);
@@ -55,13 +55,13 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);fon
 html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!important}.lenis.lenis-smooth [data-lenis-prevent]{overscroll-behavior:contain}.lenis.lenis-stopped{overflow:hidden}
 button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}
 img,video{display:block;max-width:100%}
-::selection{background:var(--accent);color:#fff}
+::selection{background:var(--accent);color:var(--on-accent)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .wrap{width:calc(100% - 2*var(--gut));max-width:1180px;margin-inline:auto}
 .serif{font-family:var(--serif);font-weight:600;letter-spacing:-.01em;line-height:1.02}
 .eyebrow{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:999px;border:1.5px solid var(--accent);background:var(--accent);color:#fff;font-weight:600;font-size:14px;transition:filter .2s,transform .2s;text-align:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:999px;border:1.5px solid var(--accent);background:var(--accent);color:var(--on-accent);font-weight:600;font-size:14px;transition:filter .2s,transform .2s;text-align:center}
 .btn:hover{filter:brightness(1.08)}.btn:active{transform:scale(.98)}
 .btn.light{background:#fff;border-color:#fff;color:#1d1d1d}
 .btn.outline{background:transparent;color:var(--accent)}
@@ -127,7 +127,7 @@ img,video{display:block;max-width:100%}
 .ctile:hover{transform:translateY(-3px);box-shadow:0 10px 26px color-mix(in srgb,var(--text) 12%,transparent)}
 .ctile figure{margin:0;position:relative;aspect-ratio:4/5;background:var(--bg2)}
 .ctile figure img{width:100%;height:100%;object-fit:cover}
-.ctile .tag{position:absolute;left:6px;top:6px;background:var(--accent);color:#fff;font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:999px}
+.ctile .tag{position:absolute;left:6px;top:6px;background:var(--accent);color:var(--on-accent);font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:999px}
 .ctile .info{padding:8px 8px 10px}
 .ctile h3{margin:0 0 3px;font-size:12.5px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
 .ctile .price{font-size:13px}
@@ -183,7 +183,7 @@ img,video{display:block;max-width:100%}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin:0 0 16px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chips a{flex:0 0 auto;border:1px solid var(--line);background:var(--card);padding:8px 14px;border-radius:999px;font-size:13px;font-weight:500;color:var(--text2)}
-.chips a.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chips a.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .pd{display:grid;gap:20px}
 @media(min-width:900px){.pd{grid-template-columns:1.1fr .9fr;gap:5%}}
 .gal-main{position:relative;aspect-ratio:4/5;background:var(--bg2);overflow:hidden;border-radius:var(--r)}
@@ -199,7 +199,7 @@ img,video{display:block;max-width:100%}
 .stock{font-size:12.5px;font-weight:600;color:var(--text2);margin:0 0 14px}
 .sizes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .sizes button{min-width:46px;height:40px;padding:0 12px;border:1.5px solid var(--line);background:var(--card);border-radius:10px;font-weight:600}
-.sizes button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.sizes button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .sizes button:disabled{opacity:.35;text-decoration:line-through}
 .buy-row{display:flex;gap:10px;flex-wrap:wrap}
 .buy-row .btn{flex:1;min-width:150px}
@@ -277,7 +277,7 @@ img,video{display:block;max-width:100%}
 #shaflivs-analytics-consent{position:fixed;z-index:60;left:12px;bottom:calc(var(--tab) + 12px);width:min(340px,calc(100% - 24px));background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 12px 40px rgba(0,0,0,.18);font-size:12.5px;line-height:1.5}
 #shaflivs-analytics-consent p{margin:0 0 10px;color:var(--text2)}
 #shaflivs-analytics-consent .actions{display:flex;gap:8px}
-#shaflivs-analytics-consent button{min-height:36px;padding:0 14px;border-radius:999px;border:1.5px solid var(--accent);background:var(--accent);color:#fff;font-weight:600;font-size:12.5px}
+#shaflivs-analytics-consent button{min-height:36px;padding:0 14px;border-radius:999px;border:1.5px solid var(--accent);background:var(--accent);color:var(--on-accent);font-weight:600;font-size:12.5px}
 #shaflivs-analytics-consent button.decline{background:transparent;color:var(--accent)}
 @media(min-width:900px){.links{display:flex}.tabbar{display:none}:root{--gut:40px}body{padding-top:64px}.nav{height:64px}.searchbar{top:64px}}
 @media(prefers-reduced-motion:reduce){[data-reveal]{opacity:1;transform:none;transition:none}.hs,.hs img{transition:opacity .01s!important;transform:none!important}.bag,.scrim{transition:none}.skel{animation:none}}
@@ -681,7 +681,7 @@ html:not(.sl-app-boot) .staff-access a{display:inline-flex;align-items:center;mi
   html:not(.sl-app-boot) #app > .home-combos .combo-actions .btn{min-height:30px;font-size:10px;padding-inline:2px;white-space:nowrap}
   html:not(.sl-app-boot) #app > .home-combos .note{margin-top:5px!important}
 }
-</style><style id="sl-royal-glass">html:not(.sl-app-boot):not([data-theme]){--bg:#a6b9d9;--bg2:#8da5ca;--card:#ecf2fc;--soft:#c9d7ed;--line:#94aacf;--text:#14243e;--text2:#263854;--accent:#19345d;--accent2:#bd914a}html:not(.sl-app-boot) body{background:radial-gradient(ellipse at 14% 4%,color-mix(in srgb,var(--bg) 72%,var(--card)),transparent 55%),radial-gradient(ellipse at 94% 58%,var(--bg2),transparent 66%),var(--bg);background-attachment:fixed}html:not(.sl-app-boot) .hero-info-box .eyebrow,html:not(.sl-app-boot) .sec-head .eyebrow{color:var(--accent)}html:not(.sl-app-boot) .home-categories .cat span.ic{background:linear-gradient(145deg,var(--card),var(--soft));border-color:color-mix(in srgb,var(--line) 65%,white);box-shadow:inset 0 1px 1px #fff,0 2px 5px color-mix(in srgb,var(--text) 20%,transparent)}</style>
+</style><style id="sl-royal-glass">html:not(.sl-app-boot):not([data-theme]){--bg:#0a1120;--bg2:#101d31;--card:#162337;--text:#edf3fc;--text2:#b8c6d8;--accent:#a8caff;--soft:#20334e;--line:#34465d;--accent2:#d2ab6b}html:not(.sl-app-boot) body{background:radial-gradient(ellipse at 14% 4%,color-mix(in srgb,var(--bg) 72%,var(--card)),transparent 55%),radial-gradient(ellipse at 94% 58%,var(--bg2),transparent 66%),var(--bg);background-attachment:fixed}html:not(.sl-app-boot) .hero-info-box .eyebrow,html:not(.sl-app-boot) .sec-head .eyebrow{color:var(--accent)}html:not(.sl-app-boot) .home-categories .cat span.ic{background:linear-gradient(145deg,var(--card),var(--soft));border-color:color-mix(in srgb,var(--line) 65%,white);box-shadow:inset 0 1px 1px #fff,0 2px 5px color-mix(in srgb,var(--text) 20%,transparent)}</style>
 <style id="sl-catalog-sold-out">html:not(.sl-app-boot) .catalog-detail-media{position:relative;min-width:0}html:not(.sl-app-boot) .catalog-sold-badge{position:absolute;z-index:3;top:7px;left:7px;display:inline-flex;align-items:center;padding:4px 7px;border-radius:7px;background:#a0182b;color:#fff;border:1px solid #fff8;font:800 10px/1.1 Inter,system-ui,sans-serif;letter-spacing:.04em;white-space:nowrap;pointer-events:none}html:not(.sl-app-boot) .catalog-detail-media>.catalog-sold-badge{top:10px;left:10px;font-size:12px;padding:6px 9px}html:not(.sl-app-boot) .catalog-no-stock{margin:4px 0 0;font-size:10px;line-height:1.2;font-weight:700;color:#86162b}</style>
 <style id="sl-store-cover-layout">html:not(.sl-app-boot) .ctile figure.combo-collage>img,html:not(.sl-app-boot) .tile figure>img:only-of-type{width:100%;height:100%;object-fit:contain;background:var(--bg2)}@media(max-width:699px){html:not(.sl-app-boot) .combo-detail-page{padding-top:6px}html:not(.sl-app-boot) .combo-detail-page .pd{grid-template-columns:minmax(0,1fr);gap:11px}html:not(.sl-app-boot) .combo-detail-page .combo-detail-media .gal-main{aspect-ratio:4/3;max-height:min(38svh,300px);border-radius:12px}html:not(.sl-app-boot) .combo-detail-page .combo-detail-media .gal-main :is(img,video){object-fit:contain}html:not(.sl-app-boot) .combo-detail-page .combo-detail-media .thumbs{gap:6px;margin-top:5px}html:not(.sl-app-boot) .combo-detail-page .combo-detail-media .thumbs button{width:48px;height:45px;flex:0 0 48px}html:not(.sl-app-boot) .combo-detail-page .pd-copy h1{font-size:clamp(24px,6vw,31px);margin-block:3px 6px}html:not(.sl-app-boot) .combo-detail-page .pd-copy .desc{margin-block:5px 8px}html:not(.sl-app-boot) .combo-detail-page .buy-row{gap:6px;margin-block:9px}html:not(.sl-app-boot) .combo-detail-page .buy-row .btn{min-height:42px}html:not(.sl-app-boot) #app>.related-combos .grid3,html:not(.sl-app-boot) #app>.related .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}html:not(.sl-app-boot) #app>.related-combos .ctile{min-width:0}}</style>
 </head>
@@ -741,70 +741,70 @@ var safeUrl=function(u){try{var x=new URL(u,location.origin);return (x.protocol=
 /* ===== Royal storefront colour themes ===== */
 var THEMES={
   "navy": {
-    "bg": "#a6b9d9",
-    "bg2": "#8da5ca",
-    "card": "#ecf2fc",
-    "text": "#14243e",
-    "text2": "#263854",
-    "accent": "#19345d",
-    "soft": "#c9d7ed",
-    "line": "#94aacf",
-    "accent2": "#bd914a"
+    "bg": "#0a1120",
+    "bg2": "#101d31",
+    "card": "#162337",
+    "text": "#edf3fc",
+    "text2": "#b8c6d8",
+    "accent": "#a8caff",
+    "soft": "#20334e",
+    "line": "#34465d",
+    "accent2": "#d2ab6b"
   },
   "plum": {
-    "bg": "#c5a8c2",
-    "bg2": "#af8eae",
-    "card": "#f5ebf5",
-    "text": "#341931",
-    "text2": "#3b2337",
-    "accent": "#49203f",
-    "soft": "#dfcadf",
-    "line": "#b999b4",
-    "accent2": "#bd914a"
+    "bg": "#08090c",
+    "bg2": "#101115",
+    "card": "#181b22",
+    "text": "#edf3fc",
+    "text2": "#b8c6d8",
+    "accent": "#c4cfe2",
+    "soft": "#252a33",
+    "line": "#34465d",
+    "accent2": "#d2ab6b"
   },
   "emerald": {
-    "bg": "#a1c0b2",
-    "bg2": "#81ab9a",
-    "card": "#e9f3ed",
-    "text": "#132d23",
-    "text2": "#1c362a",
-    "accent": "#123c2e",
-    "soft": "#c9dfd3",
-    "line": "#90b3a4",
-    "accent2": "#bd914a"
+    "bg": "#0b0f14",
+    "bg2": "#131a23",
+    "card": "#19232e",
+    "text": "#edf3fc",
+    "text2": "#b8c6d8",
+    "accent": "#b7d1f0",
+    "soft": "#273545",
+    "line": "#34465d",
+    "accent2": "#d2ab6b"
   },
   "ruby": {
-    "bg": "#cba7ae",
-    "bg2": "#bb8894",
-    "card": "#f6eaed",
-    "text": "#391b23",
-    "text2": "#41232c",
-    "accent": "#4c2131",
-    "soft": "#e6cbd1",
-    "line": "#bf96a2",
-    "accent2": "#bd914a"
+    "bg": "#080e1b",
+    "bg2": "#111a2c",
+    "card": "#17223a",
+    "text": "#edf3fc",
+    "text2": "#b8c6d8",
+    "accent": "#a9c4fb",
+    "soft": "#253451",
+    "line": "#34465d",
+    "accent2": "#d2ab6b"
   },
   "lavender": {
-    "bg": "#b5aed0",
-    "bg2": "#9c91bf",
-    "card": "#f1edf7",
-    "text": "#29223f",
-    "text2": "#302948",
-    "accent": "#342c59",
-    "soft": "#d7cee9",
-    "line": "#aa9cc9",
-    "accent2": "#bd914a"
+    "bg": "#0d1118",
+    "bg2": "#161d27",
+    "card": "#1b2633",
+    "text": "#edf3fc",
+    "text2": "#b8c6d8",
+    "accent": "#b9cfe9",
+    "soft": "#293848",
+    "line": "#34465d",
+    "accent2": "#d2ab6b"
   },
   "gold": {
-    "bg": "#cbb798",
-    "bg2": "#bda37b",
-    "card": "#f5eee1",
-    "text": "#302317",
-    "text2": "#45352a",
-    "accent": "#48311b",
-    "soft": "#e4d5bb",
-    "line": "#b5a082",
-    "accent2": "#bd914a"
+    "bg": "#0d0e10",
+    "bg2": "#15181d",
+    "card": "#1d2128",
+    "text": "#edf3fc",
+    "text2": "#b8c6d8",
+    "accent": "#c4cfe0",
+    "soft": "#2b313b",
+    "line": "#34465d",
+    "accent2": "#d2ab6b"
   }
 };
 var THEME_ALIASES={sunset:"ruby",orchid:"plum",sand:"gold",slate:"navy",aqua:"emerald",lime:"emerald"};
@@ -1144,7 +1144,7 @@ function productPage(slug){
   var options=sfColors(p),linkedPhotos=(p.photoColours||[]).filter(function(row){return row.colours.some(function(c){return options.some(function(option){return sfOpt(option).toLowerCase()===sfOpt(c).toLowerCase()})})}).map(function(row){return row.url});
   var specs=[["Category",p.category&&p.category.name],["Colour",colorsText(p)],["Sizes",sizesText(p)],["Fabric",p.details.fabric],["Details",highlights(p)],["Care",p.details.wash_care],["Brand",p.brand]].filter(function(s){return s[1]});
   var inCombos=state.combos.filter(function(c){return c.items.some(function(i){return i.product.id===p.id})});
-  return '<section class="page"><div class="wrap"><button class="back" data-back>← Back</button><div class="pd"><div class="catalog-detail-media">'+catalogSoldBadge(p)+gallery(p.images,p.videos,p.name,linkedPhotos)+(options.length?'<div class="single-choices product-swatches" data-sf-swatches style="margin:12px 0"></div>':'')+'</div><div class="pd-copy"><p class="eyebrow">'+esc(p.category?p.category.name:"ShafLivs")+'</p><h1>'+esc(p.name)+'</h1><div class="price">'+priceHtml(p.price,p.mrp)+'</div><p class="stock">'+(p.stock?(p.stock<=3?"Hurry — only "+p.stock+" left":"In stock") :"No stock available")+'</p>'+sizePicker(p)+'<div class="buy-row"><button class="btn" data-buyp="'+esc(p.id)+'" '+(p.variants.length===1?'data-variant="'+esc(p.variants[0].id)+'"':'')+' '+(p.stock?'':'disabled')+'>'+(p.stock?'Buy Now':'Sold out')+'</button><button class="btn outline" data-addp="'+esc(p.id)+'" '+(p.variants.length===1?'data-variant="'+esc(p.variants[0].id)+'"':'')+' '+(p.stock?'':'disabled')+'>Add to bag</button><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I'm interested in: "+p.name))+'" target="_blank" rel="noopener">Ask on WhatsApp</a></div>'+(specs.length?'<dl class="specs">'+specs.map(function(s){return '<div><dt>'+esc(s[0])+'</dt><dd>'+esc(s[1])+'</dd></div>'}).join("")+'</dl>':'')+(inCombos.length?'<div class="inside"><p class="eyebrow" style="margin:0 0 8px">Also in these combos</p>'+inCombos.map(function(c){return '<a href="#/combo/'+encodeURIComponent(c.id)+'">'+(c.images[0]?'<img src="'+esc(c.images[0])+'" alt="">':'<div></div>')+'<div><strong>'+esc(c.name)+'</strong><small>'+money(c.selling_price)+' · '+c.items.length+' pieces</small></div></a>'}).join("")+'</div>':'')+'<p class="hint">Colours can look slightly different on screens. Not sure about size? Message us before ordering.</p></div></div>'+productDescription(p)+'</div></section>'+productRelated(p)+footer();
+  return '<section class="page"><div class="wrap"><button class="back" data-back>← Back</button><div class="pd"><div class="catalog-detail-media">'+catalogSoldBadge(p)+gallery(p.images,p.videos,p.name,linkedPhotos)+(options.length?'<div class="single-choices product-swatches" data-sf-swatches style="margin:12px 0"></div>':'')+'</div><div class="pd-copy"><p class="eyebrow">'+esc(p.category?p.category.name:"ShafLivs")+'</p><h1>'+esc(p.name)+'</h1><div class="price">'+priceHtml(p.price,p.mrp)+'</div><p class="stock">'+(p.stock?(p.stock<=3?"Hurry — only "+p.stock+" left":"In stock") :"No stock available")+'</p>'+sizePicker(p)+'<div class="buy-row"><button class="btn" data-buyp="'+esc(p.id)+'" '+(p.variants.length===1?'data-variant="'+esc(p.variants[0].id)+'"':'')+' '+(p.stock?'':'disabled')+'>'+(p.stock?'Buy Now':'Sold out')+'</button><button class="btn outline" data-addp="'+esc(p.id)+'" '+(p.variants.length===1?'data-variant="'+esc(p.variants[0].id)+'"':'')+' '+(p.stock?'':'disabled')+'>Add to bag</button><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I'm interested in: "+p.name))+'" target="_blank" rel="noopener">Ask on WhatsApp</a></div>'+(specs.length?'<dl class="specs">'+specs.map(function(s){return '<div><dt>'+esc(s[0])+'</dt><dd>'+esc(s[1])+'</dd></div>'}).join("")+'</dl>':'')+(inCombos.length?'<div class="inside"><p class="eyebrow" style="margin:0 0 8px">Also in these combos</p>'+inCombos.map(function(c){return '<a href="#/combo/'+encodeURIComponent(c.id)+'">'+(c.images[0]?'<img src="'+esc(c.images[0])+'" alt="">':'<div></div>')+'<div><strong>'+esc(c.name)+'</strong><small>'+money(c.selling_price)+' · '+c.items.length+' pieces</small></div></a>'}).join("")+'</div>':'')+'</div></div>'+productDescription(p)+'</div></section>'+productRelated(p)+footer();
 }
 /* Below a product: other active products from the same category (real data only) */
 function productRelated(p){
@@ -5817,7 +5817,7 @@ async function renderProfit(root){root.innerHTML=adminHead('Profit & Loss','<but
 async function saveComboKit(ev){ev.preventDefault();const form=ev.target;if(form.dataset.saving==='1')return;const fd=new FormData(form),comboId=String(fd.get('combo_id')||'').trim()||null,name=String(fd.get('name')||'').trim(),selling=Number(fd.get('selling_price')),mrp=fd.get('mrp')===''?null:Number(fd.get('mrp')),description=String(fd.get('description')||'').trim(),mediaFiles=[...(fd.getAll('combo_media_files')||[])].filter(x=>x instanceof File&&x.size);const ids=[...comboSelectedVariants.keys()];if(!name||!ids.length)return toast('Enter a combo name and select at least one product variant.');if(!Number.isFinite(selling)||selling<=0||(mrp!==null&&(!Number.isFinite(mrp)||mrp<selling)))return toast('Enter a valid MRP equal to or higher than the combo selling price.');const items=ids.map(id=>({variant_id:id,quantity:Math.max(1,Number(document.getElementById('comboQty-'+id)?.value||comboSelectedVariants.get(id)||1))}));try{form.dataset.saving='1';const cover=sfCoverRead(form);const {data,error}=await db.rpc('admin_save_combo_kit',{p_combo_id:comboId,p_name:name,p_description:description||null,p_selling_price:selling,p_items:items});if(error)throw error;const savedId=data?.combo_id||data?.id||comboId;if(!savedId)throw new Error('Combo saved but ID was not returned; reopen it to add MRP/media.');const {error:mrpErr}=await db.from('combo_kits').update({mrp}).eq('id',savedId);if(mrpErr)throw mrpErr;let boxSaveError=null;if(fd.has('box_cost')){const cost=Number(fd.get('box_cost')),weight=fd.get('box_weight_g')===''?null:Number(fd.get('box_weight_g'));if(!Number.isFinite(cost)||cost<0||(weight!==null&&(!Number.isFinite(weight)||weight<0)))boxSaveError='Invalid box cost or weight';else{const br=await db.from('app_settings').upsert({key:'combo_packaging_'+savedId,value:{box_cost:cost,box_weight_g:weight},updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:'key'});if(br.error)boxSaveError=br.error.message;}}const added=mediaFiles.length?await uploadComboMedia(savedId,mediaFiles,name):{};await sfCoverSave('combo',savedId,cover,added);comboSelectedVariants.clear();toast(boxSaveError?'Combo saved; box details not saved: '+boxSaveError:(comboId?'Combo updated successfully':'Combo created and published'));if(form.isConnected)await renderComboBuilder(document.getElementById('adminContent'),savedId);}catch(e){toast(e.message||String(e));}finally{delete form.dataset.saving;}}
 
 // Storefront theme preferences live in app_settings. Only the single theme row is public-readable.
-const SHOP_THEMES={navy:{label:'Navy & Gold',brand:'#17345f',brand2:'#0d2142',soft:'#eaf0f8',gold:'#c18b37'},plum:{label:'Plum & Rose',brand:'#713b5d',brand2:'#4e2942',soft:'#f2e8ee',gold:'#c58a9f'},emerald:{label:'Emerald & Sand',brand:'#236456',brand2:'#17483f',soft:'#e8f2ee',gold:'#c49a57'}};
+const SHOP_THEMES={"navy":{"label":"Midnight Navy","brand":"#0a1120","brand2":"#101d31","soft":"#20334e","gold":"#d2ab6b"},"plum":{"label":"Deep Black","brand":"#08090c","brand2":"#101115","soft":"#252a33","gold":"#d2ab6b"},"emerald":{"label":"Black Steel","brand":"#0b0f14","brand2":"#131a23","soft":"#273545","gold":"#d2ab6b"},"ruby":{"label":"Blue Black","brand":"#080e1b","brand2":"#111a2c","soft":"#253451","gold":"#d2ab6b"},"lavender":{"label":"Deep Slate","brand":"#0d1118","brand2":"#161d27","soft":"#293848","gold":"#d2ab6b"},"gold":{"label":"Graphite Black","brand":"#0d0e10","brand2":"#15181d","soft":"#2b313b","gold":"#d2ab6b"}};
 function applyShopTheme(key){const t=SHOP_THEMES[key]||SHOP_THEMES.navy;const r=document.documentElement.style;r.setProperty('--brand',t.brand);r.setProperty('--brand2',t.brand2);r.setProperty('--soft',t.soft);r.setProperty('--gold',t.gold);document.querySelector('meta[name="theme-color"]')?.setAttribute('content',t.brand);}
 async function loadStorefrontTheme(){try{const {data,error}=await db.from('app_settings').select('value').eq('key','storefront_theme').maybeSingle();if(error)throw error;const v=data?.value||{};const keys=Object.keys(SHOP_THEMES);const dayKey=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'}).format(new Date());const key=v.mode==='daily'?keys[Number(dayKey.replace(/-/g,''))%keys.length]:(v.theme||'navy');applyShopTheme(key);}catch(e){console.warn('Store theme setting unavailable; using default palette.',e);}}
 async function __legacy_renderSettings_1(root){root.innerHTML=adminHead('Store Settings')+panel('<p class="muted">Loading store theme and security activity…</p>');try{const [{data:setting,error:se},{data:logs,error:le}]=await Promise.all([db.from('app_settings').select('value').eq('key','storefront_theme').maybeSingle(),db.from('audit_logs').select('*').order('created_at',{ascending:false}).limit(50)]);if(se)throw se;if(le)throw le;const v=setting?.value||{};root.innerHTML=adminHead('Store Settings')+panel(`<h3>Customer website theme</h3><p class="muted">Choose a colour palette without changing the existing layout. Daily mode rotates the palette automatically by date.</p><div class="form-grid"><div class="field"><label>Theme mode</label><select id="shopThemeMode"><option value="manual" ${v.mode!=='daily'?'selected':''}>Manual selection</option><option value="daily" ${v.mode==='daily'?'selected':''}>Change automatically every day</option></select></div><div class="field"><label>Colour combination</label><select id="shopThemeKey">${Object.entries(SHOP_THEMES).map(([k,t])=>`<option value="${k}" ${v.theme===k?'selected':''}>${t.label}</option>`).join('')}</select></div><div class="field full"><div style="display:flex;gap:10px;flex-wrap:wrap">${Object.entries(SHOP_THEMES).map(([k,t])=>`<div style="border:1px solid var(--line);border-radius:10px;padding:10px;min-width:130px"><b>${t.label}</b><div style="display:flex;gap:5px;margin-top:8px"><span style="width:34px;height:24px;border-radius:5px;background:${t.brand}"></span><span style="width:34px;height:24px;border-radius:5px;background:${t.gold}"></span><span style="width:34px;height:24px;border-radius:5px;background:${t.soft};border:1px solid #ddd"></span></div></div>`).join('')}</div></div><div class="field full"><button class="btn" onclick="saveStoreTheme()">Save website theme</button><span class="muted" id="shopThemeMsg"></span></div></div>`)+panel(`<h3>Security activity</h3><div class="table-wrap"><table class="data-table"><thead><tr><th>When</th><th>Role</th><th>Action</th></tr></thead><tbody>${(logs||[]).map(x=>`<tr><td>${new Date(x.created_at).toLocaleString('en-IN')}</td><td>${esc(x.actor_role||'')}</td><td>${esc(x.action||'')}</td></tr>`).join('')||tableEmpty(3)}</tbody></table></div>`);}catch(e){root.innerHTML=adminHead('Store Settings')+panel(`<p class="danger">${safeErr(e)}</p>`);}}
