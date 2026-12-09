@@ -4324,8 +4324,20 @@ async function refOpenOrder(row,onChange){
     ${address?`<div class="ref-order-address"><b>Delivery address</b>${contact?`<p>${esc(contact)}</p>`:''}<p>${esc(address)}</p></div>`:''}
     <ul class="ref-order-lines">${(o.order_items||[]).map(i=>`<li><span>${esc(i.product_name_snapshot||'Item')} × ${Number(i.quantity||1)}</span><b>${money(i.line_total)}</b></li>`).join('')||'<li>No item details saved.</li>'}</ul>
     <p class="ref-order-total">Order total <strong>${money(o.grand_total)}</strong></p>${note?`<p class="ref-order-note"><b>Order note:</b> ${esc(note)}</p>`:''}
-    ${o.status==='pending'?'<p class="muted">Awaiting customer confirmation. This preview does not reserve stock or mark the order confirmed.</p>':''}`;
-  if(o.status!=='pending'&&o.channel!=='pos'&&onChange){
+    ${o.status==='pending'?'<p class="muted">Verify the customer’s WhatsApp reply before confirming. Confirm changes the status only. It does not reserve stock, create a bill, or record payment.</p>':''}`;
+  if(o.status==='pending'&&o.channel!=='pos'&&onChange){
+   const form=document.createElement('form');form.className='ref-order-filter';
+   form.innerHTML='<button type="submit" class="ref-button">Confirm order</button><p role="status" class="muted"></p>';
+   body.append(form);
+   form.onsubmit=async event=>{
+    event.preventDefault();if(!valid())return;
+    const save=form.querySelector('button'),message=form.querySelector('[role="status"]');
+    if(save.disabled)return;save.disabled=true;message.textContent='Confirming order…';
+    try{await updateOrderStatus(o.id,'confirmed','pending');if(valid()){dialog.close();onChange();}}
+    catch(e){if(valid())message.textContent=e.message||'Could not confirm. Refresh orders and try again.';}
+    finally{save.disabled=false;}
+   };
+  }else if(o.status!=='pending'&&o.channel!=='pos'&&onChange){
    const form=document.createElement('form');form.className='ref-order-filter';
    form.innerHTML='<label class="ref-input-label">Update status<select class="ref-input" name="status">'+refOrderStatus.map(s=>'<option value="'+s+'"'+(o.status===s?' selected':'')+'>'+s+'</option>').join('')+'</select></label><button type="submit" class="ref-button">Save status</button>';
    body.append(form);
@@ -4345,7 +4357,7 @@ async function renderOrders(root){
  if(currentRole!=='admin'||!currentUser)return;
  const user=currentUser.id,first=refOrdersDefault||'orders';refOrdersDefault='';
  root.innerHTML=adminHead('Online Orders')+`<section class="panel" data-ref-orders><form class="ref-order-filter">
-  <label class="ref-input-label">Show<select name="view" class="ref-input"><option value="orders">Online orders</option><option value="pending">Awaiting confirmation</option><option value="today">Today's orders</option></select></label>
+  <label class="ref-input-label">Show<select name="view" class="ref-input"><option value="orders">All online orders</option><option value="pending">Awaiting confirmation</option><option value="today">Today's orders</option></select></label>
   <button type="submit" class="btn outline">Refresh</button>
  </form><div data-ref-order-results aria-live="polite"></div></section>`;
  const host=root.querySelector('[data-ref-orders]'),out=host.querySelector('[data-ref-order-results]'),form=host.querySelector('form'),select=form.elements.view;
@@ -4357,10 +4369,10 @@ async function renderOrders(root){
    let q=db.from('orders').select(refOrderListFields).order('created_at',{ascending:false}).limit(100);
    if(which==='pending')q=q.eq('status','pending').neq('channel','pos');
    else if(which==='today')q=q.gte('created_at',refOrderToday()).neq('status','cancelled');
-   else q=q.neq('status','pending').neq('channel','pos');
+   else q=q.neq('channel','pos');
    const {data,error}=await q;if(!valid()||req!==serial)return;if(error)throw error;
    rows=data||[];
-   out.innerHTML=rows.length?`<ul class="ref-order-list">${rows.map((o,i)=>`<li><button type="button" data-ref-open-order="${i}"><span><b>${esc(o.order_number||'Order')}</b><small>${esc(o.customer_name||'Customer')} · ${esc(refOrderDateText(o.created_at))}</small></span><span><b>${money(o.grand_total)}</b><small>${esc(o.status||'—')}</small></span></button></li>`).join('')}</ul>`:'<p class="muted">No orders in this view.</p>';
+   out.innerHTML=rows.length?`<ul class="ref-order-list">${rows.map((o,i)=>`<li><button type="button" data-ref-open-order="${i}"><span><b>${esc(o.order_number||'Order')}</b><small>${esc(o.customer_name||'Customer')} · ${esc(refOrderDateText(o.created_at))}</small></span><span><b>${money(o.grand_total)}</b><small>${o.status==='pending'&&o.channel!=='pos'?'Pending · Review &amp; confirm':esc(o.status||'—')}</small></span></button></li>`).join('')}</ul>`:'<p class="muted">No orders in this view.</p>';
   }catch(e){if(valid()&&req===serial)out.textContent='Orders could not load. Use Refresh to retry.';}
  }
  select.value=first;
