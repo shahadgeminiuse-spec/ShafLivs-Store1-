@@ -6076,12 +6076,32 @@ async function deleteManagedProduct(productId){
 const refCatalogPrice=v=>v===null||v===undefined||v===''||!Number.isFinite(Number(v))?'—':money(Number(v));
 const refVariantCost=v=>(Array.isArray(v?.variant_costs)?v.variant_costs[0]?.purchase_cost:v?.variant_costs?.purchase_cost)??v?.purchase_cost;
 const refMediaUrl=u=>{try{const x=new URL(u,location.href);return ['http:','https:'].includes(x.protocol)?esc(x.href):'';}catch{return '';}};
+const shafPrivateMoney=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:0,maximumFractionDigits:2});
+function shafRecordedCost(value){
+ if(value==null||String(value).trim()==='')return null;
+ const n=Number(value);return Number.isFinite(n)&&n>=0?n:null;
+}
+function shafVariantUnitCost(v){
+ const cost=Array.isArray(v?.variant_costs)?v.variant_costs[0]?.purchase_cost:v?.variant_costs?.purchase_cost;
+ return shafRecordedCost(cost);
+}
+function shafStockValue(variants){
+ return (variants||[]).reduce((a,v)=>{
+  const stock=Array.isArray(v.stock_levels)?v.stock_levels[0]?.quantity:v.stock_levels?.quantity;
+  const raw=Number(v.stock_quantity??stock??0), qty=Number.isFinite(raw)&&raw>0?raw:0;
+  const cost=shafVariantUnitCost(v);
+  a.units+=qty;if(cost!==null)a.value+=Math.round(cost*100)*qty;else if(qty>0)a.missing++;
+  return a;
+ },{units:0,value:0,missing:0});
+}
+function shafStockAmount(x){return shafPrivateMoney.format(x.value/100)+(x.missing?' known':'');}
 async function renderAdminProducts(root){
  if(currentRole!=='admin'||!currentUser)return;
  const owner=currentUser.id;
  root.innerHTML=adminHead('Products & Variant Matrix','<div class="ref-catalog-actions"><button type="button" class="btn outline" onclick="shafRefOpen(\'sku\')">SKU variants</button><button type="button" class="btn outline" onclick="addCategory()">＋ Add category</button><button type="button" class="ref-button" onclick="renderProductForm(adminRoot())">＋ Add Product</button></div>')+
  `<section data-ref-products class="space-y-3">
    <div class="ref-catalog-notice"><strong>Three-tier pricing</strong> · Purchase cost is private. Selling price and MRP are separate.</div>
+   <div class="ref-catalog-notice" data-ref-stock-value aria-live="polite">Calculating total stock at purchase cost…</div>
    <div class="ref-catalog-filter"><label class="ref-input-label">Find a product<input type="search" data-ref-search class="ref-input" placeholder="Name, SKU, barcode or brand"></label>
     <label class="ref-input-label">Status<select class="ref-input" data-ref-status><option value="">All statuses</option><option value="active">Active</option><option value="draft">Draft</option><option value="archived">Archived</option></select></label></div>
    <div data-ref-list class="space-y-3" aria-live="polite">Loading catalogue…</div>
@@ -6089,21 +6109,24 @@ async function renderAdminProducts(root){
  const host=root.querySelector('[data-ref-products]'),list=host.querySelector('[data-ref-list]');
  const valid=()=>host.isConnected&&currentRole==='admin'&&owner===currentUser?.id;
  try{
-  await refreshAdminData();if(!valid())return;const catalogue=[...adminProducts];
+  const catalogue=await window.fetchNormalizedProducts(false);if(!valid())return;adminProducts=catalogue;
+  const stock=shafStockValue(catalogue.flatMap(p=>p.variants||[]));
+  const summary=host.querySelector('[data-ref-stock-value]');
+  summary.textContent='Total stock at purchase cost: '+shafStockAmount(stock)+' · '+stock.units+' units'+(stock.missing?' · '+stock.missing+' stocked SKU(s) missing cost':'')+'. Current units × saved purchase cost, not supplier invoice spend.';
   function draw(){
    const q=host.querySelector('[data-ref-search]').value.toLowerCase().trim(),state=host.querySelector('[data-ref-status]').value;
    list.innerHTML=catalogue.map((p,i)=>{
     const variants=p.variants||[];
     if((state&&state!==p.status)||(q&&![p.name,p.brand,p.category,...variants.flatMap(v=>[v.sku,v.barcode,v.color,v.size])].join(' ').toLowerCase().includes(q)))return '';
     const img=p.image_url?refMediaUrl(p.image_url):'';
-    const qty=variants.reduce((n,v)=>n+Number(v.stock_quantity||0),0);
+    const valuation=shafStockValue(variants),qty=valuation.units;
     return `<article class="ref-catalog-card">
       <div class="ref-catalog-top"><div class="ref-catalog-meta">${img?`<img src="${img}" alt="" loading="lazy">`:'<span class="ref-catalog-icon">👕</span>'}
-       <div><div class="ref-catalog-badges"><span>${esc(p.category||'Product')}</span><span>${esc(p.status||'—')}</span><span>Stock: ${qty}</span></div><h3>${esc(p.name)}</h3><small>${esc(p.brand||'')}</small></div></div>
+       <div><div class="ref-catalog-badges"><span>${esc(p.category||'Product')}</span><span>${esc(p.status||'—')}</span><span>Stock: ${qty}</span><span>Stock cost: ${shafStockAmount(valuation)}</span></div><h3>${esc(p.name)}</h3><small>${esc(p.brand||'')}</small></div></div>
        <div class="ref-catalog-actions"><button type="button" class="btn outline" data-ref-edit="${i}">Edit Prices &amp; Variants</button><button type="button" class="btn danger" data-ref-delete="${i}">Delete</button></div>
       </div>
       <details><summary>${variants.length} variant${variants.length===1?'':'s'} · View prices and stock</summary>
-       <div class="ref-catalog-table"><table><thead><tr><th>SKU</th><th>Color &amp; Size</th><th>Purchase Cost (Private)</th><th>Selling Price</th><th>MRP</th><th>Stock</th></tr></thead><tbody>${variants.map(v=>`<tr><td>${esc(v.sku||'—')}</td><td>${esc([v.fit_type,v.color,v.size].filter(Boolean).join(' · ')||'Default')}</td><td>${refCatalogPrice(refVariantCost(v))}</td><td><b>${refCatalogPrice(v.selling_price)}</b></td><td>${refCatalogPrice(v.mrp)}</td><td>${Number(v.stock_quantity||0)}</td></tr>`).join('')||tableEmpty(6)}</tbody></table></div>
+       <div class="ref-catalog-table"><table><thead><tr><th>SKU</th><th>Color &amp; Size</th><th>Purchase Cost / Unit</th><th>Selling Price</th><th>MRP</th><th>Stock</th><th>Stock Cost</th></tr></thead><tbody>${variants.map(v=>{const value=shafStockValue([v]),unit=shafVariantUnitCost(v);return `<tr><td>${esc(v.sku||'—')}</td><td>${esc([v.fit_type,v.color,v.size].filter(Boolean).join(' · ')||'Default')}</td><td>${unit===null?'—':shafPrivateMoney.format(unit)}</td><td><b>${refCatalogPrice(v.selling_price)}</b></td><td>${refCatalogPrice(v.mrp)}</td><td>${value.units}</td><td>${value.missing?'Cost missing':shafStockAmount(value)}</td></tr>`}).join('')||tableEmpty(7)}</tbody></table></div>
       </details></article>`;
    }).join('')||'<p class="ref-loading">No products match.</p>';
   }
@@ -6112,7 +6135,7 @@ async function renderAdminProducts(root){
    shafRefTap();const p=catalogue[Number(b.dataset.refEdit??b.dataset.refDelete)];if(!p)return;
    if(b.hasAttribute('data-ref-delete'))deleteManagedProduct(p.id);else renderProductForm(root,p);
   };
- }catch(e){if(valid())list.textContent='Could not load products.';}
+ }catch(e){if(valid()){list.textContent='Could not load products.';host.querySelector('[data-ref-stock-value]').textContent='Stock value unavailable.';}}
 }
 
 async function purchaseForm(){
@@ -7035,7 +7058,7 @@ function allocate(orders,items){
 async function loadPL(){
   var r=await Promise.all([
     db.from('orders').select('id,order_number,channel,status,grand_total,discount_amount,combo_discount_amount,combo_adjustment_amount,notes,created_at').neq('status','cancelled').order('created_at',{ascending:false}).limit(10000),
-    db.from('order_items').select('order_id,variant_id,product_name_snapshot,quantity,unit_price,discount_amount,purchase_cost_snapshot,line_total').limit(30000),
+    db.from('order_items').select('order_id,variant_id,product_name_snapshot,sku_snapshot,quantity,unit_price,discount_amount,purchase_cost_snapshot,line_total').limit(30000),
     db.from('expenses').select('expense_date,category,description,amount').limit(10000),
     db.from('returns').select('refund_amount,status,created_at').in('status',['refunded','completed']).limit(10000),
     db.from('product_variants').select('id,selling_price,variant_costs(purchase_cost),stock_levels(quantity)').eq('is_active',true).limit(5000),
@@ -7078,6 +7101,25 @@ function calc(D,from,to){
 }
 function pct(a,b){return b>0?(a/b*100).toFixed(1)+'%':'—'}
 function cls(n){return n<0?'neg':(n>0?'pos':'')}
+function shafProfitLine(l){
+ var qty=N(l.quantity),unit=shafRecordedCost(l.purchase_cost_snapshot),sales=N(l.realized_line_total??l.line_total);
+ var cost=unit===null?null:Math.round(unit*100)*qty/100;
+ return {qty:qty,unit:unit,sales:sales,cost:cost,margin:cost===null?null:Math.round(sales*100-cost*100)/100};
+}
+function shafSalesCostTable(lines,page){
+ var limit=30,last=Math.max(1,Math.ceil(lines.length/limit)),index=Math.min(Math.max(0,page),last-1);
+ var items=lines.slice(index*limit,index*limit+limit);
+ var amount=function(v){return v===null?'—':shafPrivateMoney.format(v);};
+ var html=items.map(function(l){
+  var x=shafProfitLine(l),o=l._o||{};
+  return '<tr><td>'+H(o.order_number||'—')+'<br><small>'+H(l._day||'')+' · '+H(o.channel||'')+'</small></td><td>'+H(l.product_name_snapshot||'Item')+'<br><small>'+H(l.sku_snapshot||'')+'</small></td><td>'+x.qty+'</td><td>'+amount(x.sales)+'</td><td>'+amount(x.unit)+'</td><td>'+amount(x.cost)+'</td><td>'+amount(x.margin)+'</td></tr>';
+ }).join('');
+ return '<section class="panel" aria-label="Item-wise sale costs"><h3>Item-wise sale cost &amp; profit</h3>'+
+ (items.length?'<div class="table-wrap"><table class="data-table"><thead><tr><th>Bill / Channel</th><th>Product / SKU</th><th>Qty</th><th>Line sales</th><th>Cost / Unit</th><th>Line cost</th><th>Item profit</th></tr></thead><tbody>'+html+'</tbody></table></div>'+
+ (last>1?'<div class="toolbar"><button type="button" class="btn outline" data-cost-page="'+(index-1)+'" '+(index===0?'disabled':'')+'>Previous</button><span>Page '+(index+1)+' of '+last+'</span><button type="button" class="btn outline" data-cost-page="'+(index+1)+'" '+(index===last-1?'disabled':'')+'>Next</button></div>':'')+
+ '<p class="muted">Item profit uses the purchase cost saved at billing. Refunds, exchanges, delivery, packing and other expenses are accounted for in the period statement above, not assigned to each item here.</p>':
+ '<p class="muted">No completed sale items in this period.</p>')+'</section>';
+}
 var profitScreen=null;
 function profitDate(v){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;
@@ -7099,7 +7141,7 @@ window.renderProfit=async function(rootEl){
   '<div class="sl-profit-dates" hidden><label>From<input type="date" name="from" required></label><label>To<input type="date" name="to" required></label><button class="ref-button" type="submit">Apply</button></div>'+
   '</form><p class="muted sl-profit-range"></p><div class="sl-profit-body" aria-live="polite"></div></section>';
  var section=rootEl.querySelector('.sl-profit-compact'),form=section.querySelector('form'),output=section.querySelector('.sl-profit-body'),dateLabel=section.querySelector('.sl-profit-range');
- var select=form.elements.period,from=form.elements.from,to=form.elements.to,custom=form.querySelector('.sl-profit-dates'),loaded=null, failed=false;
+ var select=form.elements.period,from=form.elements.from,to=form.elements.to,custom=form.querySelector('.sl-profit-dates'),loaded=null, failed=false, salePage=0;
  var valid=function(){return section.isConnected&&currentRole==='admin'&&currentUser?.id===user;};
  var show=function(p){
   if(!valid())return;
@@ -7114,24 +7156,28 @@ window.renderProfit=async function(rootEl){
   dateLabel.textContent=p==='all'?'All recorded dates':rg[0]===rg[1]?display(rg[0]):display(rg[0])+' to '+display(rg[1]);
   if(!loaded){output.innerHTML=failed?'<p>Profit &amp; Loss could not load. <button class="btn outline" type="button" onclick="adminPage(\'profit\')">Retry</button></p>':'<p class="muted">Loading profit statement…</p>';return;}
   var C=calc(loaded,rg[0],rg[1]), warnings=[];
+  var stockVal=shafStockValue(loaded.variants);
   if(C.missing)warnings.push(C.missing+' sold line(s) have no saved purchase cost; their profit is excluded.');
   if(loaded.shipmentUnavailable)warnings.push('Shipment costs could not load.');
   if(loaded.boxSettingsUnavailable)warnings.push('Box settings unavailable; fallback costs were used.');
   if(C.unclearCombos)warnings.push('Some combo quantities are not recorded.');
   function row(label,n,total){return '<tr'+(total?' class="tot"':'')+'><td>'+label+'</td><td'+(total?' class="'+cls(n)+'"':'')+'>'+M(n)+'</td></tr>';}
-  output.innerHTML=(warnings.length?'<p class="slx-warn">'+H(warnings.join(' '))+'</p>':'')+
+  output.innerHTML='<p class="ref-catalog-notice"><strong>Current stock at purchase cost: '+shafStockAmount(stockVal)+'</strong> · '+stockVal.units+' units'+(stockVal.missing?' · '+stockVal.missing+' stocked SKU(s) missing cost':'')+'</p>'+
+   (warnings.length?'<p class="slx-warn">'+H(warnings.join(' '))+'</p>':'')+
    '<table class="slx-stmt" aria-label="Profit statement"><tbody>'+
    row('Sales · '+C.bills+' completed bills'+(C.replacementCount?' + '+C.replacementCount+' replacement(s)':''),C.sales)+
    (C.missing?row('Sales with known product costs',C.costedSales):'')+
-   row('Cost of products sold',C.cogs)+(C.recoveredCost?row('Cost recovered from returned stock',C.recoveredCost):'')+row('Gift boxes',C.boxCost)+row('Delivery',C.deliveryCost)+
+   row('Cost of products sold',C.cogs)+(C.recoveredCost?row('Cost recovered from returned stock',C.recoveredCost):'')+row('Gross profit on items with saved cost',C.gross)+row('Gift boxes',C.boxCost)+row('Delivery',C.deliveryCost)+
    row('Shop expenses',C.otherExpenses)+row('Refunds',C.refunds)+
    row(C.net<0?'Estimated net loss':'Estimated net profit',C.net,true)+
-   '</tbody></table><p class="muted sl-profit-footnote">Based on recorded costs. Box and delivery estimates are not added twice.</p>';
+   '</tbody></table><p class="muted sl-profit-footnote">Net profit is based on recorded costs. Box and delivery estimates are not added twice.</p>'+
+   shafSalesCostTable(C.lines.slice().sort(function(a,b){return String(b._o?.created_at||'').localeCompare(String(a._o?.created_at||''));}),salePage);
  };
  from.max=today;to.max=today;from.value=defaultRange[0];to.value=defaultRange[1];
  profitScreen=show;
- select.addEventListener('change',function(){PL.period=select.value;show(PL.period);});
- form.addEventListener('submit',function(e){e.preventDefault();show(select.value);});
+ select.addEventListener('change',function(){salePage=0;PL.period=select.value;show(PL.period);});
+ form.addEventListener('submit',function(e){e.preventDefault();salePage=0;show(select.value);});
+ output.addEventListener('click',function(e){var btn=e.target.closest('[data-cost-page]');if(!btn||btn.disabled)return;salePage=Number(btn.dataset.costPage)||0;show(select.value);output.querySelector('[data-cost-page]:not(:disabled)')?.focus({preventScroll:true});});
  show(PL.period);
  try{var data=await loadPL();if(!valid())return;loaded=PL.data=data;show(PL.period);}
  catch(e){if(valid()){failed=true;show(PL.period);}}
