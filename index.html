@@ -851,7 +851,7 @@ function load(){
     optional(api("product_variants?select=id,product_id,size,color,selling_price,mrp,is_active&is_active=eq.true"),[]),
     optional(api("product_images?select=id,product_id,image_url,alt_text,position,is_primary&order=position.asc"),[]),
     optional(rpc("storefront_stock",{}),[]),
-    optional(api("product_details?select=product_id,highlights,fabric,wash_care"),[]),
+    optional(api("product_details?select=product_id,highlights,fabric,wash_care,description_ta,description_ta_source"),[]),
     optional(api("combo_kits?select=id,name,description,combo_code,selling_price,mrp,is_active&is_active=eq.true&order=created_at.desc"),[]),
     optional(api("combo_kit_items?select=id,combo_kit_id,variant_id,quantity"),[]),
     optional(api("combo_kit_media?select=id,combo_kit_id,media_type,media_url,position,alt_text&order=position.asc"),[]),
@@ -1100,13 +1100,21 @@ function wireSingleChoices(){
  });
  paint();
 }
+
+function productDescription(p){
+ var english=String(p.description||'').trim(),ta=p.details?.description_ta;
+ if(!english)return '';
+ var translated=ta&&p.details.description_ta_source===english;
+ return '<div class="catalog-copy"><p class="desc" id="catalogDescription" lang="en" style="white-space:pre-line">'+esc(english)+'</p>'+
+ (translated?'<button type="button" class="back" data-description-translate aria-controls="catalogDescription" aria-pressed="false" style="margin:0 0 10px">Translate to தமிழ்</button>':'')+'</div>';
+}
 function productPage(slug){
   var p=productBySlug(slug);
   if(!p)return notFound();
   track("product_view",p.id);
   var specs=[["Category",p.category&&p.category.name],["Colour",colorsText(p)],["Sizes",sizesText(p)],["Fabric",p.details.fabric],["Details",highlights(p)],["Care",p.details.wash_care],["Brand",p.brand]].filter(function(s){return s[1]});
   var inCombos=state.combos.filter(function(c){return c.items.some(function(i){return i.product.id===p.id})});
-  return '<section class="page"><div class="wrap"><button class="back" data-back>← Back</button><div class="pd"><div>'+gallery(p.images,p.videos,p.name)+'</div><div class="pd-copy"><p class="eyebrow">'+esc(p.category?p.category.name:"ShafLivs")+'</p><h1>'+esc(p.name)+'</h1>'+(p.description?'<p class="desc">'+esc(p.description)+'</p>':'')+'<div class="price">'+priceHtml(p.price,p.mrp)+'</div><p class="stock">'+(p.stock?(p.stock<=3?"Hurry — only "+p.stock+" left":"In stock"):"Sold out — ask us for a restock")+'</p>'+sizePicker(p)+'<div class="buy-row"><button class="btn" data-buyp="'+esc(p.id)+'" '+(p.variants.length===1?'data-variant="'+esc(p.variants[0].id)+'"':'')+' '+(p.stock?'':'disabled')+'>'+(p.stock?'Buy Now':'Sold out')+'</button><button class="btn outline" data-addp="'+esc(p.id)+'" '+(p.variants.length===1?'data-variant="'+esc(p.variants[0].id)+'"':'')+' '+(p.stock?'':'disabled')+'>Add to bag</button><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I'm interested in: "+p.name))+'" target="_blank" rel="noopener">Ask on WhatsApp</a></div>'+(specs.length?'<dl class="specs">'+specs.map(function(s){return '<div><dt>'+esc(s[0])+'</dt><dd>'+esc(s[1])+'</dd></div>'}).join("")+'</dl>':'')+(inCombos.length?'<div class="inside"><p class="eyebrow" style="margin:0 0 8px">Also in these combos</p>'+inCombos.map(function(c){return '<a href="#/combo/'+encodeURIComponent(c.id)+'">'+(c.images[0]?'<img src="'+esc(c.images[0])+'" alt="">':'<div></div>')+'<div><strong>'+esc(c.name)+'</strong><small>'+money(c.selling_price)+' · '+c.items.length+' pieces</small></div></a>'}).join("")+'</div>':'')+'<p class="hint">Colours can look slightly different on screens. Not sure about size? Message us before ordering.</p></div></div></div></section>'+productRelated(p)+footer();
+  return '<section class="page"><div class="wrap"><button class="back" data-back>← Back</button><div class="pd"><div>'+gallery(p.images,p.videos,p.name)+'</div><div class="pd-copy"><p class="eyebrow">'+esc(p.category?p.category.name:"ShafLivs")+'</p><h1>'+esc(p.name)+'</h1>'+productDescription(p)+'<div class="price">'+priceHtml(p.price,p.mrp)+'</div><p class="stock">'+(p.stock?(p.stock<=3?"Hurry — only "+p.stock+" left":"In stock"):"Sold out — ask us for a restock")+'</p>'+sizePicker(p)+'<div class="buy-row"><button class="btn" data-buyp="'+esc(p.id)+'" '+(p.variants.length===1?'data-variant="'+esc(p.variants[0].id)+'"':'')+' '+(p.stock?'':'disabled')+'>'+(p.stock?'Buy Now':'Sold out')+'</button><button class="btn outline" data-addp="'+esc(p.id)+'" '+(p.variants.length===1?'data-variant="'+esc(p.variants[0].id)+'"':'')+' '+(p.stock?'':'disabled')+'>Add to bag</button><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I'm interested in: "+p.name))+'" target="_blank" rel="noopener">Ask on WhatsApp</a></div>'+(specs.length?'<dl class="specs">'+specs.map(function(s){return '<div><dt>'+esc(s[0])+'</dt><dd>'+esc(s[1])+'</dd></div>'}).join("")+'</dl>':'')+(inCombos.length?'<div class="inside"><p class="eyebrow" style="margin:0 0 8px">Also in these combos</p>'+inCombos.map(function(c){return '<a href="#/combo/'+encodeURIComponent(c.id)+'">'+(c.images[0]?'<img src="'+esc(c.images[0])+'" alt="">':'<div></div>')+'<div><strong>'+esc(c.name)+'</strong><small>'+money(c.selling_price)+' · '+c.items.length+' pieces</small></div></a>'}).join("")+'</div>':'')+'<p class="hint">Colours can look slightly different on screens. Not sure about size? Message us before ordering.</p></div></div></div></section>'+productRelated(p)+footer();
 }
 /* Below a product: other active products from the same category (real data only) */
 function productRelated(p){
@@ -1176,6 +1184,15 @@ function route(){
 }
 function wire(){
   wireSingleChoices();
+  var translate=$('[data-description-translate]');
+  if(translate)translate.onclick=function(){
+    var slug=decodeURIComponent(location.hash.replace(/^#\/product\//,''));
+    var product=productBySlug(slug),box=$('#catalogDescription');
+    if(!product||!box||product.details?.description_ta_source!==String(product.description||'').trim())return;
+    var show=translate.getAttribute('aria-pressed')!=='true';
+    box.textContent=show?product.details.description_ta:product.description;
+    box.lang=show?'ta':'en';translate.textContent=show?'Show English':'Translate to தமிழ்';translate.setAttribute('aria-pressed',String(show));
+  };
   $$("[data-buyp]").forEach(function(b){b.onclick=function(){var p=state.products.find(function(x){return x.id===b.dataset.buyp});if(!p)return;var vid=b.dataset.variant,v=p.variants.find(function(x){return x.id===vid});if(!v||v.stock<1)return toast("Choose an available colour and size.");var key="v:"+vid,qty=(Number(state.bag[key])||0)+1;if(qty>v.stock)return toast("Only "+v.stock+" available right now.");state.bag[key]=qty;saveBag();location.hash="#/checkout"}});
   $$("[data-addp]").forEach(function(b){b.onclick=function(){var p=state.products.find(function(x){return x.id===b.dataset.addp});if(!p)return;var vid=b.dataset.variant,v=p.variants.find(function(x){return x.id===vid});if(!v||v.stock<1)return toast("Choose an available colour and size.");addToBag("v:"+vid,p.name)}});
   $$("[data-quick]").forEach(function(b){b.onclick=function(e){e.preventDefault();addToBag("v:"+b.dataset.quick,b.dataset.name)}});
@@ -4908,11 +4925,11 @@ async function renderProductForm(root,p=null){
   let existingShowcaseVideos=[];
   if(p?.id){const {data:videoRows,error:videoErr}=await db.from('product_showcase_videos').select('id,video_url,storage_path,duration_seconds,position').eq('product_id',p.id).order('position',{ascending:true}).order('created_at',{ascending:true});if(videoErr)throw videoErr;existingShowcaseVideos=videoRows||[];}
   const v=p?.variants?.[0]||{};const details=Array.isArray(p?.product_details)?(p.product_details[0]||{}):(p?.product_details||{});
-  root.innerHTML=adminHead(p?'Edit Product':'Add Product','<button class="btn outline" onclick="adminPage(\'products\')">← Back</button>')+panel(`<form id="productFormV2" class="form-grid" onsubmit="saveProductV2(event,'${p?.id||''}','${v.id||''}')">
+  root.innerHTML=adminHead(p?'Edit Product':'Add Product','<button class="btn outline" onclick="adminPage(\'products\')">← Back</button>')+panel(`<form id="productFormV2" class="form-grid" onsubmit="saveProductV2(event,'${p?.id||''}','${v.id||''}')" data-ai-product-id="${p?.id||''}">
    <div class="field"><label>Product name *</label><input name="name" required value="${esc(p?.name||'')}"></div><div class="field"><label>Category *</label><select name="category_id" required><option value="">Select category</option>${cats.map(c=>`<option value="${c.id}" ${p?.category_id===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
    ${field('Brand','brand','text',p?.brand||'')}${field('SKU / Barcode','sku','text',v.sku||'')}${field('Selling price (₹) *','selling_price','number',v.selling_price??'','min="0" step="0.01" required')}${field('Purchase cost (₹) *','purchase_cost','number',v.purchase_cost??'','min="0" step="0.01" required')}${field('MRP (₹)','mrp','number',v.mrp??'','min="0" step="0.01"')}${field('GST %','gst_rate','number',v.gst_rate??0,'min="0" max="100" step="0.01"')}${field('Opening / current stock','quantity','number',v.stock_quantity??0,'min="0" step="1"')}${field('Size','size','text',v.size||'')}${field('Colour','color','text',v.color||'')}${field('HSN code','hsn_code','text',v.hsn_code||'')}
    <div class="field"><label>Status</label><select name="status"><option value="draft" ${p?.status==='draft'?'selected':''}>Draft</option><option value="active" ${!p||p.status==='active'?'selected':''}>Active</option><option value="archived" ${p?.status==='archived'?'selected':''}>Archived</option></select></div><div class="field"><label>Featured</label><select name="is_featured"><option value="false" ${!p?.is_featured?'selected':''}>No</option><option value="true" ${p?.is_featured?'selected':''}>Yes</option></select></div>
-   <div class="field full"><label>Description</label><textarea name="description">${esc(p?.description||'')}</textarea></div><div class="field full"><label>Keywords / Highlights (comma separated)</label><input name="keywords" value="${esc((details.highlights||[]).join(', '))}" placeholder="cotton, kurti, casual wear, summer"><small class="muted">Saved to the existing product_details.highlights field.</small></div><div class="field"><label>Fabric</label><input name="fabric" value="${esc(details.fabric||'')}" placeholder="Cotton, rayon, silk…"></div><div class="field"><label>Wash care</label><input name="wash_care" value="${esc(details.wash_care||'')}" placeholder="Gentle wash, hand wash…"></div>
+   <div class="field full"><label>Description (English)</label><textarea name="description">${esc(p?.description||'')}</textarea><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn outline" data-ai-description onclick="shafDraftDescription(this)">✨ Generate with AI</button><small class="muted" data-ai-description-status role="status">Uses your photos and product details. Review and edit before saving.</small></div></div><div class="field full"><label>Keywords / Highlights (comma separated)</label><input name="keywords" value="${esc((details.highlights||[]).join(', '))}" placeholder="cotton, kurti, casual wear, summer"><small class="muted">Saved to the existing product_details.highlights field.</small></div><div class="field"><label>Fabric</label><input name="fabric" value="${esc(details.fabric||'')}" placeholder="Cotton, rayon, silk…"></div><div class="field"><label>Wash care</label><input name="wash_care" value="${esc(details.wash_care||'')}" placeholder="Gentle wash, hand wash…"></div>
    <div class="field full"><label>Product photos (multiple)</label><input name="product_image_files" id="productImageFiles" type="file" accept="image/*" multiple onchange="previewAdminProductMedia(this)"><div id="adminProductImagePreview" class="media-preview-grid" style="margin-top:8px">${p?.image_url?`<img src="${esc(p.image_url)}" alt="Current product photo">`:''}</div><small class="muted">You can select several photos. They are uploaded to the existing product-images bucket and saved in the existing product_images table.</small>${p?.id?`<div style="margin-top:10px"><button type="button" class="btn outline" onclick="manageProductPhotos('${p.id}')">Manage uploaded photos / Delete</button></div>`:`<small class="muted">Save the product first to manage uploaded photos.</small>`}</div><div class="field full"><label>Product showcase videos (multiple)</label><input name="product_video_files" id="productVideoFiles" type="file" accept="video/*" multiple onchange="previewAdminProductVideos(this)"><div id="adminProductVideoPreview" class="media-preview-grid" style="margin-top:8px">${existingShowcaseVideos.map((x,i)=>`<div class="media-item" data-video-id="${esc(x.id)}"><video controls playsinline preload="metadata" style="max-width:220px;width:100%;border-radius:10px" src="${esc(x.video_url)}"></video><small class="muted">Saved video ${i+1}</small><button type="button" class="btn danger" onclick="deleteProductShowcaseVideo('${esc(x.id)}','${esc(p.id)}')">Remove</button></div>`).join('')}</div><small class="muted">Select multiple videos. Each video: up to 100 MB and 31 seconds. Newly selected videos are added; remove any saved video individually. Existing videos remain unless removed.</small>${p?.id?`<div style="margin-top:8px"><button type="button" class="btn outline" onclick="manageProductVideos('${p.id}')">Manage uploaded videos</button></div>`:`<small class="muted">Save the product first to manage uploaded videos.</small>`}</div>
    <div class="field full"><label>Or image URL (optional)</label><input name="image_url" value="${esc(p?.image_url||'')}" placeholder="https://..."></div><div class="field full"><button class="btn" type="submit">Save product</button><p id="productSaveMsg" class="muted"></p></div></form>`);
  }catch(e){root.innerHTML=adminHead('Product form')+panel(`<p class="danger">${safeErr(e)}</p>`);}
@@ -4937,8 +4954,65 @@ async function makeUniqueProductSlug(name,excludeId=null){
  while(used.has(candidate)){candidate=`${base}-${n}`;n++;}
  return candidate;
 }
+
+async function shafCatalogueCopy(body){
+ const {data:{session}}=await db.auth.getSession();if(!session?.access_token)throw new Error('Sign in as Admin again.');
+ const {data,error}=await db.functions.invoke('shaflivs-catalog-copy',{body,headers:{Authorization:'Bearer '+session.access_token}});
+ if(error){let detail='';try{detail=(await error.context.json())?.error||'';}catch{}throw new Error(detail||error.message||'AI description is unavailable.');}
+ if(!data?.tamil)throw new Error('No complete translation came back.');return data;
+}
+async function shafAIPhoto(file){
+ const img=await createImageBitmap(file);
+ try{
+  const scale=Math.min(1,768/Math.max(img.width,img.height));
+  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Could not read the product photo.');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  return canvas.toDataURL('image/jpeg',0.82).split(',')[1];
+ }finally{img.close();}
+}
+async function shafDraftDescription(btn){
+ const f=btn.closest('form'),status=f.querySelector('[data-ai-description-status]'),field=f.elements.namedItem('description');
+ const value=n=>String(f.elements.namedItem(n)?.value||'').trim();
+ const category=f.elements.namedItem('category_id');
+ if(!value('name')||!category?.value){status.textContent='Enter the product name and category first.';return;}
+ const before=field.value;const v=[{size:value('size'),color:value('color')}];
+ f.querySelectorAll('[data-catalog-variant]').forEach(row=>v.push({size:row.querySelector('[data-catalog-field="size"]')?.value||'',color:row.querySelector('[data-catalog-field="color"]')?.value||''}));
+ const id=f.dataset.aiProductId||'';
+ const stored=typeof adminProducts!=='undefined'&&id?adminProducts.find(p=>p.id===id):null;
+ if(stored)for(const item of stored.variants||[])v.push({size:item.size,color:item.color});
+ btn.disabled=true;status.textContent='Reading product details and photos…';
+ try{
+   const files=[...(f.elements.namedItem('product_image_files')?.files||[])].filter(x=>x.type.startsWith('image/')).slice(0,2);
+   const sourceImages=files.slice();
+   if(!sourceImages.length&&stored?.image_url){
+     try{const url=new URL(stored.image_url,location.origin);if(url.hostname==='acxhrvrnemkpgzrozlqd.supabase.co'&&url.pathname.startsWith('/storage/v1/object/public/product-images/')){const res=await fetch(url,{signal:AbortSignal.timeout(5000)});if(res.ok)sourceImages.push(await res.blob());}}catch{}
+   }
+   const photos=await Promise.allSettled(sourceImages.map(shafAIPhoto));
+   const images=photos.filter(x=>x.status==='fulfilled').map(x=>x.value);
+   const result=await shafCatalogueCopy({mode:'draft',name:value('name'),category:category.selectedOptions[0]?.textContent||'',fabric:value('fabric'),washCare:value('wash_care'),highlights:value('keywords'),variants:v,images});
+   if(!f.isConnected)return;
+   if(field.value!==before){status.textContent='Your edits were kept. Generate again if you want a new draft.';return;}
+   if(!result.english)throw new Error('No English draft came back.');
+   field.value=result.english;f.shafCopyDraft={english:result.english,tamil:result.tamil};
+   status.textContent=(images.length?'Photo and details used. ':'Drafted from entered details only. ')+'Review or edit, then save.';
+ }catch(e){status.textContent=e.message||'AI unavailable; you can enter the description manually.';}finally{btn.disabled=false;}
+}
+async function shafTamilFields(form,productId,description){
+ const english=String(description||'').trim();
+ if(!english)return {fields:{description_ta:null,description_ta_source:null},warning:false};
+ const ai=form.shafCopyDraft;
+ if(ai?.english===english&&ai.tamil)return {fields:{description_ta:ai.tamil,description_ta_source:english},warning:false};
+ try{
+   const {data:existing}=await db.from('product_details').select('description_ta,description_ta_source').eq('product_id',productId).maybeSingle();
+   if(existing?.description_ta_source===english&&existing.description_ta)return {fields:{description_ta:existing.description_ta,description_ta_source:english},warning:false};
+   const res=await shafCatalogueCopy({mode:'translate',english});
+   return {fields:{description_ta:res.tamil,description_ta_source:english},warning:false};
+ }catch{return {fields:{description_ta:null,description_ta_source:null},warning:true};}
+}
+
 async function saveProductV2(ev,id,variantId){
- ev.preventDefault();const f=ev.target,fd=new FormData(f),msg=document.getElementById('productSaveMsg');msg.textContent='Saving product and photos…';
+ ev.preventDefault();const f=ev.target,fd=new FormData(f),msg=document.getElementById('productSaveMsg');if(f.querySelector('[data-ai-description]')?.disabled){msg.textContent='Wait for the AI draft, then review and save.';return;}if(f.dataset.saving==='1')return;f.dataset.saving='1';msg.textContent='Saving product and photos…';
  const name=String(fd.get('name')).trim(),category_id=fd.get('category_id');
  const variant={sku:String(fd.get('sku')||'').trim()||null,selling_price:Number(fd.get('selling_price')),purchase_cost:Number(fd.get('purchase_cost')),mrp:fd.get('mrp')?Number(fd.get('mrp')):null,gst_rate:Number(fd.get('gst_rate')||0),quantity:Number(fd.get('quantity')||0),size:String(fd.get('size')||'').trim()||null,color:String(fd.get('color')||'').trim()||null,hsn_code:String(fd.get('hsn_code')||'').trim()||null};
  try{
@@ -4985,9 +5059,11 @@ async function saveProductV2(ev,id,variantId){
    const {error:videoSaveError}=await db.from('product_showcase_videos').insert({product_id:productId,video_url:videoPublic.publicUrl,storage_path:videoPath,duration_seconds:duration,position,created_by:currentUser?.id||null});if(videoSaveError){await db.storage.from('product-showcase-videos').remove([videoPath]);throw videoSaveError;}
   }
   const keywords=String(fd.get('keywords')||'').split(',').map(x=>x.trim()).filter(Boolean);
-  const {error:detailsError}=await db.from('product_details').upsert({product_id:productId,highlights:keywords,fabric:String(fd.get('fabric')||'').trim()||null,wash_care:String(fd.get('wash_care')||'').trim()||null,updated_at:new Date().toISOString()},{onConflict:'product_id'});if(detailsError)throw detailsError;
-  await refreshAdminData();await loadProducts();toast('Product saved successfully');adminPage('products');
- }catch(e){msg.textContent=e.message||String(e);msg.style.color='#b33';}
+  if(product.description.trim())msg.textContent='Saving product details and Tamil description…';
+  const ta=await shafTamilFields(f,productId,product.description);
+  const {error:detailsError}=await db.from('product_details').upsert({product_id:productId,...ta.fields,highlights:keywords,fabric:String(fd.get('fabric')||'').trim()||null,wash_care:String(fd.get('wash_care')||'').trim()||null,updated_at:new Date().toISOString()},{onConflict:'product_id'});if(detailsError)throw detailsError;
+  await refreshAdminData();await loadProducts();toast(ta.warning?'Product saved in English. Tamil unavailable; reopen and save to retry.':'Product saved successfully');adminPage('products');
+ }catch(e){msg.textContent=e.message||String(e);msg.style.color='#b33';}finally{delete f.dataset.saving;}
 }
 
 
