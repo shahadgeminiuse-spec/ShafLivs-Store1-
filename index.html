@@ -4937,6 +4937,12 @@ async function previewStoredReel(taskId){
 }
 
 
+async function sfRemoveUploadedMedia(kind,id,owner){
+ const {data:{session}}=await db.auth.getSession();if(!session?.access_token)throw new Error('Admin sign-in required');
+ const r=await db.functions.invoke('shaflivs-catalog-media-remove',{body:{kind,id,owner},headers:{Authorization:'Bearer '+session.access_token}});
+ if(r.error||!r.data?.removed){let reason='';try{reason=(await r.error?.context?.json())?.error||''}catch{}throw new Error(reason||'Media removal did not finish. Try again.');}
+ return r.data;
+}
 const sfEditors=new WeakMap();
 function sfCoverEntries(st){
  const entries=st.rows.map(r=>({key:r.id,url:r.image_url||r.media_url,video:r.media_type==='video',row:r}));
@@ -4979,14 +4985,9 @@ function sfCoverPaint(form){
     if(!confirm('Remove this uploaded media from the catalogue?'))return;
     st.busy=true;
     try{
-     const combo=st.kind==='combo',table=combo?'combo_kit_media':'product_images',parent=combo?'combo_kit_id':'product_id';
-     const r=await db.from(table).delete().eq('id',e.key).eq(parent,st.owner).select('id');if(r.error||!r.data?.length)throw (r.error||new Error('Media not removed'));
+     const done=await sfRemoveUploadedMedia(st.kind==='combo'?'combo-media':'product-photo',e.key,st.owner);
      st.rows=st.rows.filter(x=>x.id!==e.key);if(st.picked===e.key)st.picked='';sfCoverPaint(form);
-     const bucket=combo&&e.video?'product-showcase-videos':'product-images';
-     let path=String(e.row.storage_path||'').replace(new RegExp('^'+bucket+'/'),'');
-     if(!path&&e.row.image_url){try{const u=new URL(e.row.image_url),prefix='/storage/v1/object/public/'+bucket+'/';if(u.hostname==='acxhrvrnemkpgzrozlqd.supabase.co'&&u.pathname.startsWith(prefix))path=decodeURIComponent(u.pathname.slice(prefix.length));}catch{}}
-     const cleanup=path.startsWith((combo?'combos/':'products/')+st.owner+'/')?await db.storage.from(bucket).remove([path]):null;
-     toast(cleanup?.error?'Media removed; storage cleanup needs a retry.':'Media removed');
+     toast(done.shared?'Media removed from this listing; file is still used by another listing.':'Media removed from the catalogue and storage');
     }catch(err){toast(err.message||String(err));}finally{st.busy=false;}
    }else if(e.key==='url'){st.url.value='';sfCoverPaint(form);}
    else{const k=Number(e.key.slice(4)),d=new DataTransfer();[...st.input.files].forEach((f,i)=>{if(k!==i)d.items.add(f);});if(st.picked===e.key)st.picked='';else if(st.picked.startsWith('new:')&&Number(st.picked.slice(4))>k)st.picked='new:'+(Number(st.picked.slice(4))-1);st.input.files=d.files;sfCoverPaint(form);}
@@ -5206,14 +5207,8 @@ async function manageProductVideos(productId){
  }catch(e){toast(e.message||String(e));}
 }
 async function deleteProductShowcaseVideo(videoId,productId){
- if(!currentUser?.id)return toast('Admin sign-in required');
  if(!confirm('Remove only this selected product video?'))return;
- try{const {data:profile,error:pe}=await db.from('profiles').select('role,is_active').eq('id',currentUser.id).single();if(pe||!profile||profile.role!=='admin'||profile.is_active!==true)throw new Error('Active admin access required');
-  const {data:video,error}=await db.from('product_showcase_videos').select('id,storage_path').eq('id',videoId).eq('product_id',productId).single();if(error)throw error;
-  const {error:rowError}=await db.from('product_showcase_videos').delete().eq('id',videoId).eq('product_id',productId);if(rowError)throw rowError;
-  if(video.storage_path){const {error:storageError}=await db.storage.from('product-showcase-videos').remove([video.storage_path]);if(storageError)toast('Video record removed; storage cleanup failed: '+storageError.message);}
-  toast('Selected video removed');await manageProductVideos(productId);
- }catch(e){toast(e.message||String(e));}
+ try{const done=await sfRemoveUploadedMedia('product-video',videoId,productId);toast(done.shared?'Video removed here; another listing still uses the file.':'Video removed from the catalogue and storage');await manageProductVideos(productId);}catch(e){toast(e.message||String(e));}
 }
 
 // Current balances stay in Stock. Dated movements are in Reports → Work Log.
@@ -5435,7 +5430,7 @@ function toggleComboVariant(id,on){if(on){const el=document.getElementById('comb
 async function editComboKit(id){await renderComboBuilder(document.getElementById('adminContent'),id);}
 function previewComboMedia(input){const host=document.getElementById('comboMediaPreview');if(!host)return;const files=[...(input.files||[])];for(const file of files){if(file.type.startsWith('image/')){if(file.size>5*1024*1024){input.value='';return toast('Each combo image must be 5 MB or smaller.');}const img=document.createElement('img');img.src=URL.createObjectURL(file);img.alt=file.name;host.appendChild(img);}else if(file.type.startsWith('video/')){if(file.size>100*1024*1024){input.value='';return toast('Each combo video must be 100 MB or smaller.');}const video=document.createElement('video');video.controls=true;video.playsInline=true;video.preload='metadata';video.src=URL.createObjectURL(file);video.style.cssText='max-width:220px;width:100%';host.appendChild(video);}else{input.value='';return toast('Choose only image or video files for combo media.');}}}
 async function uploadComboMedia(comboId,files,comboName){let position=0;const added={};const {data:existing,error:readErr}=await db.from('combo_kit_media').select('position').eq('combo_kit_id',comboId).order('position',{ascending:false}).limit(1);if(readErr)throw readErr;if(existing?.length)position=Number(existing[0].position||0)+1;for(const [index,file] of files.entries()){const isImage=file.type.startsWith('image/'),isVideo=file.type.startsWith('video/');if(!isImage&&!isVideo)throw new Error('Combo media accepts only images and videos.');if(isImage&&file.size>5*1024*1024)throw new Error('Each combo image must be 5 MB or smaller.');if(isVideo&&file.size>100*1024*1024)throw new Error('Each combo video must be 100 MB or smaller.');const bucket=isImage?'product-images':'product-showcase-videos',ext=(file.name.split('.').pop()||(isImage?'jpg':'mp4')).toLowerCase().replace(/[^a-z0-9]/g,'')||(isImage?'jpg':'mp4'),path=`combos/${comboId}/${crypto.randomUUID()}.${ext}`;const {error:upErr}=await db.storage.from(bucket).upload(path,file,{upsert:false,contentType:file.type});if(upErr)throw upErr;const {data:pub}=db.storage.from(bucket).getPublicUrl(path);const {data:row,error:rowErr}=await db.from('combo_kit_media').insert({combo_kit_id:comboId,media_type:isImage?'image':'video',media_url:pub.publicUrl,storage_path:`${bucket}/${path}`,position:position++,alt_text:comboName,created_by:currentUser?.id||null}).select('id').single();if(rowErr){await db.storage.from(bucket).remove([path]);throw rowErr;}added["new:"+index]=row.id;}return added;}
-async function deleteComboMedia(mediaId,comboId){if(!confirm('Remove this combo photo/video?'))return;try{const {data:row,error}=await db.from('combo_kit_media').select('id,storage_path').eq('id',mediaId).single();if(error)throw error;const [bucket,...parts]=String(row.storage_path||'').split('/');if(!['product-images','product-showcase-videos'].includes(bucket)||!parts.length)throw new Error('Media storage path is invalid; no file was deleted.');const {error:delErr}=await db.from('combo_kit_media').delete().eq('id',mediaId);if(delErr)throw delErr;const {error:storageErr}=await db.storage.from(bucket).remove([parts.join('/')]);if(storageErr)toast('Media record removed, but storage cleanup failed: '+storageErr.message);else toast('Combo media removed');await renderComboBuilder(document.getElementById('adminContent'),comboId);}catch(e){toast(e.message||String(e));}}
+async function deleteComboMedia(mediaId,comboId){if(!confirm('Remove this combo photo/video?'))return;try{const done=await sfRemoveUploadedMedia('combo-media',mediaId,comboId);toast(done.shared?'Media removed here; another listing still uses the file.':'Combo media removed from the catalogue and storage');await renderComboBuilder(document.getElementById('adminContent'),comboId);}catch(e){toast(e.message||String(e));}}
 async function __legacy_saveComboKit_0(ev){ev.preventDefault();const fd=new FormData(ev.target),comboId=String(fd.get('combo_id')||'').trim()||null,name=String(fd.get('name')).trim(),selling_price=Number(fd.get('selling_price')),description=String(fd.get('description')||'').trim(),mediaFiles=[...(fd.getAll('combo_media_files')||[])].filter(x=>x instanceof File&&x.size);const ids=[...comboSelectedVariants.keys()];if(!ids.length)return toast('Select at least one variant.');if(!Number.isFinite(selling_price)||selling_price<=0)return toast('Enter a valid combo price.');const items=ids.map(id=>({variant_id:id,quantity:Math.max(1,Number(document.getElementById('comboQty-'+id)?.value||comboSelectedVariants.get(id)||1))}));try{const {data,error}=await db.rpc('admin_save_combo_kit',{p_combo_id:comboId,p_name:name,p_description:description||null,p_selling_price:selling_price,p_items:items});if(error)throw error;const savedComboId=data?.combo_id||data?.id||comboId;if(!savedComboId)throw new Error('Combo saved, but its ID was not returned; media was not uploaded. Reopen the combo and add media.');if(mediaFiles.length)await uploadComboMedia(savedComboId,mediaFiles,name);comboSelectedVariants.clear();toast(comboId?'Combo updated successfully':'Combo created and published');adminPage('combo');}catch(e){toast(e.message||String(e));}}
 async function toggleComboPublish(id,active){const {error}=await db.from('combo_kits').update({is_active:active,updated_at:new Date().toISOString()}).eq('id',id);if(error)toast(error.message);else{toast(active?'Combo published':'Combo unpublished');adminPage('combo');}}
 async function deleteComboKit(id,label){
