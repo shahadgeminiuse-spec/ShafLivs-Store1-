@@ -682,6 +682,7 @@ html:not(.sl-app-boot) .staff-access a{display:inline-flex;align-items:center;mi
   html:not(.sl-app-boot) #app > .home-combos .note{margin-top:5px!important}
 }
 </style><style id="sl-royal-glass">html:not(.sl-app-boot):not([data-theme]){--bg:#a6b9d9;--bg2:#8da5ca;--card:#ecf2fc;--soft:#c9d7ed;--line:#94aacf;--text:#14243e;--text2:#263854;--accent:#19345d;--accent2:#bd914a}html:not(.sl-app-boot) body{background:radial-gradient(ellipse at 14% 4%,color-mix(in srgb,var(--bg) 72%,var(--card)),transparent 55%),radial-gradient(ellipse at 94% 58%,var(--bg2),transparent 66%),var(--bg);background-attachment:fixed}html:not(.sl-app-boot) .hero-info-box .eyebrow,html:not(.sl-app-boot) .sec-head .eyebrow{color:var(--accent)}html:not(.sl-app-boot) .home-categories .cat span.ic{background:linear-gradient(145deg,var(--card),var(--soft));border-color:color-mix(in srgb,var(--line) 65%,white);box-shadow:inset 0 1px 1px #fff,0 2px 5px color-mix(in srgb,var(--text) 20%,transparent)}</style>
+<style id="sl-catalog-sold-out">html:not(.sl-app-boot) .catalog-detail-media{position:relative;min-width:0}html:not(.sl-app-boot) .catalog-sold-badge{position:absolute;z-index:3;top:7px;left:7px;display:inline-flex;align-items:center;padding:4px 7px;border-radius:7px;background:#a0182b;color:#fff;border:1px solid #fff8;font:800 10px/1.1 Inter,system-ui,sans-serif;letter-spacing:.04em;white-space:nowrap;pointer-events:none}html:not(.sl-app-boot) .catalog-detail-media>.catalog-sold-badge{top:10px;left:10px;font-size:12px;padding:6px 9px}html:not(.sl-app-boot) .catalog-no-stock{margin:4px 0 0;font-size:10px;line-height:1.2;font-weight:700;color:#86162b}</style>
 </head>
 <body>
 <header class="nav" id="nav"><div class="wrap">
@@ -857,7 +858,8 @@ function load(){
     optional(api("combo_kit_media?select=id,combo_kit_id,media_type,media_url,position,alt_text&order=position.asc"),[]),
     optional(api("product_showcase_videos?select=id,product_id,video_url,poster_url,position&order=position.asc"),[]),
     optional(rpc("storefront_whatsapp_contact",{}),null),
-    optional(api("app_settings?select=value&key=eq.storefront_theme"),[])
+    optional(api("app_settings?select=value&key=eq.storefront_theme"),[]),
+    optional(rpc("storefront_catalog_lifecycle",{}),null)
   ]).then(function(r){
     var th=r[11]&&r[11][0]&&r[11][0].value;startThemes(th);state.heroVideos=((th&&th.hero_videos)||[]).map(safeUrl).filter(function(u){return u&&/\.(mp4|webm)(\?|$)/i.test(u)});if(!state.heroVideos.length){var hv=window.matchMedia&&matchMedia("(min-width:900px) and (orientation:landscape)").matches?"d":"m";state.heroVideos=["hero-unboxing","hero-unboxing2"].map(function(n){return safeUrl("/media/"+n+"-"+hv+".mp4")})}
     var cats=r[0]||[],products=r[1]||[],variants=r[2]||[],images=r[3]||[],stock=r[4]||[],details=r[5]||[],combos=r[6]||[],citems=r[7]||[],cmedia=r[8]||[],videos=r[9]||[],wa=r[10];
@@ -888,11 +890,26 @@ function load(){
       var st=items.length?Math.min.apply(null,items.map(function(x){return Math.floor(x.variant.stock/Math.max(1,x.quantity))})):0;
       return Object.assign({},c,{items:items,images:imgs.length?imgs:comp,video:vid,mrp:mrp,selling_price:Number(c.selling_price)||0,stock:st});
     }).filter(function(c){return c.items.length});
+    var productLife=Object.create(null),comboLife=Object.create(null);
+    if(Array.isArray(r[12]))r[12].forEach(function(entry){(entry.item_kind==="combo"?comboLife:productLife)[entry.item_id]=entry.catalog_state});
+    state.products=catalogVisible(state.products,productLife);state.combos=catalogVisible(state.combos,comboLife);
     state.whatsapp=wa&&wa.phone_number?String(wa.phone_number).replace(/\D/g,""):"";
     state.loaded=true;
     pruneBag();
   });
 }
+function catalogVisible(items,states){
+ var result=items.filter(function(item){return states[item.id]!=="hidden"&&(item.stock>0||states[item.id]==="sold_out")});
+ result.forEach(function(item){if(states[item.id]==="sold_out"){item.stock=0;(item.variants||[]).forEach(function(v){v.stock=0})}});
+ return result.sort(function(a,b){return Number(b.stock>0)-Number(a.stock>0)});
+}
+function catalogHomeSlice(items,limit){
+ var visible=items.slice(0,limit),sold=items.find(function(x){return !x.stock});
+ if(sold&&visible.length===limit&&!visible.some(function(x){return !x.stock}))visible[limit-1]=sold;
+ return visible;
+}
+function catalogSoldBadge(item){return item.stock?"":'<span class="catalog-sold-badge">SOLD OUT</span>'}
+function catalogNoStock(item){return item.stock?"":'<p class="catalog-no-stock">No stock available</p>'}
 function sizeRank(s){var o=["XXS","XS","S","M","L","XL","XXL","2XL","3XL","4XL"];var i=o.indexOf(String(s||"").toUpperCase());return i<0?(parseFloat(s)||50)+100:i}
 function productBySlug(s){return state.products.filter(function(p){return p.slug===s||p.id===s})[0]}
 function comboById(id){return state.combos.filter(function(c){return c.id===id})[0]}
@@ -915,7 +932,7 @@ function bagLines(){
     return hit?{key:k,qty:q,name:hit.p.name,sub:[hit.v.size&&"Size "+hit.v.size,hit.v.color].filter(Boolean).join(" · "),img:hit.p.images[0],price:hit.v.selling_price,max:hit.v.stock,href:"#/product/"+encodeURIComponent(hit.p.slug||hit.p.id)}:null;
   }).filter(Boolean);
 }
-function pruneBag(){var keep={};bagLines().forEach(function(l){keep[l.key]=l.qty});state.bag=keep;saveBag()}
+function pruneBag(){var keep={};bagLines().forEach(function(l){if(l.max>0&&l.qty>0)keep[l.key]=Math.min(l.qty,l.max)});state.bag=keep;saveBag()}
 function bagCountN(){return Object.keys(state.bag).reduce(function(a,k){return a+(Number(state.bag[k])||0)},0)}
 function updateCount(){var n=bagCountN(),el=$("#bagCount");el.textContent=n;el.hidden=!n;$("#bagBtn").setAttribute("aria-label","Open bag, "+n+" item"+(n===1?"":"s"))}
 function addToBag(key,label){
@@ -979,7 +996,7 @@ function comboGalleryImages(c){
   return imgs.length?imgs:[FIXED_CAT_ICONS.combo];
 }
 function heroSlides(){
-  var live=state.combos.slice().sort(function(a,b){return Number(b.mrp>b.selling_price)-Number(a.mrp>a.selling_price)}).slice(0,5).map(function(c){
+  var live=state.combos.filter(function(c){return c.stock>0}).sort(function(a,b){return Number(b.mrp>b.selling_price)-Number(a.mrp>a.selling_price)}).slice(0,5).map(function(c){
     var imgs=comboGalleryImages(c);
     var sub=c.items.map(function(it){return it.product&&it.product.name}).filter(Boolean).slice(0,4).join(" · ")||c.description||"Complete curated combo kit";
     return {t:c.video?"v":"i",u:c.video||imgs[0],poster:imgs[0],combo:c,sub:sub};
@@ -1010,12 +1027,12 @@ function home(){
     cats.map(function(c){var icUrl=fixedCatIcon(c);return '<a class="cat" href="'+(isComboCat(c)?'#/combos':'#/shop/'+encodeURIComponent(c.slug||c.id))+'"><span class="ic"><img src="'+esc(icUrl)+'" alt="'+esc(c.name)+'" loading="eager"></span><small>'+esc(c.name)+'</small></a>'}).join("")+'</div></div></section>':'';
   // 2) Best-value combos — multi-image collage cards
   var combos='<section class="sec home-combos"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Best value</p><h2>Combos</h2></div><a class="link" href="#/combos">View all →</a></div>'+
-    (cs.length?'<div class="combo-strip">'+cs.slice(0,8).map(comboTile).join("")+'</div>':
+    (cs.length?'<div class="combo-strip">'+catalogHomeSlice(cs,8).map(comboTile).join("")+'</div>':
       '<div class="combo-strip" aria-hidden="true">'+[0,1,2].map(function(){return '<div class="ctile"><figure><div class="ph">Coming soon</div></figure><div class="info"><h3>New combo</h3><div class="price" style="color:var(--text2)">—</div></div></div>'}).join("")+'</div><div class="note" style="margin-top:10px"><b>Our first combos are on the way</b>Meanwhile, shop single products below.</div>')+
     '</div></section>';
   // 3) Single Products — 3x2 grid (6 items)
   var products='<section class="sec home-products"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Shop single pieces</p><h2>Products</h2></div><a class="link" href="#/shop">View all →</a></div>'+
-    (ps.length?'<div class="grid">'+ps.slice(0,6).map(tile).join("")+'</div>'+(ps.length>6?'<p style="text-align:center;margin:12px 0 0"><a class="btn outline sm" href="#/shop">See all '+ps.length+' products</a></p>':''):emptyBox("New products are on the way","We’re adding new stock. Check back soon or ask us on WhatsApp."))+
+    (ps.length?'<div class="grid">'+catalogHomeSlice(ps,6).map(tile).join("")+'</div>'+(ps.length>6?'<p style="text-align:center;margin:12px 0 0"><a class="btn outline sm" href="#/shop">See all '+ps.length+' products</a></p>':''):emptyBox("New products are on the way","We’re adding new stock. Check back soon or ask us on WhatsApp."))+
     '</div></section>';
   var trust='<section class="sec"><div class="wrap"><div class="trust"><div><b>🚚</b>Delivery across India</div><div><b>💵</b>Cash on delivery</div><div><b>💬</b>WhatsApp support</div></div></div></section>';
   var help='<section class="sec"><div class="wrap"><div class="help"><div><h3>Need help choosing?</h3><p>Ask us about size, colour or delivery — we reply on WhatsApp.</p></div><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I need help choosing."))+'" target="_blank" rel="noopener">Chat on WhatsApp</a></div></div></section>';
@@ -1026,12 +1043,12 @@ function comboTile(c,i){
   var visual=imgs.length>=3
     ?'<div class="combo-multi-grid">'+imgs.slice(0,3).map(function(u,idx){return '<img src="'+esc(u)+'" alt="'+esc(c.name)+(idx===0?'':' piece')+'" loading="eager">'}).join("")+'</div>'
     :'<img src="'+esc(imgs[0])+'" alt="'+esc(c.name)+'" loading="eager">';
-  return '<article class="ctile" data-reveal style="--d:'+((i%3)*70)+'ms"><a class="combo-card-link" href="#/combo/'+encodeURIComponent(c.id)+'"><figure class="combo-collage">'+visual+'<span class="tag">'+c.items.length+' in 1</span></figure><div class="info"><h3>'+esc(c.name)+'</h3><div class="price">'+money(c.selling_price)+(c.mrp>c.selling_price?'<del>'+money(c.mrp)+'</del>':'')+'</div></div></a><div class="combo-actions"><button type="button" class="btn buy-now" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Buy Now</button><button type="button" class="btn add-secondary" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add to bag</button></div></article>';
+  return '<article class="ctile" data-reveal style="--d:'+((i%3)*70)+'ms"><a class="combo-card-link" href="#/combo/'+encodeURIComponent(c.id)+'"><figure class="combo-collage">'+visual+(c.stock?'<span class="tag">'+c.items.length+' in 1</span>':catalogSoldBadge(c))+'</figure><div class="info"><h3>'+esc(c.name)+'</h3><div class="price">'+money(c.selling_price)+(c.mrp>c.selling_price?'<del>'+money(c.mrp)+'</del>':'')+'</div>'+catalogNoStock(c)+'</div></a><div class="combo-actions"><button type="button" class="btn buy-now" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Buy Now</button><button type="button" class="btn add-secondary" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add to bag</button></div></article>';
 }
 function tile(p,i){
   var img=p.images[0],img2=p.images[1],one=p.variants.length===1;
   var add=p.stock?(one?'<button class="qadd" data-quick="'+esc(p.variants[0].id)+'" data-name="'+esc(p.name)+'" aria-label="Add '+esc(p.name)+' to bag">+ Add</button>':'<span class="qadd" aria-hidden="true">Sizes</span>'):'<button class="qadd" disabled>Sold out</button>';
-  return '<div class="tile" data-reveal style="--d:'+((i%4)*60)+'ms"><a href="#/product/'+encodeURIComponent(p.slug||p.id)+'"><figure>'+(img?'<img src="'+esc(img)+'" alt="'+esc(p.name)+'" loading="'+(i<6?'eager':'lazy')+'" decoding="async" '+(i<6?'fetchpriority="high"':'')+'>':'<div class="ph">Photo coming</div>')+(img2?'<img src="'+esc(img2)+'" alt="" loading="lazy" decoding="async">':'')+(p.stock&&p.stock<=3?'<span class="tag">Only '+p.stock+' left</span>':'')+'</figure></a><div class="info">'+(p.category?'<span class="cat-n">'+esc(p.category.name)+'</span>':'')+'<a href="#/product/'+encodeURIComponent(p.slug||p.id)+'"><h3>'+esc(p.name)+'</h3></a><div class="row"><span class="price">'+priceHtml(p.price,p.mrp)+'</span>'+add+'</div></div></div>';
+  return '<div class="tile" data-reveal style="--d:'+((i%4)*60)+'ms"><a href="#/product/'+encodeURIComponent(p.slug||p.id)+'"><figure>'+(img?'<img src="'+esc(img)+'" alt="'+esc(p.name)+'" loading="'+(i<6?'eager':'lazy')+'" decoding="async" '+(i<6?'fetchpriority="high"':'')+'>':'<div class="ph">Photo coming</div>')+(img2?'<img src="'+esc(img2)+'" alt="" loading="lazy" decoding="async">':'')+(p.stock&&p.stock<=3?'<span class="tag">Only '+p.stock+' left</span>':catalogSoldBadge(p))+'</figure></a><div class="info">'+(p.category?'<span class="cat-n">'+esc(p.category.name)+'</span>':'')+'<a href="#/product/'+encodeURIComponent(p.slug||p.id)+'"><h3>'+esc(p.name)+'</h3></a><div class="row"><span class="price">'+priceHtml(p.price,p.mrp)+'</span>'+add+'</div>'+catalogNoStock(p)+'</div></div>';
 }
 function emptyBox(h,p){return '<div class="empty"><p class="eyebrow">Coming soon</p><h2>'+esc(h)+'</h2><p>'+esc(p)+'</p><a class="btn wa" href="'+esc(waLink("Hello ShafLivs!"))+'" target="_blank" rel="noopener">Message on WhatsApp</a></div>'}
 function footer(){
@@ -1087,7 +1104,7 @@ function wireSingleChoices(){
        return '<button type="button" data-sf-color="'+esc(c)+'" aria-label="'+esc(c)+'" title="'+esc(c)+'" aria-pressed="'+(color===c)+'" class="'+(color===c?'on':'')+'" style="display:inline-grid;place-items:center;width:42px;height:42px;min-width:42px;border-radius:50%;padding:7px"><span aria-hidden="true" style="width:21px;height:21px;border:1px solid #79747a;border-radius:50%;background:'+sfSwatch(c)+'"></span></button>';
    }).join('')+'</div>':'')+(hasSizes?'<p class="stock" style="margin:5px 0">'+(/pants?|jeans|trousers|chinos/i.test(p.category?.name||'')?'Choose waist size':'Choose size')+'</p><div class="sizes" role="group" aria-label="Choose size">'+(sizes.length?sizes.map(function(s){return '<button type="button" data-sf-size="'+esc(s)+'" aria-pressed="'+(size===s)+'" class="'+(size===s?'on':'')+'" '+(sfResolve(p,color,s)?'':'disabled')+'>'+esc(s)+'</button>'}).join(''):(colors.length&&!color?'Choose a colour first.':'No sizes available.'))+'</div>':'');
    buttons.forEach(function(b){b.disabled=!chosen;if(chosen)b.dataset.variant=chosen.id;else delete b.dataset.variant});
-   if(stock)stock.textContent=chosen?chosen.stock+' available':!p.stock?'Sold out — ask us for a restock':colors.length&&!color?'Choose a colour':hasSizes?'Choose an available size':'Combination unavailable';
+   if(stock)stock.textContent=chosen?chosen.stock+' available':!p.stock?'No stock available':colors.length&&!color?'Choose a colour':hasSizes?'Choose an available size':'Combination unavailable';
    if(price)price.innerHTML=chosen?priceHtml(chosen.selling_price,chosen.mrp):priceHtml(p.price,p.mrp);
  }
  host.addEventListener('click',function(event){
@@ -1114,7 +1131,7 @@ function productPage(slug){
   track("product_view",p.id);
   var specs=[["Category",p.category&&p.category.name],["Colour",colorsText(p)],["Sizes",sizesText(p)],["Fabric",p.details.fabric],["Details",highlights(p)],["Care",p.details.wash_care],["Brand",p.brand]].filter(function(s){return s[1]});
   var inCombos=state.combos.filter(function(c){return c.items.some(function(i){return i.product.id===p.id})});
-  return '<section class="page"><div class="wrap"><button class="back" data-back>← Back</button><div class="pd"><div>'+gallery(p.images,p.videos,p.name)+'</div><div class="pd-copy"><p class="eyebrow">'+esc(p.category?p.category.name:"ShafLivs")+'</p><h1>'+esc(p.name)+'</h1>'+productDescription(p)+'<div class="price">'+priceHtml(p.price,p.mrp)+'</div><p class="stock">'+(p.stock?(p.stock<=3?"Hurry — only "+p.stock+" left":"In stock"):"Sold out — ask us for a restock")+'</p>'+sizePicker(p)+'<div class="buy-row"><button class="btn" data-buyp="'+esc(p.id)+'" '+(p.variants.length===1?'data-variant="'+esc(p.variants[0].id)+'"':'')+' '+(p.stock?'':'disabled')+'>'+(p.stock?'Buy Now':'Sold out')+'</button><button class="btn outline" data-addp="'+esc(p.id)+'" '+(p.variants.length===1?'data-variant="'+esc(p.variants[0].id)+'"':'')+' '+(p.stock?'':'disabled')+'>Add to bag</button><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I'm interested in: "+p.name))+'" target="_blank" rel="noopener">Ask on WhatsApp</a></div>'+(specs.length?'<dl class="specs">'+specs.map(function(s){return '<div><dt>'+esc(s[0])+'</dt><dd>'+esc(s[1])+'</dd></div>'}).join("")+'</dl>':'')+(inCombos.length?'<div class="inside"><p class="eyebrow" style="margin:0 0 8px">Also in these combos</p>'+inCombos.map(function(c){return '<a href="#/combo/'+encodeURIComponent(c.id)+'">'+(c.images[0]?'<img src="'+esc(c.images[0])+'" alt="">':'<div></div>')+'<div><strong>'+esc(c.name)+'</strong><small>'+money(c.selling_price)+' · '+c.items.length+' pieces</small></div></a>'}).join("")+'</div>':'')+'<p class="hint">Colours can look slightly different on screens. Not sure about size? Message us before ordering.</p></div></div></div></section>'+productRelated(p)+footer();
+  return '<section class="page"><div class="wrap"><button class="back" data-back>← Back</button><div class="pd"><div class="catalog-detail-media">'+catalogSoldBadge(p)+gallery(p.images,p.videos,p.name)+'</div><div class="pd-copy"><p class="eyebrow">'+esc(p.category?p.category.name:"ShafLivs")+'</p><h1>'+esc(p.name)+'</h1>'+productDescription(p)+'<div class="price">'+priceHtml(p.price,p.mrp)+'</div><p class="stock">'+(p.stock?(p.stock<=3?"Hurry — only "+p.stock+" left":"In stock") :"No stock available")+'</p>'+sizePicker(p)+'<div class="buy-row"><button class="btn" data-buyp="'+esc(p.id)+'" '+(p.variants.length===1?'data-variant="'+esc(p.variants[0].id)+'"':'')+' '+(p.stock?'':'disabled')+'>'+(p.stock?'Buy Now':'Sold out')+'</button><button class="btn outline" data-addp="'+esc(p.id)+'" '+(p.variants.length===1?'data-variant="'+esc(p.variants[0].id)+'"':'')+' '+(p.stock?'':'disabled')+'>Add to bag</button><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I'm interested in: "+p.name))+'" target="_blank" rel="noopener">Ask on WhatsApp</a></div>'+(specs.length?'<dl class="specs">'+specs.map(function(s){return '<div><dt>'+esc(s[0])+'</dt><dd>'+esc(s[1])+'</dd></div>'}).join("")+'</dl>':'')+(inCombos.length?'<div class="inside"><p class="eyebrow" style="margin:0 0 8px">Also in these combos</p>'+inCombos.map(function(c){return '<a href="#/combo/'+encodeURIComponent(c.id)+'">'+(c.images[0]?'<img src="'+esc(c.images[0])+'" alt="">':'<div></div>')+'<div><strong>'+esc(c.name)+'</strong><small>'+money(c.selling_price)+' · '+c.items.length+' pieces</small></div></a>'}).join("")+'</div>':'')+'<p class="hint">Colours can look slightly different on screens. Not sure about size? Message us before ordering.</p></div></div></div></section>'+productRelated(p)+footer();
 }
 /* Below a product: other active products from the same category (real data only) */
 function productRelated(p){
@@ -1128,7 +1145,7 @@ function productRelated(p){
 function comboPage(id){
   var c=comboById(id);if(!c)return notFound();
   var galImgs=comboGalleryImages(c);
-  return '<section class="page"><div class="wrap"><button class="back" onclick="location.hash=\'#/combos\'">← All combos</button><div class="pd"><div>'+gallery(galImgs,c.video?[c.video]:[],c.name)+'</div><div class="pd-copy"><p class="eyebrow">Combo · '+c.items.length+' pieces</p><h1>'+esc(c.name)+'</h1><p class="desc">'+esc(c.description||"A coordinated look, brought together as one combo.")+'</p><div class="price">'+priceHtml(c.selling_price,c.mrp)+'</div><p class="stock">'+(c.stock?c.stock+" combo"+(c.stock>1?"s":"")+" ready":"Currently unavailable")+'</p><div class="buy-row"><button class="btn buy-now" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Buy Now</button><button class="btn add-secondary" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add combo to bag</button><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I'm interested in the combo: "+c.name))+'" target="_blank" rel="noopener">Ask on WhatsApp</a></div><div class="inside"><p class="eyebrow" style="margin:16px 0 8px">Included in this combo</p>'+c.items.map(function(it){return '<a href="#/product/'+encodeURIComponent(it.product.slug||it.product.id)+'">'+(it.product.images[0]?'<img src="'+esc(it.product.images[0])+'" alt="">':'<div></div>')+'<div><strong>'+esc(it.product.name)+'</strong><small>'+esc([it.variant.size&&"Size "+it.variant.size,it.variant.color,"Qty "+it.quantity].filter(Boolean).join(" · "))+'</small></div></a>'}).join("")+'</div></div></div></section>'+comboRelated(c)+footer();
+  return '<section class="page"><div class="wrap"><button class="back" onclick="location.hash=\'#/combos\'">← All combos</button><div class="pd"><div class="catalog-detail-media">'+catalogSoldBadge(c)+gallery(galImgs,c.video?[c.video]:[],c.name)+'</div><div class="pd-copy"><p class="eyebrow">Combo · '+c.items.length+' pieces</p><h1>'+esc(c.name)+'</h1><p class="desc">'+esc(c.description||"A coordinated look, brought together as one combo.")+'</p><div class="price">'+priceHtml(c.selling_price,c.mrp)+'</div><p class="stock">'+(c.stock?c.stock+" combo"+(c.stock>1?"s":"")+" ready" :"No stock available")+'</p><div class="buy-row"><button class="btn buy-now" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Buy Now</button><button class="btn add-secondary" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add combo to bag</button><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I'm interested in the combo: "+c.name))+'" target="_blank" rel="noopener">Ask on WhatsApp</a></div><div class="inside"><p class="eyebrow" style="margin:16px 0 8px">Included in this combo</p>'+c.items.map(function(it){return '<a href="#/product/'+encodeURIComponent(it.product.slug||it.product.id)+'">'+(it.product.images[0]?'<img src="'+esc(it.product.images[0])+'" alt="">':'<div></div>')+'<div><strong>'+esc(it.product.name)+'</strong><small>'+esc([it.variant.size&&"Size "+it.variant.size,it.variant.color,"Qty "+it.quantity].filter(Boolean).join(" · "))+'</small></div></a>'}).join("")+'</div></div></div></section>'+comboRelated(c)+footer();
 }
 /* Below a combo: suggest other combos first, then mixed single products */
 function comboRelated(c){
