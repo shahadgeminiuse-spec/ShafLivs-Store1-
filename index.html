@@ -681,7 +681,8 @@ html:not(.sl-app-boot) .staff-access a{display:inline-flex;align-items:center;mi
   html:not(.sl-app-boot) #app > .home-combos .combo-actions .btn{min-height:30px;font-size:10px;padding-inline:2px;white-space:nowrap}
   html:not(.sl-app-boot) #app > .home-combos .note{margin-top:5px!important}
 }
-</style></head>
+</style><style id="sl-royal-glass">html:not(.sl-app-boot):not([data-theme]){--bg:#a6b9d9;--bg2:#8da5ca;--card:#ecf2fc;--soft:#c9d7ed;--line:#94aacf;--text:#14243e;--text2:#263854;--accent:#19345d;--accent2:#bd914a}html:not(.sl-app-boot) body{background:radial-gradient(ellipse at 14% 4%,color-mix(in srgb,var(--bg) 72%,var(--card)),transparent 55%),radial-gradient(ellipse at 94% 58%,var(--bg2),transparent 66%),var(--bg);background-attachment:fixed}html:not(.sl-app-boot) .hero-info-box .eyebrow,html:not(.sl-app-boot) .sec-head .eyebrow{color:var(--accent)}html:not(.sl-app-boot) .home-categories .cat span.ic{background:linear-gradient(145deg,var(--card),var(--soft));border-color:color-mix(in srgb,var(--line) 65%,white);box-shadow:inset 0 1px 1px #fff,0 2px 5px color-mix(in srgb,var(--text) 20%,transparent)}</style>
+</head>
 <body>
 <header class="nav" id="nav"><div class="wrap">
   <a class="brand" href="#/" aria-label="ShafLivs home">SHAFLIVS</a>
@@ -735,33 +736,87 @@ var money=function(n){return new Intl.NumberFormat("en-IN",{style:"currency",cur
 var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
 var safeUrl=function(u){try{var x=new URL(u,location.origin);return (x.protocol==="https:"||x.protocol==="http:")?x.href:""}catch(e){return ""}};
 
-/* ===== Colour themes (Admin → Store Settings → Customer website theme) =====
-   Same three keys the admin uses, in soft, warm, light shades.
-   mode "auto": rotate every 10/12/15 s · "manual": one fixed palette · "daily": one palette per day (IST). */
+/* ===== Royal storefront colour themes ===== */
 var THEMES={
-  navy:{"bg":"#d9e8fb","bg2":"#c4daf6","card":"#ffffff","text":"#12213a","text2":"#12213a","accent":"#2362d6","accent2":"#93641b","soft":"#d9e8fb"},
-  plum:{"bg":"#f8dfec","bg2":"#f0c9de","card":"#ffffff","text":"#3a1530","text2":"#3a1530","accent":"#b0306f","accent2":"#93641b","soft":"#f8dfec"},
-  emerald:{"bg":"#d5f2e3","bg2":"#bde8d3","card":"#ffffff","text":"#0c2a1e","text2":"#0c2a1e","accent":"#0e8050","accent2":"#93641b","soft":"#d5f2e3"},
-  sunset:{"bg":"#ffe2d0","bg2":"#fecdb2","card":"#ffffff","text":"#3a1a0e","text2":"#3a1a0e","accent":"#b83b18","accent2":"#93641b","soft":"#ffe2d0"},
-  lavender:{"bg":"#e6e0fb","bg2":"#d6cdf6","card":"#ffffff","text":"#231750","text2":"#231750","accent":"#6a45d0","accent2":"#93641b","soft":"#e6e0fb"},
-  aqua:{"bg":"#d2f2f6","bg2":"#b9e8ee","card":"#ffffff","text":"#09303a","text2":"#09303a","accent":"#08788c","accent2":"#93641b","soft":"#d2f2f6"},
-  gold:{"bg":"#fbefc9","bg2":"#f5e0a6","card":"#ffffff","text":"#382b08","text2":"#382b08","accent":"#896000","accent2":"#93641b","soft":"#fbefc9"},
-  ruby:{"bg":"#fbd9dc","bg2":"#f6bfc4","card":"#ffffff","text":"#3b0f15","text2":"#3b0f15","accent":"#b3222f","accent2":"#93641b","soft":"#fbd9dc"},
-  lime:{"bg":"#e5f3c9","bg2":"#d3e8a8","card":"#ffffff","text":"#1d2c08","text2":"#1d2c08","accent":"#4f760b","accent2":"#93641b","soft":"#e5f3c9"},
-  orchid:{"bg":"#f3dcf7","bg2":"#e8c3ef","card":"#ffffff","text":"#2e1236","text2":"#2e1236","accent":"#892fa0","accent2":"#93641b","soft":"#f3dcf7"},
-  sand:{"bg":"#f1e8d9","bg2":"#e6d8c0","card":"#ffffff","text":"#2e2416","text2":"#2e2416","accent":"#8a5a2b","accent2":"#93641b","soft":"#f1e8d9"},
-  slate:{"bg":"#e3e7ee","bg2":"#d1d8e3","card":"#ffffff","text":"#1a2233","text2":"#1a2233","accent":"#3b4f7a","accent2":"#93641b","soft":"#e3e7ee"}
+  "navy": {
+    "bg": "#a6b9d9",
+    "bg2": "#8da5ca",
+    "card": "#ecf2fc",
+    "text": "#14243e",
+    "text2": "#263854",
+    "accent": "#19345d",
+    "soft": "#c9d7ed",
+    "line": "#94aacf",
+    "accent2": "#bd914a"
+  },
+  "plum": {
+    "bg": "#c5a8c2",
+    "bg2": "#af8eae",
+    "card": "#f5ebf5",
+    "text": "#341931",
+    "text2": "#3b2337",
+    "accent": "#49203f",
+    "soft": "#dfcadf",
+    "line": "#b999b4",
+    "accent2": "#bd914a"
+  },
+  "emerald": {
+    "bg": "#a1c0b2",
+    "bg2": "#81ab9a",
+    "card": "#e9f3ed",
+    "text": "#132d23",
+    "text2": "#1c362a",
+    "accent": "#123c2e",
+    "soft": "#c9dfd3",
+    "line": "#90b3a4",
+    "accent2": "#bd914a"
+  },
+  "ruby": {
+    "bg": "#cba7ae",
+    "bg2": "#bb8894",
+    "card": "#f6eaed",
+    "text": "#391b23",
+    "text2": "#41232c",
+    "accent": "#4c2131",
+    "soft": "#e6cbd1",
+    "line": "#bf96a2",
+    "accent2": "#bd914a"
+  },
+  "lavender": {
+    "bg": "#b5aed0",
+    "bg2": "#9c91bf",
+    "card": "#f1edf7",
+    "text": "#29223f",
+    "text2": "#302948",
+    "accent": "#342c59",
+    "soft": "#d7cee9",
+    "line": "#aa9cc9",
+    "accent2": "#bd914a"
+  },
+  "gold": {
+    "bg": "#cbb798",
+    "bg2": "#bda37b",
+    "card": "#f5eee1",
+    "text": "#302317",
+    "text2": "#45352a",
+    "accent": "#48311b",
+    "soft": "#e4d5bb",
+    "line": "#b5a082",
+    "accent2": "#bd914a"
+  }
 };
+var THEME_ALIASES={sunset:"ruby",orchid:"plum",sand:"gold",slate:"navy",aqua:"emerald",lime:"emerald"};
+function royalThemeKey(k){return Object.hasOwn(THEMES,k)?k:(Object.hasOwn(THEME_ALIASES,k)?THEME_ALIASES[k]:"navy");}
 var themeTimer=null;
 function applyTheme(k){
-  var t=THEMES[k]||THEMES.navy,r=document.documentElement.style;
+  k=royalThemeKey(k);var t=THEMES[k],r=document.documentElement.style;
   Object.keys(t).forEach(function(n){r.setProperty("--"+n,t[n])});
   var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t.bg);
   document.documentElement.dataset.theme=k;
 }
 function startThemes(v){
   v=v||{};clearInterval(themeTimer);
-  var keys=Object.keys(THEMES),mode=v.mode||"auto",start=Math.max(0,keys.indexOf(v.theme||"navy")),i=start;
+  var keys=Object.keys(THEMES),mode=v.mode||"auto",start=Math.max(0,keys.indexOf(royalThemeKey(v.theme))),i=start;
   if(mode==="manual"){applyTheme(keys[start]);return}
   if(mode==="daily"){
     var dayKey=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date());
