@@ -30,7 +30,7 @@
 <style>
 /* ===== Theme tokens =====
    Dark navy and black palettes. They rotate according to Admin → Store Settings → Customer website theme
-   (auto every 10/12/15 s, manual, or daily). @property makes the swap fade smoothly. */
+   (auto every 3 s, manual, or daily). @property makes the swap fade smoothly. */
 @property --bg{syntax:"<color>";inherits:true;initial-value:#0a1120}
 @property --bg2{syntax:"<color>";inherits:true;initial-value:#101d31}
 @property --card{syntax:"<color>";inherits:true;initial-value:#162337}
@@ -45,7 +45,7 @@
   --serif:"Cormorant Garamond",Georgia,serif;--sans:Inter,ui-sans-serif,system-ui,sans-serif;
   --silk:cubic-bezier(.2,.7,.1,1);--drawer:cubic-bezier(.7,0,.2,1);
   --tab:0px;--gut:14px;--r:14px;
-  transition:--bg 1.6s ease,--bg2 1.6s ease,--card 1.6s ease,--text 1.6s ease,--text2 1.6s ease,--accent 1.6s ease,--accent2 1.6s ease,--soft 1.6s ease;
+  transition:--bg .65s ease,--bg2 .65s ease,--card .65s ease,--text .65s ease,--text2 .65s ease,--accent .65s ease,--accent2 .65s ease,--soft .65s ease;
 }
 html.sl-app-boot body>*{display:none!important}
 html.sl-app-boot body{background:#f6f7fb}
@@ -751,6 +751,28 @@ var THEMES={
     "line": "#34465d",
     "accent2": "#d2ab6b"
   },
+  "obsidian": {
+    "bg": "#060709",
+    "bg2": "#15171a",
+    "card": "#1a1d24",
+    "text": "#edf3fc",
+    "text2": "#b8c6d8",
+    "accent": "#ccd7eb",
+    "soft": "#292e38",
+    "line": "#34465d",
+    "accent2": "#d2ab6b"
+  },
+  "ocean": {
+    "bg": "#071322",
+    "bg2": "#102c45",
+    "card": "#142c42",
+    "text": "#edf3fc",
+    "text2": "#b8c6d8",
+    "accent": "#a8d2fa",
+    "soft": "#254361",
+    "line": "#34465d",
+    "accent2": "#d2ab6b"
+  },
   "plum": {
     "bg": "#08090c",
     "bg2": "#101115",
@@ -759,6 +781,28 @@ var THEMES={
     "text2": "#b8c6d8",
     "accent": "#c4cfe2",
     "soft": "#252a33",
+    "line": "#34465d",
+    "accent2": "#d2ab6b"
+  },
+  "cobalt": {
+    "bg": "#091028",
+    "bg2": "#192848",
+    "card": "#182644",
+    "text": "#edf3fc",
+    "text2": "#b8c6d8",
+    "accent": "#b3c6ff",
+    "soft": "#293b64",
+    "line": "#34465d",
+    "accent2": "#d2ab6b"
+  },
+  "storm": {
+    "bg": "#16191f",
+    "bg2": "#272e39",
+    "card": "#222934",
+    "text": "#edf3fc",
+    "text2": "#b8c6d8",
+    "accent": "#c1d2e9",
+    "soft": "#364253",
     "line": "#34465d",
     "accent2": "#d2ab6b"
   },
@@ -773,6 +817,17 @@ var THEMES={
     "line": "#34465d",
     "accent2": "#d2ab6b"
   },
+  "espresso": {
+    "bg": "#171210",
+    "bg2": "#30221a",
+    "card": "#2a211e",
+    "text": "#edf3fc",
+    "text2": "#b8c6d8",
+    "accent": "#ecc4a5",
+    "soft": "#403029",
+    "line": "#34465d",
+    "accent2": "#d2ab6b"
+  },
   "ruby": {
     "bg": "#080e1b",
     "bg2": "#111a2c",
@@ -784,6 +839,17 @@ var THEMES={
     "line": "#34465d",
     "accent2": "#d2ab6b"
   },
+  "gunmetal": {
+    "bg": "#111a21",
+    "bg2": "#1e303c",
+    "card": "#20303a",
+    "text": "#edf3fc",
+    "text2": "#b8c6d8",
+    "accent": "#aed5e9",
+    "soft": "#344650",
+    "line": "#34465d",
+    "accent2": "#d2ab6b"
+  },
   "lavender": {
     "bg": "#0d1118",
     "bg2": "#161d27",
@@ -792,6 +858,17 @@ var THEMES={
     "text2": "#b8c6d8",
     "accent": "#b9cfe9",
     "soft": "#293848",
+    "line": "#34465d",
+    "accent2": "#d2ab6b"
+  },
+  "indigo": {
+    "bg": "#0f1025",
+    "bg2": "#232241",
+    "card": "#20223a",
+    "text": "#edf3fc",
+    "text2": "#b8c6d8",
+    "accent": "#c0c9fb",
+    "soft": "#383759",
     "line": "#34465d",
     "accent2": "#d2ab6b"
   },
@@ -826,7 +903,7 @@ function startThemes(v){
     return;
   }
   applyTheme(keys[i]);
-  var ms=[10,12,15].indexOf(Number(v.interval))>-1?Number(v.interval)*1000:12000;
+  var ms=3000;
   themeTimer=setInterval(function(){if(document.hidden)return;i=(i+1)%keys.length;applyTheme(keys[i])},ms);
 }
 
@@ -5817,7 +5894,7 @@ async function renderProfit(root){root.innerHTML=adminHead('Profit & Loss','<but
 async function saveComboKit(ev){ev.preventDefault();const form=ev.target;if(form.dataset.saving==='1')return;const fd=new FormData(form),comboId=String(fd.get('combo_id')||'').trim()||null,name=String(fd.get('name')||'').trim(),selling=Number(fd.get('selling_price')),mrp=fd.get('mrp')===''?null:Number(fd.get('mrp')),description=String(fd.get('description')||'').trim(),mediaFiles=[...(fd.getAll('combo_media_files')||[])].filter(x=>x instanceof File&&x.size);const ids=[...comboSelectedVariants.keys()];if(!name||!ids.length)return toast('Enter a combo name and select at least one product variant.');if(!Number.isFinite(selling)||selling<=0||(mrp!==null&&(!Number.isFinite(mrp)||mrp<selling)))return toast('Enter a valid MRP equal to or higher than the combo selling price.');const items=ids.map(id=>({variant_id:id,quantity:Math.max(1,Number(document.getElementById('comboQty-'+id)?.value||comboSelectedVariants.get(id)||1))}));try{form.dataset.saving='1';const cover=sfCoverRead(form);const {data,error}=await db.rpc('admin_save_combo_kit',{p_combo_id:comboId,p_name:name,p_description:description||null,p_selling_price:selling,p_items:items});if(error)throw error;const savedId=data?.combo_id||data?.id||comboId;if(!savedId)throw new Error('Combo saved but ID was not returned; reopen it to add MRP/media.');const {error:mrpErr}=await db.from('combo_kits').update({mrp}).eq('id',savedId);if(mrpErr)throw mrpErr;let boxSaveError=null;if(fd.has('box_cost')){const cost=Number(fd.get('box_cost')),weight=fd.get('box_weight_g')===''?null:Number(fd.get('box_weight_g'));if(!Number.isFinite(cost)||cost<0||(weight!==null&&(!Number.isFinite(weight)||weight<0)))boxSaveError='Invalid box cost or weight';else{const br=await db.from('app_settings').upsert({key:'combo_packaging_'+savedId,value:{box_cost:cost,box_weight_g:weight},updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:'key'});if(br.error)boxSaveError=br.error.message;}}const added=mediaFiles.length?await uploadComboMedia(savedId,mediaFiles,name):{};await sfCoverSave('combo',savedId,cover,added);comboSelectedVariants.clear();toast(boxSaveError?'Combo saved; box details not saved: '+boxSaveError:(comboId?'Combo updated successfully':'Combo created and published'));if(form.isConnected)await renderComboBuilder(document.getElementById('adminContent'),savedId);}catch(e){toast(e.message||String(e));}finally{delete form.dataset.saving;}}
 
 // Storefront theme preferences live in app_settings. Only the single theme row is public-readable.
-const SHOP_THEMES={"navy":{"label":"Midnight Navy","brand":"#0a1120","brand2":"#101d31","soft":"#20334e","gold":"#d2ab6b"},"plum":{"label":"Deep Black","brand":"#08090c","brand2":"#101115","soft":"#252a33","gold":"#d2ab6b"},"emerald":{"label":"Black Steel","brand":"#0b0f14","brand2":"#131a23","soft":"#273545","gold":"#d2ab6b"},"ruby":{"label":"Blue Black","brand":"#080e1b","brand2":"#111a2c","soft":"#253451","gold":"#d2ab6b"},"lavender":{"label":"Deep Slate","brand":"#0d1118","brand2":"#161d27","soft":"#293848","gold":"#d2ab6b"},"gold":{"label":"Graphite Black","brand":"#0d0e10","brand2":"#15181d","soft":"#2b313b","gold":"#d2ab6b"}};
+const SHOP_THEMES={"navy":{"label":"Midnight Navy","brand":"#0a1120","brand2":"#101d31","soft":"#20334e","gold":"#d2ab6b"},"obsidian":{"label":"Obsidian","brand":"#060709","brand2":"#15171a","soft":"#292e38","gold":"#d2ab6b"},"ocean":{"label":"Deep Ocean Navy","brand":"#071322","brand2":"#102c45","soft":"#254361","gold":"#d2ab6b"},"plum":{"label":"Deep Black","brand":"#08090c","brand2":"#101115","soft":"#252a33","gold":"#d2ab6b"},"cobalt":{"label":"Midnight Cobalt","brand":"#091028","brand2":"#192848","soft":"#293b64","gold":"#d2ab6b"},"storm":{"label":"Storm Grey","brand":"#16191f","brand2":"#272e39","soft":"#364253","gold":"#d2ab6b"},"emerald":{"label":"Black Steel","brand":"#0b0f14","brand2":"#131a23","soft":"#273545","gold":"#d2ab6b"},"espresso":{"label":"Black Espresso","brand":"#171210","brand2":"#30221a","soft":"#403029","gold":"#d2ab6b"},"ruby":{"label":"Blue Black","brand":"#080e1b","brand2":"#111a2c","soft":"#253451","gold":"#d2ab6b"},"gunmetal":{"label":"Gunmetal","brand":"#111a21","brand2":"#1e303c","soft":"#344650","gold":"#d2ab6b"},"lavender":{"label":"Deep Slate","brand":"#0d1118","brand2":"#161d27","soft":"#293848","gold":"#d2ab6b"},"indigo":{"label":"Ink Indigo","brand":"#0f1025","brand2":"#232241","soft":"#383759","gold":"#d2ab6b"},"gold":{"label":"Graphite Black","brand":"#0d0e10","brand2":"#15181d","soft":"#2b313b","gold":"#d2ab6b"}};
 function applyShopTheme(key){const t=SHOP_THEMES[key]||SHOP_THEMES.navy;const r=document.documentElement.style;r.setProperty('--brand',t.brand);r.setProperty('--brand2',t.brand2);r.setProperty('--soft',t.soft);r.setProperty('--gold',t.gold);document.querySelector('meta[name="theme-color"]')?.setAttribute('content',t.brand);}
 async function loadStorefrontTheme(){try{const {data,error}=await db.from('app_settings').select('value').eq('key','storefront_theme').maybeSingle();if(error)throw error;const v=data?.value||{};const keys=Object.keys(SHOP_THEMES);const dayKey=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'}).format(new Date());const key=v.mode==='daily'?keys[Number(dayKey.replace(/-/g,''))%keys.length]:(v.theme||'navy');applyShopTheme(key);}catch(e){console.warn('Store theme setting unavailable; using default palette.',e);}}
 async function __legacy_renderSettings_1(root){root.innerHTML=adminHead('Store Settings')+panel('<p class="muted">Loading store theme and security activity…</p>');try{const [{data:setting,error:se},{data:logs,error:le}]=await Promise.all([db.from('app_settings').select('value').eq('key','storefront_theme').maybeSingle(),db.from('audit_logs').select('*').order('created_at',{ascending:false}).limit(50)]);if(se)throw se;if(le)throw le;const v=setting?.value||{};root.innerHTML=adminHead('Store Settings')+panel(`<h3>Customer website theme</h3><p class="muted">Choose a colour palette without changing the existing layout. Daily mode rotates the palette automatically by date.</p><div class="form-grid"><div class="field"><label>Theme mode</label><select id="shopThemeMode"><option value="manual" ${v.mode!=='daily'?'selected':''}>Manual selection</option><option value="daily" ${v.mode==='daily'?'selected':''}>Change automatically every day</option></select></div><div class="field"><label>Colour combination</label><select id="shopThemeKey">${Object.entries(SHOP_THEMES).map(([k,t])=>`<option value="${k}" ${v.theme===k?'selected':''}>${t.label}</option>`).join('')}</select></div><div class="field full"><div style="display:flex;gap:10px;flex-wrap:wrap">${Object.entries(SHOP_THEMES).map(([k,t])=>`<div style="border:1px solid var(--line);border-radius:10px;padding:10px;min-width:130px"><b>${t.label}</b><div style="display:flex;gap:5px;margin-top:8px"><span style="width:34px;height:24px;border-radius:5px;background:${t.brand}"></span><span style="width:34px;height:24px;border-radius:5px;background:${t.gold}"></span><span style="width:34px;height:24px;border-radius:5px;background:${t.soft};border:1px solid #ddd"></span></div></div>`).join('')}</div></div><div class="field full"><button class="btn" onclick="saveStoreTheme()">Save website theme</button><span class="muted" id="shopThemeMsg"></span></div></div>`)+panel(`<h3>Security activity</h3><div class="table-wrap"><table class="data-table"><thead><tr><th>When</th><th>Role</th><th>Action</th></tr></thead><tbody>${(logs||[]).map(x=>`<tr><td>${new Date(x.created_at).toLocaleString('en-IN')}</td><td>${esc(x.actor_role||'')}</td><td>${esc(x.action||'')}</td></tr>`).join('')||tableEmpty(3)}</tbody></table></div>`);}catch(e){root.innerHTML=adminHead('Store Settings')+panel(`<p class="danger">${safeErr(e)}</p>`);}}
@@ -6302,10 +6379,10 @@ openProduct=async function(id){
     if(resolved)img.src=resolved;
   });
 };
-/* Theme switching: manual or automatic rotation every 10, 12, or 15 seconds. */
+/* Theme switching: manual or automatic rotation every 3 seconds. */
 const SHAF_THEME_ROTATION_KEY='shaflivs_theme_rotation_v1';
 let shafThemeTimer=null;
-let shafThemeSettings={mode:'auto',theme:'navy',interval:12};
+let shafThemeSettings={mode:'auto',theme:'navy',interval:3};
 function startShafThemeRotation(settings){
   shafThemeSettings={...shafThemeSettings,...(settings||{})};
   if(shafThemeTimer){clearInterval(shafThemeTimer);shafThemeTimer=null;}
@@ -6313,7 +6390,7 @@ function startShafThemeRotation(settings){
   if(shafThemeSettings.mode!=='auto'){applyShopTheme(shafThemeSettings.theme||'navy');return;}
   let index=Math.max(0,keys.indexOf(shafThemeSettings.theme||'navy'));
   applyShopTheme(keys[index]);
-  shafThemeTimer=setInterval(()=>{index=(index+1)%keys.length;applyShopTheme(keys[index]);},Math.max(10,Math.min(15,Number(shafThemeSettings.interval)||12))*1000);
+  shafThemeTimer=setInterval(()=>{index=(index+1)%keys.length;applyShopTheme(keys[index]);},3000);
 }
 const _loadThemeBeforeRotation=loadStorefrontTheme;
 loadStorefrontTheme=async function(){
@@ -6324,7 +6401,7 @@ loadStorefrontTheme=async function(){
     settings=data?.value||null;
   }catch(e){console.warn('Could not load saved storefront theme; using this device setting.',e);}
   if(!settings){try{settings=JSON.parse(localStorage.getItem(SHAF_THEME_ROTATION_KEY)||'null');}catch(e){}}
-  if(!settings)settings={mode:'auto',theme:'navy',interval:12};
+  if(!settings)settings={mode:'auto',theme:'navy',interval:3};
   startShafThemeRotation(settings);
 };
 const _renderSettingsBeforeRotation=renderSettings;
@@ -6338,20 +6415,20 @@ renderSettings=async function(root){
   const themeField=theme.closest('.field');
   const intervalField=document.createElement('div');
   intervalField.className='field';
-  intervalField.innerHTML=`<label>Auto-change interval</label><select id="shopThemeInterval"><option value="10">Every 10 seconds</option><option value="12">Every 12 seconds</option><option value="15">Every 15 seconds</option></select>`;
+  intervalField.innerHTML='<label>Auto-change interval</label><p class="muted">Every 3 seconds · 13 dark shades</p>';
   themeField?.parentElement?.insertBefore(intervalField,themeField.nextSibling);
-  document.getElementById('shopThemeInterval').value=String([10,12,15].includes(Number(shafThemeSettings.interval))?shafThemeSettings.interval:12);
   const help=mode.closest('.field')?.querySelector('.muted');
-  if(help)help.textContent='Manual mode keeps one palette. Auto mode rotates the customer website theme every 10–15 seconds.';
+  if(help)help.textContent='Manual mode keeps one palette. Auto mode rotates through 13 dark shades every 3 seconds.';
 };
 saveStoreTheme=async function(){
   const mode=document.getElementById('shopThemeMode')?.value||'auto';
   const theme=document.getElementById('shopThemeKey')?.value||'navy';
-  const interval=Number(document.getElementById('shopThemeInterval')?.value||12);
-  const value={mode,theme,interval};
+  const value={mode,theme,interval:3};
   try{localStorage.setItem(SHAF_THEME_ROTATION_KEY,JSON.stringify(value));}catch(e){}
   try{
-    const payload={key:'storefront_theme',value,updated_by:currentUser?.id||null,updated_at:new Date().toISOString()};
+    const {data:existing,error:readError}=await db.from('app_settings').select('value').eq('key','storefront_theme').maybeSingle();
+    if(readError)throw readError;
+    const payload={key:'storefront_theme',value:{...(existing?.value||{}),...value},updated_by:currentUser?.id||null,updated_at:new Date().toISOString()};
     const {error}=await db.from('app_settings').upsert(payload,{onConflict:'key'});
     if(error)throw error;
   }catch(e){
