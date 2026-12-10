@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Approve posts | ShafLivs Store</title>
+<style>
+  :root { color-scheme: light; --ink:#10223d; --bg:#eef2f7; --card:#fff; --blue:#1d4fb8; --gold:#f2cf7a; }
+  @media (prefers-color-scheme: dark) { :root { color-scheme: dark; --ink:#eef2f7; --bg:#26313f; --card:#354355; --blue:#2c66d6; } }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:16px; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, sans-serif; }
+  main { max-width:420px; margin:auto; }
+  h1 { font-size:1.4rem; border-bottom:4px solid var(--gold); padding-bottom:8px; }
+  article, form { background:var(--card); border-radius:14px; padding:14px; margin-bottom:16px; }
+  input, button { width:100%; padding:14px; margin-top:10px; font:inherit; border-radius:10px; border:1px solid #8a9ab0; }
+  button { background:var(--blue); color:#fff; border:0; font-weight:700; }
+  button:disabled { opacity:.6; }
+  video { width:100%; max-height:65vh; background:#000; border-radius:10px; }
+  p { white-space:pre-wrap; overflow-wrap:anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Approve posts</h1>
+  <p id="msg" role="status">Loading…</p>
+  <form id="login" hidden>
+    <input id="email" type="email" placeholder="Admin email" autocomplete="username" required>
+    <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+    <button>Log in</button>
+  </form>
+  <div id="list"></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const db = supabase.createClient(
+  "https://acxhrvrnemkpgzrozlqd.supabase.co",
+  "sb_publishable_PMrmFM8XhEJ8qx0CcmpfWA_U2V3RdFq"
+);
+const $ = (id) => document.getElementById(id);
+const say = (t) => { $("msg").textContent = t; };
+
+function el(tag, text) {
+  const n = document.createElement(tag);
+  if (text) n.textContent = text;
+  return n;
+}
+
+async function load() {
+  const { data: { session } } = await db.auth.getSession();
+  $("login").hidden = !!session;
+  $("list").replaceChildren();
+  if (!session) return say("Log in with your admin account.");
+
+  const q = await db.from("social_post_queue").select("post_id, platform")
+    .in("status", ["pending", "failed"]).is("owner_approved_at", null);
+  if (q.error) return say("Could not load posts: " + q.error.message);
+  if (!q.data.length) return say("No posts are waiting for approval.");
+
+  const posts = await db.from("social_posts")
+    .select("id, caption, product_videos(video_url)")
+    .in("id", q.data.map((r) => r.post_id));
+  if (posts.error) return say("Could not load posts: " + posts.error.message);
+  say(posts.data.length + " waiting for approval");
+
+  for (const post of posts.data) {
+    const card = el("article");
+    const video = el("video");
+    video.controls = true;
+    video.playsInline = true;
+    video.src = post.product_videos?.video_url || "";
+    const where = q.data.filter((r) => r.post_id === post.id).map((r) => r.platform).join(" and ");
+    const button = el("button", "Approve and post to " + where);
+    button.onclick = async () => {
+      button.disabled = true;
+      const res = await db.rpc("approve_social_post", { p_post_id: post.id, p_approve: true });
+      if (res.error || !res.data) {
+        button.disabled = false;
+        return say("Not approved: " + (res.error?.message || "no matching post"));
+      }
+      button.textContent = "Approved";
+      say("Approved. Posting is tried within about 5 minutes.");
+    };
+    card.append(video, el("p", post.caption), button);
+    $("list").append(card);
+  }
+}
+
+$("login").onsubmit = async (e) => {
+  e.preventDefault();
+  say("Logging in…");
+  const { error } = await db.auth.signInWithPassword({ email: $("email").value, password: $("password").value });
+  if (error) return say("Login failed: " + error.message);
+  load();
+};
+
+load();
+</script>
+</body>
+</html>
