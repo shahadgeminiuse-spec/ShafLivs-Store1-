@@ -8437,8 +8437,8 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
   }
   const createFields = [
     ['sku','SKU / Barcode','text'], ['color','Color','text'], ['size','Size','text'],
-    ['purchase_cost','Purchase cost (₹)','number'], ['selling_price','Selling price (₹)','number'],
-    ['mrp','MRP (₹)','number'], ['quantity','Opening stock','number'], ['hsn_code','HSN','text']
+    ['purchase_cost','Purchase cost override (₹)','number'], ['selling_price','Selling price override (₹)','number'],
+    ['mrp','MRP override (₹)','number'], ['quantity','Opening stock','number'], ['hsn_code','HSN','text']
   ];
   function newVariants(form) {
     const group = el('section', 'sl-bank-catalog-full sl-bank-catalog-card');
@@ -8458,7 +8458,8 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
           field.step = key === 'quantity' ? '1' : '0.01';
           field.inputMode = key === 'quantity' ? 'numeric' : 'decimal';
         }
-        if (['sku','purchase_cost','selling_price','quantity'].includes(key)) field.required = true;
+        if (key === 'sku') field.required = true;
+        if (['purchase_cost','selling_price','mrp'].includes(key)) field.placeholder = 'Use product price';
         if (key === 'quantity') field.value = '0';
         l.append(field);
         row.append(l);
@@ -8474,7 +8475,7 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
       add.disabled = rows.children.length >= 49;
       row.querySelector('input')?.focus();
     });
-    group.append(el('h3','','Variant matrix'),el('p','','Fill in the first variant above. Add a row for each additional SKU and upload its colour photo in that row. Everything saves with this product.'),rows,add);
+    group.append(el('h3','','Variant matrix'),el('p','','Add one row for each size and colour combination. Enter the SKU and stock. Leave the price fields blank to use the prices above; enter only the prices that differ. A colour photo is optional.'),rows,add);
     const before = form.elements.namedItem('description')?.closest('.field');
     if (before) before.before(group);
     else form.append(group);
@@ -8487,9 +8488,14 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
       const get = key => (row.querySelector('[data-catalog-field="'+key+'"]')?.value ?? '').trim();
       const sku = get('sku'), token = sku.toLowerCase(), cost = get('purchase_cost'), selling = get('selling_price'), qty = get('quantity'), mrp = get('mrp');
       if (!sku || keys.has(token)) throw new Error('Additional variant '+(i+1)+' needs a unique SKU.');
-      if (!cost || !selling || !qty || !Number.isFinite(+cost) || +cost < 0 || !Number.isFinite(+selling) || +selling <= 0 || !Number.isInteger(+qty) || +qty < 0 || (mrp !== '' && (!Number.isFinite(+mrp) || +mrp < +selling))) throw new Error('Check purchase cost, selling price, MRP and stock for '+sku+'.');
+      const purchaseCost = cost === '' ? first.purchase_cost : Number(cost);
+      const sellingPrice = selling === '' ? first.selling_price : Number(selling);
+      const quantity = qty === '' ? 0 : Number(qty);
+      // Never show a crossed-out product MRP below the variant's override price.
+      const effectiveMrp = mrp === '' ? (first.mrp != null && first.mrp >= sellingPrice ? first.mrp : null) : Number(mrp);
+      if (!Number.isFinite(purchaseCost) || purchaseCost < 0 || !Number.isFinite(sellingPrice) || sellingPrice <= 0 || !Number.isInteger(quantity) || quantity < 0 || (effectiveMrp !== null && (!Number.isFinite(effectiveMrp) || effectiveMrp < sellingPrice))) throw new Error('Check purchase cost, selling price, MRP and stock for '+sku+'.');
       keys.add(token);
-      return {sku,purchase_cost:+cost,selling_price:+selling,mrp:mrp === '' ? null : +mrp,quantity:+qty,color:get('color')||null,size:get('size')||null,hsn_code:get('hsn_code')||null,gst_rate:first.gst_rate};
+      return {sku,purchase_cost:purchaseCost,selling_price:sellingPrice,mrp:effectiveMrp,quantity,color:get('color')||null,size:get('size')||null,hsn_code:get('hsn_code')||null,gst_rate:first.gst_rate};
     })];
   };
 
