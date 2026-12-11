@@ -5548,10 +5548,10 @@ async function saveProductV2(ev,id,variantId){
    if(entry.variantInput)colourPlan.push({key:entry.key,color:entry.variantColour,before:[]});
   }
   const selectedImageFiles=pendingPhotos.map(entry=>entry.file);
-  if(selectedImageFiles.length>4)throw new Error('Select no more than 4 product photos.');
+  if(selectedImageFiles.length>5)throw new Error('Select no more than 5 new product photos.');
   for(const photo of selectedImageFiles){if(!photo.type.startsWith('image/'))throw new Error('Only image files are accepted in the product photo field.');if(photo.size>8*1024*1024)throw new Error('Each product photo must be 8 MB or smaller.');}
-  if(id){const {data:savedPhotos,error:countErr}=await db.from('product_images').select('image_url').eq('product_id',id);if(countErr)throw countErr;const supplied=String(fd.get('image_url')||'').trim(),newUrl=supplied&&!(savedPhotos||[]).some(x=>x.image_url===supplied);if((savedPhotos||[]).length+selectedImageFiles.length+(newUrl?1:0)>4)throw new Error(`A product can have at most 4 photos. It currently has ${(savedPhotos||[]).length} saved.`);}
-  else if(selectedImageFiles.length+(String(fd.get('image_url')||'').trim()?1:0)>4)throw new Error('A product can have at most 4 photos.');
+  if(id){const {data:savedPhotos,error:countErr}=await db.from('product_images').select('image_url').eq('product_id',id);if(countErr)throw countErr;const supplied=String(fd.get('image_url')||'').trim(),newUrl=supplied&&!(savedPhotos||[]).some(x=>x.image_url===supplied);if((savedPhotos||[]).length+selectedImageFiles.length+(newUrl?1:0)>6)throw new Error(`A product can have at most 6 photos (cover plus 5 gallery photos). It currently has ${(savedPhotos||[]).length} saved.`);}
+  else if(selectedImageFiles.length+(String(fd.get('image_url')||'').trim()?1:0)>6)throw new Error('A product can have at most 6 photos (cover plus 5 gallery photos).');
   const uniqueSlug=await makeUniqueProductSlug(name,id||null);
   const product={name,slug:uniqueSlug,category_id,brand:String(fd.get('brand')||'').trim(),description:String(fd.get('description')||'').trim(),status:fd.get('status'),is_featured:fd.get('is_featured')==='true'};
   if(!name||!category_id||!Number.isFinite(variant.selling_price)||variant.selling_price<=0||!Number.isFinite(variant.purchase_cost)||variant.purchase_cost<0||!Number.isInteger(variant.quantity)||variant.quantity<0||!Number.isFinite(variant.gst_rate)||variant.gst_rate<0||variant.gst_rate>100||(variant.mrp!==null&&(!Number.isFinite(variant.mrp)||variant.mrp<variant.selling_price)))throw new Error('Enter valid product, price, purchase cost, stock and GST details.');
@@ -5564,7 +5564,7 @@ async function saveProductV2(ev,id,variantId){
   let nextPosition=(existingImages||[]).reduce((m,x)=>Math.max(m,Number(x.position||0)+1),0);
 
   const files=selectedImageFiles;
-  if((existingImages||[]).length+files.length>4)throw new Error(`A product can have at most 4 photos. It already has ${(existingImages||[]).length}; remove a saved photo before adding more.`);
+  if((existingImages||[]).length+files.length>6)throw new Error(`A product can have at most 6 photos (cover plus 5 gallery photos). It already has ${(existingImages||[]).length}; remove a saved photo before adding more.`);
   for(let i=0;i<files.length;i++){
    const file=files[i];if(!file.type.startsWith('image/'))throw new Error('Only image files are accepted in this photo field.');if(file.size>8*1024*1024)throw new Error('Each image must be 8 MB or smaller.');
    const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';const path=`products/${productId}/${crypto.randomUUID()}.${ext}`;
@@ -6284,7 +6284,7 @@ async function renderSettings(root){
 // Final ShopLivs overrides for photo selection, safe deletion and total-only purchase entry.
 function previewAdminProductMedia(input){
  const host=document.getElementById('adminProductImagePreview');if(!host)return;const files=[...(input.files||[])];
- if(files.length>4){input.value='';host.innerHTML='';toast('Select up to 4 new product photos.');return;}
+ if(files.length>5){input.value='';host.innerHTML='';toast('Select up to 5 new product photos.');return;}
  for(const f of files){if(!f.type.startsWith('image/')){input.value='';host.innerHTML='';return toast('Choose image files only.');}if(f.size>8*1024*1024){input.value='';host.innerHTML='';return toast('Each image must be 8 MB or smaller.');}}
  host.innerHTML='';files.forEach((file,index)=>{const wrap=document.createElement('div');wrap.className='media-item';const img=document.createElement('img');img.src=URL.createObjectURL(file);img.alt=file.name;const label=document.createElement('small');label.className='muted';label.textContent=file.name;const remove=document.createElement('button');remove.type='button';remove.className='btn danger';remove.textContent='Remove';remove.onclick=()=>{const dt=new DataTransfer();[...input.files].forEach((f,i)=>{if(i!==index)dt.items.add(f)});input.files=dt.files;URL.revokeObjectURL(img.src);previewAdminProductMedia(input);};wrap.append(img,label,remove);host.appendChild(wrap);});
 }
