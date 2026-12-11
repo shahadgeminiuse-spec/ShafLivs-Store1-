@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0a1120">
+<meta name="theme-color" content="#FAF8F5">
 <meta name="description" content="ShafLivs Store — complete combo looks, shirts, pants and accessories. Order easily, confirm on WhatsApp, cash on delivery.">
 <title>ShafLivs Store — Combos, Fashion & Accessories</title>
 <script>
@@ -689,6 +689,10 @@ html:not(.sl-app-boot) .staff-access a{display:inline-flex;align-items:center;mi
 .store-brand-group{display:flex;align-items:center;gap:10px;min-width:0}.store-nav-back{display:inline-flex;align-items:center;gap:4px;padding:0 8px;min-height:38px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font:600 12px var(--sans);white-space:nowrap;cursor:pointer}.store-nav-back[hidden]{display:none}.store-nav-back:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.store-nav-back span:first-child{font-size:17px}.store-detail-flow.page{padding-bottom:5px;min-height:0}.store-related-flow.sec{padding-top:12px;padding-bottom:24px}
 @media(max-width:380px){.store-brand-group{gap:6px}.store-nav-back{padding-inline:6px}.store-nav-back span:last-child{display:none}.store-nav-back span:first-child{font-size:19px}}
 </style>
+<style id="sl-warm-cream-storefront">
+html:not(.sl-app-boot):not([data-theme]),html:not(.sl-app-boot)[data-theme="cream"]{--bg:#FAF8F5;--bg2:#F4F0E9;--card:#FFFDFA;--text:#172332;--text2:#4D5966;--accent:#243B55;--soft:#EEE8DF;--line:#D9D1C5;--accent2:#d2ab6b;--on-accent:#FFFFFF;color-scheme:light}
+html:not(.sl-app-boot):not([data-theme]) body,html:not(.sl-app-boot)[data-theme="cream"] body{background:var(--bg);background-attachment:fixed}
+</style>
 <style id="sl-detail-photo-motion">
 .gal-main>.sl-photo-play{position:absolute;right:10px;bottom:10px;z-index:3;padding:7px 11px;min-height:36px;border:1px solid #ffffff5c;border-radius:999px;background:#14161de8;color:#fff;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer}
 .gal-main>.sl-photo-play[hidden]{display:none}
@@ -750,6 +754,7 @@ var safeUrl=function(u){try{var x=new URL(u,location.origin);return (x.protocol=
 
 /* ===== Royal storefront colour themes ===== */
 var THEMES={
+  "cream": {"bg":"#FAF8F5","bg2":"#F4F0E9","card":"#FFFDFA","text":"#172332","text2":"#4D5966","accent":"#243B55","soft":"#EEE8DF","line":"#D9D1C5","accent2":"#d2ab6b","on-accent":"#FFFFFF"},
   "navy": {
     "bg": "#0a1120",
     "bg2": "#101d31",
@@ -903,18 +908,9 @@ function applyTheme(k){
   var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t.bg);
   document.documentElement.dataset.theme=k;
 }
-function startThemes(v){
-  v=v||{};clearInterval(themeTimer);
-  var keys=Object.keys(THEMES),mode=v.mode||"auto",start=Math.max(0,keys.indexOf(royalThemeKey(v.theme))),i=start;
-  if(mode==="manual"){applyTheme(keys[start]);return}
-  if(mode==="daily"){
-    var dayKey=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date());
-    applyTheme(keys[Number(dayKey.replace(/-/g,""))%keys.length]);
-    return;
-  }
-  applyTheme(keys[i]);
-  var ms=3000;
-  themeTimer=setInterval(function(){if(document.hidden)return;i=(i+1)%keys.length;applyTheme(keys[i])},ms);
+function startThemes(){
+  clearInterval(themeTimer);themeTimer=null;
+  applyTheme("cream");
 }
 
 /* ===== Data (Supabase REST) ===== */
@@ -1613,6 +1609,7 @@ function boot(){
   return load().catch(function(e){console.error("[ShafLivs] load failed:",e);state.error=e.message||"load failed"}).then(route);
 }
 document.documentElement.classList.remove("sl-booting");
+startThemes();
 if("scrollRestoration" in history)history.scrollRestoration="manual";
 updateCount();
 $("#bagBtn").onclick=openBag;$("#tabBag").onclick=openBag;$("#bagClose").onclick=closeBag;$("#scrim").onclick=closeBag;
