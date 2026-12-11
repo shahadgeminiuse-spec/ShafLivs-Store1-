@@ -997,6 +997,26 @@ html:not(.sl-app-boot) #app .combo-card-link:focus-visible{outline-offset:-3px}
  html:not(.sl-app-boot) #app :is(.cat,.ctile,.tile,.sl-fav){transition:none!important;transform:none!important}
 }
 </style>
+<style id="sl-pdp-bilingual">
+html:not(.sl-app-boot) #app .sl-details-card{margin:24px 0 16px;padding:clamp(13px,4vw,26px);border:1px solid #a99873;background:#fdf8ee;border-radius:16px;color:#14291e;min-width:0}
+.sl-details-head{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;margin-bottom:13px}
+.sl-details-head h2{margin:0;min-width:0;font-size:clamp(17px,4.7vw,25px);line-height:1.34;color:#14291e}
+.sl-details-toggle{box-sizing:border-box;flex:none;min-height:44px;max-width:56%;padding:6px 10px;border:2px solid #305743;border-radius:100px;background:#14291e;color:#fff5de;font:700 clamp(11px,3.05vw,14px)/1.22 var(--sans);cursor:pointer;white-space:normal}
+.sl-details-toggle:focus-visible,.sl-pdp-more-foot button:focus-visible{outline:2px solid #85631e;outline-offset:3px}
+#catalogDescription{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.sl-details-part{min-width:0;padding:12px;border:1px solid #d5c6a7;border-radius:11px;background:#fffdf6}
+.sl-details-part h3{margin:0 0 7px;color:#14291e;font-size:clamp(14px,3.85vw,17px)}
+.sl-details-part p{margin:0;max-width:75ch;white-space:pre-line;overflow-wrap:anywhere;color:#2f3d33;font-size:clamp(13px,3.4vw,15px);line-height:1.65}
+html:not(.sl-app-boot) #app .sl-pdp-related-grid>.ctile{width:100%;max-width:none;min-width:0;align-self:stretch}
+html:not(.sl-app-boot) #app .sl-pdp-related-grid .ctile .info{padding:7px}
+html:not(.sl-app-boot) #app .sl-pdp-related-grid .ctile .combo-card-link{display:block}
+html:not(.sl-app-boot) #app .sl-pdp-more-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.sl-pdp-more-foot{display:flex;justify-content:center;margin-top:13px}
+.sl-pdp-more-foot button[hidden]{display:none!important}
+.sl-pdp-more-foot [data-sl-more-status]{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:639px){html:not(.sl-app-boot) #app .sl-pdp-more-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+@media(min-width:740px){#catalogDescription{grid-template-columns:repeat(2,minmax(0,1fr))}.sl-details-part:first-child{grid-column:1/-1}}
+</style>
 </head>
 <body>
 <header class="nav" id="nav"><div class="sl-promise"><span><b>●</b> Rayakottai pickup</span><b>·</b><span>Cash on delivery</span></div><div class="wrap">
@@ -1236,8 +1256,8 @@ function load(){
     optional(api("product_variants?select=id,product_id,size,color,selling_price,mrp,is_active&is_active=eq.true"),[]),
     optional(api("product_images?select=id,product_id,image_url,alt_text,position,is_primary,product_image_colors(color)&order=position.asc"),null).then(function(rows){return rows||optional(api("product_images?select=id,product_id,image_url,alt_text,position,is_primary&order=position.asc"),[])}),
     optional(rpc("storefront_stock",{}),[]),
-    optional(api("product_details?select=product_id,highlights,fabric,wash_care,description_ta,description_ta_source"),[]),
-    optional(api("combo_kits?select=id,name,description,combo_code,selling_price,mrp,is_active&is_active=eq.true&order=created_at.desc"),[]),
+    optional(api("product_details?select=product_id,highlights,fabric,wash_care,description_ta,description_ta_source,fabric_ta,wash_care_ta,size_fit_ta"),null).then(function(r){return r||optional(api("product_details?select=product_id,highlights,fabric,wash_care,description_ta,description_ta_source"),[])}),
+    optional(api("combo_kits?select=id,name,description,combo_code,selling_price,mrp,is_active,description_ta,description_ta_source,fabric_ta,wash_care_ta,size_fit_ta&is_active=eq.true&order=created_at.desc"),null).then(function(r){return r||optional(api("combo_kits?select=id,name,description,combo_code,selling_price,mrp,is_active&is_active=eq.true&order=created_at.desc"),[])}),
     optional(api("combo_kit_items?select=id,combo_kit_id,variant_id,quantity"),[]),
     optional(api("combo_kit_media?select=id,combo_kit_id,media_type,media_url,position,alt_text,is_cover&order=position.asc"),[]),
     optional(api("product_showcase_videos?select=id,product_id,video_url,poster_url,position&order=position.asc"),[]),
@@ -1649,19 +1669,67 @@ function wireSingleChoices(){
  selectColourPhoto();
 }
 
-function productDescription(p){
- var english=String(p.description||'').trim(),ta=p.details?.description_ta;
- if(!english)return '';
- var translated=ta&&p.details.description_ta_source===english;
- return '<section class="catalog-copy" aria-labelledby="catalogDescriptionTitle" style="margin:24px 0 16px;padding:clamp(16px,4vw,26px);border:1px solid var(--line,var(--text2));background:var(--bg2);border-radius:16px"><div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px"><h2 id="catalogDescriptionTitle" style="margin:0;font-size:clamp(20px,5vw,27px)">Description</h2>'+
- (translated?'<button type="button" class="back" data-description-translate aria-controls="catalogDescription" aria-pressed="false" style="margin:0;min-height:44px">Translate to தமிழ்</button>':'')+'</div><p class="desc" id="catalogDescription" lang="en" style="margin:0;max-width:70ch;white-space:pre-line">'+esc(english)+'</p></section>';
+function slPdpCategory(p){
+ var key=String(p.category?.slug||p.category?.name||"").toLowerCase();
+ return /shirt/.test(key)?"shirt":/pant|trouser|jean/.test(key)?"pants":/wallet/.test(key)?"wallet":/belt/.test(key)?"belt":/watch/.test(key)?"watch":"other";
+}
+var slPdpHeadings={
+ ta:["விளக்கம் & பயன்பாடு","மெட்டீரியல் & தரம்","சலவை & பராமரிப்பு","சைஸ் & ஃபிட் விவரம்"],
+ en:["Description & Usage","Material & Feel","Wash & Care","Size & Fit"]
+};
+function slPdpFit(p,isCombo,ta){
+ if(isCombo){
+  var fit=p.items.map(function(item){var key=slPdpCategory(item.product),n=sfOpt(item.variant.size);return n&&n!=="00"&&(key==="shirt"||key==="pants")?(key==="shirt"?(ta?"ஷர்ட்: ":"Shirt: "):(ta?"பேண்ட் இடுப்பு: ":"Trouser waist: "))+n:""}).filter(Boolean);
+  return fit.length?fit.join(" · ")+(ta?"\nசெட்டில் வரும் சைஸ்கள் இவை. வேறு சைஸ் தேவைன்னா முன்பே கேளுங்க.":"\nThese are the sizes included in this set. Ask us before ordering if you need another size."):(ta?"பொருள் அளவு பற்றிக் கேட்க WhatsApp-ல் பேசலாம்.":"Ask us on WhatsApp about the sizes included.");
+ }
+ var key=slPdpCategory(p),sizes=uniq(p.variants.filter(function(v){return v.stock>0}).map(function(v){return sfOpt(v.size)}).filter(function(v){return v&&v!=="00"}).map(function(v){return /^(one|free)\s*size$/i.test(v)?"One size":v})).sort(function(a,b){return sizeRank(a)-sizeRank(b)});
+ var s=sizes.map(function(v){return ta&&v==="One size"?"ஒரே சைஸ்":v}).join(" · ");
+ var line=s?(ta?(key==="pants"?"கிடைக்கும் இடுப்பு அளவுகள்: ":"கிடைக்கும் சைஸ்கள்: "):(key==="pants"?"Available waist sizes: ":"Available sizes: "))+s:(ta?"இப்போ ஸ்டாக்கில் உள்ள சைஸ் இல்லை.":"There are no sizes in stock right now.");
+ var accessory=["wallet","belt","watch"].includes(key);
+ var note=accessory?(ta?"சரியான அளவுகள் சேர்க்கப்படவில்லை. வாங்கும் முன் எங்களிடம் கேளுங்க.":"Exact dimensions are not listed. Ask us before ordering if measurements matter."):(ta?"உங்களுக்கு ஏற்கெனவே பொருந்தும் உடையின் அளவுடன் ஒப்பிட்டுத் தேர்வு பண்ணுங்க. Slim / Regular Fit விவரம் சேர்க்கப்படவில்லை.":"Compare with a garment you already wear comfortably. Slim or regular fit has not been specified.");
+ return line+"\n"+note;
+}
+function slPdpText(p,isCombo,lang){
+ var d=isCombo?p:(p.details||{}),ta=lang==="ta",en=String(d.description_en||p.description||"").trim();
+ var description=(d.description_ta&&(!d.description_ta_source||String(d.description_ta_source).trim()===en))?d.description_ta:"";
+ var cat=isCombo?"combo":slPdpCategory(p),accessory=["wallet","belt","watch"].includes(cat);
+ var fit=slPdpFit(p,isCombo,ta);
+ if(ta&&d.size_fit_ta)fit=isCombo?d.size_fit_ta:fit.split("\n")[0]+"\n"+d.size_fit_ta;
+ if(!ta&&d.size_fit_en)fit+= "\n"+d.size_fit_en;
+ var missing={
+  description:ta?"இந்தப் பொருளைப் பத்தி மேலும் தெரிஞ்சுக்க WhatsApp-ல் கேளுங்க.":"Ask us on WhatsApp for more details about this product.",
+  fabric:ta?"சரியான மெட்டீரியல் விவரம் சேர்க்கப்படவில்லை. வாங்கும் முன் எங்களிடம் கேளுங்க.":isCombo?"See the included items for the shirt fabric, trouser fabric, and wallet finish. Exact material blends are not listed for all components.":cat==="wallet"?"See the original photos for the wallet’s finish and edge stitching. Exact material composition is not listed.":cat==="belt"?"See the original photos for the strap finish and hardware, where included. Exact material composition is not listed.":"Exact material information is not listed. Ask us before ordering.",
+  care:ta?"பொருளின் பராமரிப்பு லேபிளை முதலில் பாருங்க.":isCombo?"Follow the shirt and trouser care labels. If washing is permitted, wash gently in cold water, dry in the shade, and iron only at the temperature the label allows. Wipe the belt and wallets with a soft dry cloth; do not soak them.":"Follow the product’s original care label first."
+ };
+ var use=[ta&&description||en||missing.description,ta&&d.fabric_ta||d.fabric_en||d.fabric||missing.fabric,ta&&d.wash_care_ta||d.wash_care_en||d.wash_care||(accessory&&!ta?"Wipe gently with a soft, dry cloth. Keep away from soaking, strong cleaners, and direct heat.":missing.care),fit];
+ return use.map(function(text,i){var englishFallback=ta&&((i===0&&!description&&en)||(i===1&&!d.fabric_ta&&(d.fabric_en||d.fabric))||(i===2&&!d.wash_care_ta&&(d.wash_care_en||d.wash_care)));return {text:text,lang:englishFallback?"en":lang}});
+}
+function slPdpSections(p,isCombo,lang){
+ return slPdpText(p,isCombo,lang).map(function(section,i){
+  return '<div class="sl-details-part"><h3>'+esc(slPdpHeadings[lang][i])+'</h3><p lang="'+section.lang+'">'+esc(section.text)+'</p></div>';
+ }).join("");
+}
+function productDescription(p,isCombo){
+ return '<section class="catalog-copy sl-details-card" data-sl-details="'+esc(p.id)+'" data-sl-details-type="'+(isCombo?"combo":"product")+'" aria-labelledby="catalogDescriptionTitle" lang="ta"><div class="sl-details-head"><h2 id="catalogDescriptionTitle">பொருள் விவரங்கள்</h2><button type="button" class="sl-details-toggle" data-sl-details-toggle aria-controls="catalogDescription" lang="en">🌐 Translate to English</button></div><div id="catalogDescription" aria-live="polite">'+slPdpSections(p,isCombo,"ta")+'</div></section>';
+}
+function slWireDetails(){
+ var card=$("[data-sl-details]");if(!card)return;
+ var isCombo=card.dataset.slDetailsType==="combo",item=isCombo?comboById(card.dataset.slDetails):productBySlug(card.dataset.slDetails);
+ var button=$("[data-sl-details-toggle]",card),body=$("#catalogDescription",card),title=$("#catalogDescriptionTitle",card);
+ if(!item||!button||!body)return;
+ button.onclick=function(){
+  var lang=card.lang==="ta"?"en":"ta";
+  card.lang=lang; title.textContent=lang==="ta"?"பொருள் விவரங்கள்":"Product Details";
+  button.lang=lang==="ta"?"en":"ta";button.textContent=lang==="ta"?"🌐 Translate to English":"🌐 தமிழில் படிக்க";
+  body.innerHTML=slPdpSections(item,isCombo,lang);
+ };
 }
 function productPage(slug){
   var p=productBySlug(slug);
   if(!p)return notFound();
   track("product_view",p.id);
   var options=sfColors(p),linkedPhotos=(p.photoColours||[]).filter(function(row){return row.colours.some(function(c){return options.some(function(option){return sfOpt(option).toLowerCase()===sfOpt(c).toLowerCase()})})}).map(function(row){return row.url});
-  var specs=[["Category",p.category&&p.category.name],["Colour",colorsText(p)],["Sizes",sizesText(p)],["Fabric",p.details.fabric],["Details",highlights(p)],["Care",p.details.wash_care],["Brand",p.brand]].filter(function(s){return s[1]});
+  var specs=[["Category",p.category&&p.category.name],["Colour",colorsText(p)],["Details",highlights(p)],["Brand",p.brand]].filter(function(s){return s[1]});
   var inCombos=state.combos.filter(function(c){return c.items.some(function(i){return i.product.id===p.id})});
   return '<section class="page store-detail-flow"><div class="wrap"><nav class="sl-crumb" aria-label="Breadcrumb"><a href="#/">Home</a><span>/</span>'+(p.category?.slug?'<a href="#/shop/'+encodeURIComponent(p.category.slug)+'">'+esc(p.category.name)+'</a><span>/</span>':'')+'<span aria-current="page">'+esc(p.name)+'</span></nav><div class="pd"><div class="catalog-detail-media">'+catalogSoldBadge(p)+slHeart(p)+gallery(p.images,p.videos,p.name,linkedPhotos,p.photoColours||[])+(options.length?'<div class="single-choices product-swatches" data-sf-swatches style="margin:12px 0"></div>':'')+'</div><div class="pd-copy"><p class="eyebrow">'+esc(p.category?p.category.name:"ShafLivs")+'</p><h1>'+esc(p.name)+'</h1><div class="price">'+priceHtml(p.price,p.mrp)+'</div><p class="stock">'+(p.stock?(p.stock<=3?"Hurry — only "+p.stock+" left":"In stock") :"No stock available")+'</p>'+sizePicker(p)+'<div class="buy-row"><button class="btn" data-buyp="'+esc(p.id)+'" '+(p.variants.length===1?'data-variant="'+esc(p.variants[0].id)+'"':'')+' '+(p.stock?'':'disabled')+'>'+(p.stock?'Buy Now':'Sold out')+'</button><button class="btn outline" data-addp="'+esc(p.id)+'" '+(p.variants.length===1?'data-variant="'+esc(p.variants[0].id)+'"':'')+' '+(p.stock?'':'disabled')+'>Add to bag</button><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I'm interested in: "+p.name))+'" target="_blank" rel="noopener">Ask on WhatsApp</a></div>'+(specs.length?'<dl class="specs">'+specs.map(function(s){return '<div><dt>'+esc(s[0])+'</dt><dd>'+esc(s[1])+'</dd></div>'}).join("")+'</dl>':'')+(inCombos.length?'<div class="inside"><p class="eyebrow" style="margin:0 0 8px">Also in these combos</p>'+inCombos.map(function(c){return '<a href="#/combo/'+encodeURIComponent(c.id)+'">'+(c.images[0]?'<img src="'+esc(c.images[0])+'" alt="">':'<div></div>')+'<div><strong>'+esc(c.name)+'</strong><small>'+money(c.selling_price)+' · '+c.items.length+' pieces</small></div></a>'}).join("")+'</div>':'')+'</div></div>'+productDescription(p)+'</div></section>'+productRelated(p)+footer();
 }
@@ -1670,25 +1738,66 @@ function relatedProductFlow(products,eyebrow){
   if(!products.length)return '';
   return '<section class="sec related store-related-flow" aria-labelledby="relatedProductsTitle"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">'+esc(eyebrow)+'</p><h2 id="relatedProductsTitle">Similar Products</h2></div><a class="link" href="#/shop">View All →</a></div><div class="grid sl-similar-rail">'+products.slice(0,6).map(function(p,i){return tile(p,i+6)}).join("")+'</div></div></section>';
 }
+var slPdpDiscoveryCache=new Map();
+function slPdpShuffle(list){
+ var a=list.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),v=a[i];a[i]=a[j];a[j]=v}return a;
+}
+function slPdpChoose(p){
+ var cat=slPdpCategory(p),key=storeNavCurrent?.id;
+ var cached=key&&slPdpDiscoveryCache.get(key);
+ if(cached&&cached.id===p.id)return cached;
+ var compatibility={shirt:["pants","belt","wallet","watch"],pants:["shirt","belt","wallet","watch"],wallet:["belt","watch","pants","shirt"],belt:["wallet","watch","pants","shirt"],watch:["wallet","belt","shirt","pants"]};
+ var preferred=[cat].concat(compatibility[cat]||["shirt","pants","belt","wallet","watch"]);
+ var unique=new Set([p.id]);
+ var catalog=slPdpShuffle(state.products.filter(function(x){if(x.status!=="active"||unique.has(x.id))return false;unique.add(x.id);return true}));
+ var pools=preferred.map(function(tag){return catalog.filter(function(x){return x.stock>0&&slPdpCategory(x)===tag})});
+ var suggestions=[],chosen=new Set();
+ var combo=slPdpShuffle(state.combos.filter(function(k){return k.stock>0&&k.items.some(function(line){return line.product.id===p.id||slPdpCategory(line.product)===cat})})).sort(function(a,b){return Number(b.items.some(function(x){return x.product.id===p.id}))-Number(a.items.some(function(x){return x.product.id===p.id}))})[0];
+ var limit=combo?7:8;
+ function add(x){if(suggestions.length>=limit||chosen.has(x.id))return;chosen.add(x.id);suggestions.push(x)}
+ if(pools[0].length)add(pools[0].shift());
+ if(pools[0].length)add(pools[0].shift());
+ while(suggestions.length<limit&&pools.some(function(a){return a.length})){
+  pools.forEach(function(a){if(a.length&&suggestions.length<limit)add(a.shift())});
+ }
+ catalog.filter(function(x){return x.stock>0}).forEach(add);
+ if(suggestions.length<6)catalog.forEach(add);
+ var more=slPdpShuffle(catalog.filter(function(x){return !chosen.has(x.id)})).sort(function(a,b){return Number(!a.stock)-Number(!b.stock)});
+ var result={id:p.id,related:suggestions,combo:combo||null,more:more,limit:8};
+ if(key){slPdpDiscoveryCache.set(key,result);if(slPdpDiscoveryCache.size>30)slPdpDiscoveryCache.delete(slPdpDiscoveryCache.keys().next().value)}
+ return result;
+}
 function productRelated(p){
-  var catId=p.category_id||p.category?.id||'',own=[],groups=new Map();
-  state.products.forEach(function(x){
-    if(x.id===p.id||x.status!=="active")return;
-    var key=x.category_id||x.category?.id||'';
-    if(key===catId){own.push(x);return}
-    if(!groups.has(key))groups.set(key,[]);
-    groups.get(key).push(x);
+ var choice=slPdpChoose(p),tiles=choice.related.map(function(x,i){return tile(x,i+6,true)}).join("");
+ if(choice.combo)tiles+=comboTile(choice.combo,0,true);
+ var related=tiles?'<section class="sec sl-pdp-related" aria-labelledby="slPdpRelatedTitle"><div class="wrap"><div class="sec-head"><div><p class="eyebrow" lang="en">Related products</p><h2 id="slPdpRelatedTitle" lang="ta">தொடர்புடையவை</h2></div></div><div class="grid sl-similar-rail sl-pdp-related-grid">'+tiles+'</div></div></section>':"";
+ var more=choice.more.length?'<section class="sec sl-pdp-more" data-sl-pdp-more="'+esc(p.id)+'" aria-labelledby="slPdpMoreTitle"><div class="wrap"><div class="sec-head"><div><p class="eyebrow" lang="en">More products to explore</p><h2 id="slPdpMoreTitle" lang="ta">மேலும் பாருங்கள்</h2></div></div><div class="grid sl-pdp-more-grid" id="slPdpMoreGrid">'+choice.more.slice(0,choice.limit).map(function(x,i){return tile(x,i+6,true)}).join("")+'</div><div class="sl-pdp-more-foot"><p class="sr-only" aria-live="polite" data-sl-more-status></p><button type="button" class="btn outline" data-sl-pdp-load aria-controls="slPdpMoreGrid" lang="ta" '+(choice.more.length<=choice.limit?"hidden":"")+'>மேலும் பொருட்கள்</button></div></div></section>':"";
+ return related+more;
+}
+function slWireDiscovery(){
+ var host=$("[data-sl-pdp-more]"),button=host&&$("[data-sl-pdp-load]",host);if(!button)return;
+ var p=productBySlug(host.dataset.slPdpMore),grid=$("#slPdpMoreGrid",host),status=$("[data-sl-more-status]",host);
+ if(!p||!grid)return;
+ var set=slPdpChoose(p);
+ button.onclick=function(){
+  var from=set.limit,next=set.more.slice(from,from+8);if(!next.length)return;
+  grid.insertAdjacentHTML("beforeend",next.map(function(x,i){return tile(x,from+i+6,true)}).join(""));
+  var cards=Array.from(grid.children).slice(from);
+  cards.forEach(function(card){
+   card.classList.add("in");
+   $$("[data-quick]",card).forEach(function(b){b.onclick=function(e){e.preventDefault();addToBag("v:"+b.dataset.quick,b.dataset.name)}});
   });
-  var pools=[own].concat(Array.from(groups.values())),similar=[];
-  while(pools.some(function(pool){return pool.length})){
-    pools.forEach(function(pool){if(pool.length)similar.push(pool.shift())});
-  }
-  return relatedProductFlow(similar,"You may also like");
+  set.limit+=next.length;
+  status.textContent=next.length+" பொருட்கள் சேர்க்கப்பட்டன.";
+  if(set.limit>=set.more.length)button.hidden=true;
+  cards[0]?.querySelector("a")?.focus({preventScroll:true});
+  lenis?.resize?.();
+ };
 }
 function comboPage(id){
   var c=comboById(id);if(!c)return notFound();
   var galImgs=comboGalleryImages(c);
-  return '<section class="page combo-detail-page store-detail-flow"><div class="wrap"><div class="pd"><div class="catalog-detail-media combo-detail-media">'+catalogSoldBadge(c)+gallery(galImgs,c.videos||[],c.name)+'</div><div class="pd-copy"><p class="eyebrow">Combo · '+c.items.length+' pieces</p><h1>'+esc(c.name)+'</h1><p class="desc">'+esc(c.description||"A coordinated look, brought together as one combo.")+'</p><div class="price">'+priceHtml(c.selling_price,c.mrp)+'</div><p class="stock">'+(c.stock?c.stock+" combo"+(c.stock>1?"s":"")+" ready" :"No stock available")+'</p><div class="buy-row"><button class="btn buy-now" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Buy Now</button><button class="btn add-secondary" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add combo to bag</button><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I'm interested in the combo: "+c.name))+'" target="_blank" rel="noopener">Ask on WhatsApp</a></div><div class="inside"><p class="eyebrow" style="margin:16px 0 8px">Included in this combo</p>'+c.items.map(function(it){return '<a href="#/product/'+encodeURIComponent(it.product.slug||it.product.id)+'">'+(it.product.images[0]?'<img src="'+esc(it.product.images[0])+'" alt="">':'<div></div>')+'<div><strong>'+esc(it.product.name)+'</strong><small>'+esc([it.variant.size&&"Size "+it.variant.size,it.variant.color,"Qty "+it.quantity].filter(Boolean).join(" · "))+'</small></div></a>'}).join("")+'</div></div></div></section>'+comboRelated(c)+footer();
+  return '<section class="page combo-detail-page store-detail-flow"><div class="wrap"><div class="pd"><div class="catalog-detail-media combo-detail-media">'+catalogSoldBadge(c)+gallery(galImgs,c.videos||[],c.name)+'</div><div class="pd-copy"><p class="eyebrow">Combo · '+c.items.length+' pieces</p><h1>'+esc(c.name)+'</h1><div class="price">'+priceHtml(c.selling_price,c.mrp)+'</div><p class="stock">'+(c.stock?c.stock+" combo"+(c.stock>1?"s":"")+" ready" :"No stock available")+'</p><div class="buy-row"><button class="btn buy-now" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Buy Now</button><button class="btn add-secondary" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add combo to bag</button><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I'm interested in the combo: "+c.name))+'" target="_blank" rel="noopener">Ask on WhatsApp</a></div><div class="inside"><p class="eyebrow" style="margin:16px 0 8px">Included in this combo</p>'+c.items.map(function(it){return '<a href="#/product/'+encodeURIComponent(it.product.slug||it.product.id)+'">'+(it.product.images[0]?'<img src="'+esc(it.product.images[0])+'" alt="">':'<div></div>')+'<div><strong>'+esc(it.product.name)+'</strong><small>'+esc([it.variant.size&&"Size "+it.variant.size,it.variant.color,"Qty "+it.quantity].filter(Boolean).join(" · "))+'</small></div></a>'}).join("")+'</div></div></div>'+productDescription(c,true)+'</div></section>'+comboRelated(c)+footer();
 }
 /* Below a combo: suggest other combos first, then mixed single products */
 function comboRelated(c){
@@ -1897,15 +2006,8 @@ function wire(){
   }
 
   if(stopDetailPhotoMotion){stopDetailPhotoMotion();stopDetailPhotoMotion=null;}
-  var translate=$('[data-description-translate]');
-  if(translate)translate.onclick=function(){
-    var slug=decodeURIComponent(location.hash.replace(/^#\/product\//,''));
-    var product=productBySlug(slug),box=$('#catalogDescription');
-    if(!product||!box||product.details?.description_ta_source!==String(product.description||'').trim())return;
-    var show=translate.getAttribute('aria-pressed')!=='true';
-    box.textContent=show?product.details.description_ta:product.description;
-    box.lang=show?'ta':'en';translate.textContent=show?'Show English':'Translate to தமிழ்';translate.setAttribute('aria-pressed',String(show));
-  };
+  slWireDetails();
+  slWireDiscovery();
   $$("[data-buyp]").forEach(function(b){b.onclick=function(){var p=state.products.find(function(x){return x.id===b.dataset.buyp});if(!p)return;var vid=b.dataset.variant,v=p.variants.find(function(x){return x.id===vid});if(!v||v.stock<1)return toast("Choose an available colour and size.");var key="v:"+vid,qty=(Number(state.bag[key])||0)+1;if(qty>v.stock)return toast("Only "+v.stock+" available right now.");state.bag[key]=qty;saveBag();location.hash="#/checkout"}});
   $$("[data-addp]").forEach(function(b){b.onclick=function(){var p=state.products.find(function(x){return x.id===b.dataset.addp});if(!p)return;var vid=b.dataset.variant,v=p.variants.find(function(x){return x.id===vid});if(!v||v.stock<1)return toast("Choose an available colour and size.");addToBag("v:"+vid,p.name)}});
   $$("[data-quick]").forEach(function(b){b.onclick=function(e){e.preventDefault();addToBag("v:"+b.dataset.quick,b.dataset.name)}});
