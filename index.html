@@ -1095,8 +1095,22 @@ function heroSlides(){
   var defaults=[{t:"i",u:BRAND_HERO_ART[0],combo:null,sub:"Premium black gift box · Curated men's essentials",title:"Complete Combo Collection",badge:"SHAFLIVS"},{t:"i",u:BRAND_HERO_ART[1],combo:null,sub:"Shirts, trousers, watches and accessories",title:"Everyday Men's Essentials",badge:"EXPLORE"}];
   return live.concat(defaults);
 }
+function homeProductOrder(products){
+  var seen=new Set(),byCategory=new Map(),sold=[];
+  products.forEach(function(p){
+    var key=p.id||p.slug;if(!key||seen.has(key)||p.status!=="active")return;
+    seen.add(key);
+    if(!p.stock){sold.push(p);return}
+    var cat=p.category_id||p.category?.id||"";
+    if(!byCategory.has(cat))byCategory.set(cat,[]);
+    byCategory.get(cat).push(p);
+  });
+  var rows=Array.from(byCategory.values()),mixed=[];
+  while(rows.some(function(row){return row.length})){rows.forEach(function(row){if(row.length)mixed.push(row.shift())})}
+  return mixed.concat(sold);
+}
 function home(){
-  var slides=heroSlides(),cs=state.combos,ps=state.products,cats=state.categories.slice().sort(function(a,b){
+  var slides=heroSlides(),cs=state.combos,ps=homeProductOrder(state.products),cats=state.categories.slice().sort(function(a,b){
     function rank(c){var n=String(c.name||c.slug||"").toLowerCase().replace(/[^a-z]/g,"");if(isComboCat(c)||n.indexOf("combo")>=0)return 0;if(n.indexOf("shirt")>=0)return 1;if(n.indexOf("pant")>=0||n.indexOf("trouser")>=0)return 2;if(n.indexOf("belt")>=0)return 3;if(n.indexOf("watch")>=0)return 4;if(n.indexOf("wallet")>=0)return 5;if(n.indexOf("perfume")>=0||n.indexOf("fragrance")>=0)return 6;return 99}
     return rank(a)-rank(b);
   }).slice(0,6);
@@ -1121,9 +1135,9 @@ function home(){
     (cs.length?'<div class="combo-strip">'+catalogHomeSlice(cs,8).map(comboTile).join("")+'</div>':
       '<div class="combo-strip" aria-hidden="true">'+[0,1,2].map(function(){return '<div class="ctile"><figure><div class="ph">Coming soon</div></figure><div class="info"><h3>New combo</h3><div class="price" style="color:var(--text2)">—</div></div></div>'}).join("")+'</div><div class="note" style="margin-top:10px"><b>Our first combos are on the way</b>Meanwhile, shop single products below.</div>')+
     '</div></section>';
-  // 3) Single Products — 3x2 grid (6 items)
+  // 3) Mixed single products — up to five rows on mobile
   var products='<section class="sec home-products"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Shop single pieces</p><h2>Products</h2></div><a class="link" href="#/shop">View all →</a></div>'+
-    (ps.length?'<div class="grid">'+catalogHomeSlice(ps,6).map(tile).join("")+'</div>'+(ps.length>6?'<p style="text-align:center;margin:12px 0 0"><a class="btn outline sm" href="#/shop">See all '+ps.length+' products</a></p>':''):emptyBox("New products are on the way","We’re adding new stock. Check back soon or ask us on WhatsApp."))+
+    (ps.length?'<div class="grid">'+catalogHomeSlice(ps,15).map(function(p,i){return tile(p,i,true)}).join("")+'</div>'+(ps.length>15?'<p style="text-align:center;margin:12px 0 0"><a class="btn outline sm" href="#/shop">See all '+ps.length+' products</a></p>':''):emptyBox("New products are on the way","We’re adding new stock. Check back soon or ask us on WhatsApp."))+
     '</div></section>';
   var trust='<section class="sec"><div class="wrap"><div class="trust"><div><b>🚚</b>Delivery across India</div><div><b>💵</b>Cash on delivery</div><div><b>💬</b>WhatsApp support</div></div></div></section>';
   var help='<section class="sec"><div class="wrap"><div class="help"><div><h3>Need help choosing?</h3><p>Ask us about size, colour or delivery — we reply on WhatsApp.</p></div><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I need help choosing."))+'" target="_blank" rel="noopener">Chat on WhatsApp</a></div></div></section>';
@@ -1175,9 +1189,9 @@ function sfStudioCoverFor(p){
   var studio=sfStudioCoverByProduct[p.id];
   return studio&&p.cover===studio.primary&&p.images.includes(studio.source)?studio.cover:'';
 }
-function tile(p,i){
+function tile(p,i,onHome){
   var studio=sfStudioCoverFor(p),img=studio||p.cover,one=p.variants.length===1;
-  var add=p.stock?(one?'<button class="qadd" data-quick="'+esc(p.variants[0].id)+'" data-name="'+esc(p.name)+'" aria-label="Add '+esc(p.name)+' to bag">+ Add</button>':'<span class="qadd" aria-hidden="true">Sizes</span>'):'<button class="qadd" disabled>Sold out</button>';
+  var add=p.stock?(one?'<button class="qadd" data-quick="'+esc(p.variants[0].id)+'" data-name="'+esc(p.name)+'" aria-label="Add '+esc(p.name)+' to bag">+ Add</button>':(onHome===true?"":'<span class="qadd" aria-hidden="true">Sizes</span>')):'<button class="qadd" disabled>Sold out</button>';
   return '<div class="tile" data-reveal style="--d:'+((i%4)*60)+'ms"><a href="#/product/'+encodeURIComponent(p.slug||p.id)+'"><figure>'+(img?'<img '+(studio?'class="studio-cover" ':'')+'src="'+esc(img)+'" alt="'+esc(p.name)+'" loading="'+(i<6?'eager':'lazy')+'" decoding="async" '+(i<6?'fetchpriority="high"':'')+'>':'<div class="ph">Photo coming</div>')+(p.stock&&p.stock<=3?'<span class="tag">Only '+p.stock+' left</span>':catalogSoldBadge(p))+'</figure></a><div class="info">'+(p.category?'<span class="cat-n">'+esc(p.category.name)+'</span>':'')+'<a href="#/product/'+encodeURIComponent(p.slug||p.id)+'"><h3>'+esc(p.name)+'</h3></a><div class="row"><span class="price">'+priceHtml(p.price,p.mrp)+'</span>'+add+'</div>'+catalogNoStock(p)+'</div></div>';
 }
 function emptyBox(h,p){return '<div class="empty"><p class="eyebrow">Coming soon</p><h2>'+esc(h)+'</h2><p>'+esc(p)+'</p><a class="btn wa" href="'+esc(waLink("Hello ShafLivs!"))+'" target="_blank" rel="noopener">Message on WhatsApp</a></div>'}
