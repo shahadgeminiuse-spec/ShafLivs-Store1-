@@ -1256,8 +1256,8 @@ function load(){
     optional(api("product_variants?select=id,product_id,size,color,selling_price,mrp,is_active&is_active=eq.true"),[]),
     optional(api("product_images?select=id,product_id,image_url,alt_text,position,is_primary,product_image_colors(color)&order=position.asc"),null).then(function(rows){return rows||optional(api("product_images?select=id,product_id,image_url,alt_text,position,is_primary&order=position.asc"),[])}),
     optional(rpc("storefront_stock",{}),[]),
-    optional(api("product_details?select=product_id,highlights,fabric,wash_care,description_ta,description_ta_source,fabric_ta,wash_care_ta,size_fit_ta"),null).then(function(r){return r||optional(api("product_details?select=product_id,highlights,fabric,wash_care,description_ta,description_ta_source"),[])}),
-    optional(api("combo_kits?select=id,name,description,combo_code,selling_price,mrp,is_active,description_ta,description_ta_source,fabric_ta,wash_care_ta,size_fit_ta&is_active=eq.true&order=created_at.desc"),null).then(function(r){return r||optional(api("combo_kits?select=id,name,description,combo_code,selling_price,mrp,is_active&is_active=eq.true&order=created_at.desc"),[])}),
+    optional(api("product_details?select=product_id,highlights,fabric,wash_care,description_ta,description_ta_source,fabric_ta,wash_care_ta,size_fit_ta,size_fit_en"),null).then(function(r){return r||optional(api("product_details?select=product_id,highlights,fabric,wash_care,description_ta,description_ta_source"),[])}),
+    optional(api("combo_kits?select=id,name,description,combo_code,selling_price,mrp,is_active,description_ta,description_ta_source,fabric_ta,wash_care_ta,size_fit_ta,fabric_en,wash_care_en,size_fit_en&is_active=eq.true&order=created_at.desc"),null).then(function(r){return r||optional(api("combo_kits?select=id,name,description,combo_code,selling_price,mrp,is_active&is_active=eq.true&order=created_at.desc"),[])}),
     optional(api("combo_kit_items?select=id,combo_kit_id,variant_id,quantity"),[]),
     optional(api("combo_kit_media?select=id,combo_kit_id,media_type,media_url,position,alt_text,is_cover&order=position.asc"),[]),
     optional(api("product_showcase_videos?select=id,product_id,video_url,poster_url,position&order=position.asc"),[]),
@@ -1695,7 +1695,7 @@ function slPdpText(p,isCombo,lang){
  var cat=isCombo?"combo":slPdpCategory(p),accessory=["wallet","belt","watch"].includes(cat);
  var fit=slPdpFit(p,isCombo,ta);
  if(ta&&d.size_fit_ta)fit=isCombo?d.size_fit_ta:fit.split("\n")[0]+"\n"+d.size_fit_ta;
- if(!ta&&d.size_fit_en)fit+= "\n"+d.size_fit_en;
+ if(!ta&&d.size_fit_en)fit=isCombo?d.size_fit_en:fit.split("\n")[0]+"\n"+d.size_fit_en;
  var missing={
   description:ta?"இந்தப் பொருளைப் பத்தி மேலும் தெரிஞ்சுக்க WhatsApp-ல் கேளுங்க.":"Ask us on WhatsApp for more details about this product.",
   fabric:ta?"சரியான மெட்டீரியல் விவரம் சேர்க்கப்படவில்லை. வாங்கும் முன் எங்களிடம் கேளுங்க.":isCombo?"See the included items for the shirt fabric, trouser fabric, and wallet finish. Exact material blends are not listed for all components.":cat==="wallet"?"See the original photos for the wallet’s finish and edge stitching. Exact material composition is not listed.":cat==="belt"?"See the original photos for the strap finish and hardware, where included. Exact material composition is not listed.":"Exact material information is not listed. Ask us before ordering.",
