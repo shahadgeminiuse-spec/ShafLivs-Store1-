@@ -1026,6 +1026,12 @@ html:not(.sl-app-boot) #app .sl-pdp-more-grid{display:grid;grid-template-columns
 @media(min-width:740px){#catalogDescription{grid-template-columns:repeat(2,minmax(0,1fr))}.sl-details-part:first-child{grid-column:1/-1}}
 </style>
 <style>
+.sl-order-photos{text-align:left;margin:14px 0;padding:12px 10px;background:#fcf7eb;border:1px solid #dfd1b7;border-radius:12px;color:#183326}
+.sl-order-photos h3,.sl-order-photos p{margin:0 0 8px}
+.sl-order-photos ul{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0;margin:0 0 12px}
+.sl-order-photos li{min-width:0;background:#fffaf2;border-radius:8px;padding:6px;overflow-wrap:anywhere}
+.sl-order-photos img,.sl-order-photos li>span{display:block;width:100%;height:80px;object-fit:contain;background:#f6efe2;color:#65594a;font-size:.72rem}
+.sl-order-photos small{display:block;font-size:.73rem}
 .sl-combo-chips {display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:1rem}
 .sl-combo-chip{border:1px solid #cbbd9e;border-radius:999px;padding:.35rem .6rem;background:#fcf7eb;color:#263f32;font-size:.78rem;font-weight:650}
 .sl-combo-custom{border:1px solid #cbbd9e;border-radius:14px;padding:.65rem .75rem;margin:0 0 1rem;background:#fbf7ef;color:#23392c}
@@ -1046,6 +1052,19 @@ html:not(.sl-app-boot) #app .sl-pdp-more-grid{display:grid;grid-template-columns
 .sl-combo-sheet header button{border:1px solid #ad9e80;border-radius:50%;color:#1c3828;background:#fffdf7;width:36px;height:36px;cursor:pointer;font-size:1.35rem;flex:none}
 .sl-combo-scroll{padding:.75rem 1rem;overflow:auto;overscroll-behavior:contain;min-height:0;flex:1}
 .sl-combo-scroll label{display:block;font-size:.84rem;font-weight:750;margin-bottom:.65rem}
+.sl-combo-pick{border:0;min-width:0;margin:0 0 .7rem;padding:0}
+.sl-combo-pick legend{font-size:.84rem;font-weight:750;padding:0 0 .3rem}
+.sl-combo-pick-list{max-height:min(238px,34dvh);overflow:auto;overscroll-behavior:contain;border:1px solid #d9cdb5;border-radius:10px;padding:.25rem;background:#fffdf7}
+.sl-combo-scroll .sl-combo-pick-list label{margin:0;display:grid;grid-template-columns:45px minmax(0,1fr) 20px;gap:.5rem;align-items:center;padding:.35rem;border:1px solid transparent;border-radius:7px;cursor:pointer}
+.sl-combo-pick-list label:has(input:checked){border-color:#829e89;background:#e9f1e9}
+.sl-combo-pick-list label:has(input:focus-visible){outline:2px solid #1c3828;outline-offset:-2px}
+.sl-combo-pick-thumb{display:grid;place-items:center;aspect-ratio:1;overflow:hidden;border-radius:6px;background:#efe5d0;color:#514638;font-size:.57rem;text-align:center;line-height:1.1}
+.sl-combo-pick-thumb>*{grid-area:1/1}
+.sl-combo-pick-thumb img{width:100%;height:100%;object-fit:contain;background:#f6efe2}
+.sl-combo-pick-name{display:block;overflow-wrap:anywhere;font-size:.83rem;font-weight:750;line-height:1.2}
+.sl-combo-pick-colour{display:block;font-size:.71rem;font-weight:500;line-height:1.3}
+.sl-combo-pick-list input{margin:0;justify-self:center;accent-color:#214a35}
+.sl-combo-scroll #slComboProduct[hidden]{display:none}
 .sl-combo-scroll select{display:block;width:100%;min-height:40px;margin-top:.2rem;border:1px solid #ad9e80;border-radius:7px;background:#fffdf7;color:#1c3828;padding:.5rem}
 #slComboChoicePhoto{width:100%;height:110px;object-fit:contain}
 #slComboPreviewGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
@@ -1985,9 +2004,15 @@ function slComboVariantText(v){
   return [v.color,v.size&&"Size "+v.size,v.sku].filter(Boolean).join(" · ");
 }
 function slComboActualPhoto(p,v){
-  var color=String(v.color||"").trim().toLowerCase();
-  var tagged=color&&(p.photoColours||[]).find(function(r){return r.colours.some(function(c){return String(c).trim().toLowerCase()===color})})?.url;
-  return tagged||(sfColors(p).length<=1?(slOriginalGallery(p)[0]||""):"");
+  if(!p||!v)return "";
+  var originals=slUploadedGallery(p),color=String(v.color||"").trim().toLowerCase();
+  if(!originals.length)return "";
+  var rows=p.photoColours||[],lead=slOriginalGallery(p)[0];
+  var matching=originals.filter(function(url){return color&&rows.some(function(r){return r.url===url&&r.colours.some(function(c){return String(c).trim().toLowerCase()===color})})});
+  if(matching.length)return matching.includes(lead)?lead:matching[0];
+  if(sfColors(p).length>1)return "";
+  var untagged=originals.filter(function(url){return !rows.some(function(r){return r.url===url&&r.colours.some(function(c){return String(c).trim()})})});
+  return untagged.includes(lead)?lead:untagged[0]||"";
 }
 function slComboOrdering(c,config){
   return config.parts.slice().sort(function(a,b){
@@ -2030,6 +2055,27 @@ function wireCombo(){
     slComboConfig(c,changes).parts.forEach(function(x){if(x.slot.id!==current.id)elsewhere.set(x.variant.id,(elsewhere.get(x.variant.id)||0)+x.quantity)});
     return p.variants.filter(function(v){return v.stock>=(elsewhere.get(v.id)||0)+current.quantity&&v.selling_price>0});
   };
+  var pick=$("#slComboProductChoices"),choiceVariant=new Map();
+  function paintProducts(entry){
+    choiceVariant.clear();
+    pick.innerHTML=products.map(function(p){
+      var vs=eligible(p),chosen=p.id===entry.product.id&&vs.find(function(v){return v.id===entry.variant.id});
+      if(!chosen)chosen=vs.find(function(v){return slComboActualPhoto(p,v)})||vs[0];
+      choiceVariant.set(p.id,chosen);
+      var url=slComboActualPhoto(p,chosen),name=p.name.split(/[|–]/)[0].trim();
+      return '<label><span class="sl-combo-pick-thumb"><span aria-hidden="true">No<br>photo</span>'+
+        (url?'<img loading="lazy" decoding="async" alt="" src="'+esc(url)+'">':'')+'</span><span><span class="sl-combo-pick-name">'+esc(name)+'</span>'+
+        (chosen.color?'<span class="sl-combo-pick-colour">'+esc(chosen.color)+'</span>':'')+
+        '</span><input type="radio" name="sl-replacement-product" value="'+esc(p.id)+'" '+(p.id===sel.value?'checked':'')+'></label>';
+    }).join('');
+    pick.scrollTop=0;
+  }
+  pick.addEventListener('error',function(e){if(e.target.tagName==='IMG')e.target.remove()},true);
+  pick.onchange=function(e){
+    if(e.target.name!=='sl-replacement-product')return;
+    sel.value=e.target.value;
+    updateChoice(true,choiceVariant.get(sel.value));
+  };
   function updateChoice(resetColour,preferred){
     var p=products.find(function(x){return x.id===sel.value}),vs=p?eligible(p):[],colorKey=function(v){return v.color||""};
     if(resetColour){
@@ -2060,7 +2106,8 @@ function wireCombo(){
     $("#slComboSheetTitle").textContent="Replace "+slComboCategory(current.product)[0].toLowerCase();
     options(sel,products.map(function(p){return [p.id,p.name.split(/[|–]/)[0].trim()]}));
     catalogShown.hidden=!products.length;$("#slComboEmpty").hidden=!!products.length;commit.disabled=!products.length;
-    if(products.length)updateChoice(true,entry.variant);
+    paintProducts(entry);
+    if(products.length)updateChoice(true,choiceVariant.get(sel.value));
     sheet.showModal();
   }
   function buy(checkout){
@@ -2103,7 +2150,7 @@ function comboPage(id){
     '<p id="slComboSelectionNotice" class="hint" '+(conf.changed?'':'hidden')+'>The gallery above shows the original combo. Open Preview to see your selections.</p>'+
     '<div class="buy-row"><button type="button" class="btn buy-now" id="slComboBuy" '+(conf.stock?'':'disabled')+'>Buy Now</button><button type="button" class="btn add-secondary" id="slComboAdd" '+(conf.stock?'':'disabled')+'>Add combo to bag</button><button type="button" class="btn add-secondary" id="slComboPreview">Preview</button><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I’m interested in the combo: "+c.name))+'" target="_blank" rel="noopener">Ask on WhatsApp</a></div>'+
     '</div></div>'+productDescription(c,true)+'</div></section>'+
-    '<dialog class="sl-combo-sheet" id="slComboSheet" aria-labelledby="slComboSheetTitle"><header><h2 id="slComboSheetTitle">Replace item</h2><button type="button" id="slComboSheetClose" aria-label="Close replacement">×</button></header><div class="sl-combo-scroll" data-lenis-prevent><p id="slComboEmpty" hidden>No other in-stock options in this category right now.</p><div id="slComboOptions"><label>Product<select id="slComboProduct"></select></label><label>Colour<select id="slComboColour"></select></label><label>Size / variant<select id="slComboSize"></select></label><img id="slComboChoicePhoto" alt="Original product photo" hidden><p id="slComboOptionPrice" role="status"></p></div></div><footer><button type="button" class="btn buy-now" id="slComboApply">Use this item</button></footer></dialog>'+
+    '<dialog class="sl-combo-sheet" id="slComboSheet" aria-labelledby="slComboSheetTitle"><header><h2 id="slComboSheetTitle">Replace item</h2><button type="button" id="slComboSheetClose" aria-label="Close replacement">×</button></header><div class="sl-combo-scroll" data-lenis-prevent><p id="slComboEmpty" hidden>No other in-stock options in this category right now.</p><div id="slComboOptions"><fieldset class="sl-combo-pick"><legend>Product</legend><div class="sl-combo-pick-list" id="slComboProductChoices" data-lenis-prevent></div></fieldset><select id="slComboProduct" hidden aria-hidden="true" tabindex="-1"></select><label>Colour<select id="slComboColour"></select></label><label>Size / variant<select id="slComboSize"></select></label><img id="slComboChoicePhoto" alt="Original product photo" hidden><p id="slComboOptionPrice" role="status"></p></div></div><footer><button type="button" class="btn buy-now" id="slComboApply">Use this item</button></footer></dialog>'+
     '<dialog class="sl-combo-sheet" id="slComboPreviewDialog" aria-labelledby="slComboPreviewTitle"><header><h2 id="slComboPreviewTitle">Your combo preview</h2><button type="button" id="slComboPreviewClose" aria-label="Close preview">×</button></header><div class="sl-combo-scroll" data-lenis-prevent><p>Original product photos shown individually. Not a photo of the assembled box.</p><div id="slComboPreviewGrid"></div></div></dialog>'+
     comboRelated(c)+footer();
 }
@@ -2120,7 +2167,7 @@ function checkoutPage(){
   var lines=bagLines(),total=lines.reduce(function(a,l){return a+l.price*l.qty},0);
   if(!lines.length)return '<section class="page"><div class="wrap">'+emptyBox("Your bag is empty","Add a combo or a product first.")+'</div></section>'+footer();
   track("checkout_start");
-  return '<section class="page sl-checkout-page"><div class="wrap"><p class="eyebrow">Almost done</p><h1 class="page-title">Delivery details</h1><div class="pd"><form id="checkoutForm"><div class="form"><div class="field"><label for="name">Full name *</label><input id="name" name="name" autocomplete="name" required maxlength="120"></div><div class="field"><label for="phone">Mobile number *</label><input id="phone" name="phone" autocomplete="tel" inputmode="tel" pattern="[0-9+() -]{10,20}" required maxlength="20"></div><div class="field full"><label for="a1">Address (house, street) *</label><input id="a1" name="address1" autocomplete="address-line1" required maxlength="250"></div><div class="field full"><label for="a2">Area / landmark</label><input id="a2" name="address2" autocomplete="address-line2" maxlength="250"></div><div class="field"><label for="city">Town / city *</label><input id="city" name="city" autocomplete="address-level2" required maxlength="100"></div><div class="field"><label for="st">State *</label><input id="st" name="state" autocomplete="address-level1" value="Tamil Nadu" required maxlength="100"></div><div class="field"><label for="pin">PIN code *</label><input id="pin" name="pin" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{6}" required maxlength="6"></div><div class="field full"><label for="notes">Note for us</label><textarea id="notes" name="notes" maxlength="500" placeholder="Size questions, delivery time…"></textarea></div></div><p class="hint">Your details and items are saved on this website first. After you tap Confirm Order, WhatsApp will show the order summary. Reply YES there only after checking every detail.</p><button class="btn" id="placeOrder" style="width:100%">Confirm Order</button></form><aside><div class="summary"><p class="eyebrow" style="margin:0 0 6px">Your order</p>'+lines.map(function(l){return '<div class="srow"><span>'+esc(l.name)+(l.sub?' · '+esc(l.sub):'')+' × '+l.qty+'</span><strong>'+money(l.price*l.qty)+'</strong></div>'}).join("")+'<div class="srow total"><span>Total</span><span>'+money(total)+'</span></div></div></aside></div></div></section>'+footer();
+  return '<section class="page sl-checkout-page"><div class="wrap"><p class="eyebrow">Almost done</p><h1 class="page-title">Delivery details</h1><div class="pd"><form id="checkoutForm"><div class="form"><div class="field"><label for="name">Full name *</label><input id="name" name="name" autocomplete="name" required maxlength="120"></div><div class="field"><label for="phone">Mobile number *</label><input id="phone" name="phone" autocomplete="tel" inputmode="tel" pattern="[0-9+() -]{10,20}" required maxlength="20"></div><div class="field full"><label for="a1">Address (house, street) *</label><input id="a1" name="address1" autocomplete="address-line1" required maxlength="250"></div><div class="field full"><label for="a2">Area / landmark</label><input id="a2" name="address2" autocomplete="address-line2" maxlength="250"></div><div class="field"><label for="city">Town / city *</label><input id="city" name="city" autocomplete="address-level2" required maxlength="100"></div><div class="field"><label for="st">State *</label><input id="st" name="state" autocomplete="address-level1" value="Tamil Nadu" required maxlength="100"></div><div class="field"><label for="pin">PIN code *</label><input id="pin" name="pin" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{6}" required maxlength="6"></div><div class="field full"><label for="notes">Note for us</label><textarea id="notes" name="notes" maxlength="500" placeholder="Size questions, delivery time…"></textarea></div></div><p class="hint">Your details and items are saved on this website first. After you tap Confirm Order, WhatsApp will show the order summary. Reply YES there only after checking every detail.</p><button class="btn" id="placeOrder" style="width:100%">Confirm Order</button></form><aside><div class="summary"><p class="eyebrow" style="margin:0 0 6px">Your order</p>'+lines.map(function(l){return '<div class="srow"><span>'+esc(l.name)+(l.sub?' · '+esc(l.sub):'')+' × '+l.qty+'</span><strong>'+money(l.price*l.qty)+'</strong></div>'}).join("")+'<div class="srow total"><span>Total</span><span>'+money(total)+'</span></div>'+slOrderPhotoMarkup(slPhotoOrderGroups(lines))+'</div></aside></div></div></section>'+footer();
 }
 function aboutPage(){
   var img=(state.products[0]&&state.products[0].images[0])||(state.categories[0]&&state.categories[0].image_url)||"";
@@ -2335,11 +2382,90 @@ function wire(){
   $$("[data-admin]").forEach(function(a){a.onclick=function(e){e.preventDefault();location.hash="#admin";location.reload()}});
   reveal();
 }
+function slCustomerPhotoUrl(url){
+  try{
+    var u=new URL(url,location.origin);
+    if(u.protocol==="https:"&&u.origin===SUPABASE_URL&&u.pathname.startsWith("/storage/v1/object/public/product-images/")&&!u.search&&!u.hash)return u.href;
+  }catch(e){}
+  return "";
+}
+function slPhotoOrderGroups(lines){
+  return lines.flatMap(function(l){
+    if(l.key[0]!=="c")return [];
+    var saved=slComboBag(l.key);
+    if(!saved)return [];
+    return [{name:saved.combo.name,qty:l.qty,items:slComboOrdering(saved.combo,saved.config).map(function(it){
+      return {name:slComboCategory(it.slot.product)[0],product:it.product.name,variant:slComboVariantText(it.variant),qty:it.quantity*l.qty,photo:slCustomerPhotoUrl(slComboActualPhoto(it.product,it.variant))};
+    })}];
+  });
+}
+function slOrderPhotoMarkup(groups){
+  if(!groups.length)return "";
+  return '<section class="sl-order-photos" aria-label="Selected combo items"><h3>Selected combo items</h3>'+groups.map(function(g){
+    return '<p><strong>'+esc(g.name)+'</strong> × '+g.qty+'</p><ul>'+g.items.map(function(it){
+      return '<li>'+(it.photo?'<img src="'+esc(it.photo)+'" alt="'+esc(it.product)+'" loading="lazy">':'<span>No matching photo</span>')+
+        '<div><b>'+esc(it.name)+'</b><small>'+esc(it.product.split(/[|–]/)[0].trim())+'</small><small>'+esc(it.variant)+'</small><small>Qty '+it.qty+'</small></div></li>';
+    }).join('')+'</ul>';
+  }).join('')+'</section>';
+}
+function slLoadOrderPhoto(src){
+  if(!src)return Promise.resolve(null);
+  return new Promise(function(done){
+    var pic=new Image(),settled=false;
+    function finish(v){if(settled)return;settled=true;clearTimeout(timer);done(v)}
+    var timer=setTimeout(function(){finish(null)},5500);
+    pic.crossOrigin="anonymous";pic.onload=function(){finish(pic)};pic.onerror=function(){finish(null)};pic.src=src;
+  });
+}
+function slCanvasOrderPhoto(ctx,pic,x,y,w,h){
+  ctx.fillStyle="#f6efe2";ctx.fillRect(x,y,w,h);
+  if(!pic){ctx.fillStyle="#65594a";ctx.font="18px sans-serif";ctx.textAlign="center";ctx.fillText("No matching photo",x+w/2,y+h/2,w-16);return}
+  var scale=Math.min(w/pic.naturalWidth,h/pic.naturalHeight),dW=pic.naturalWidth*scale,dH=pic.naturalHeight*scale;
+  ctx.drawImage(pic,x+(w-dW)/2,y+(h-dH)/2,dW,dH);
+}
+async function slCurrentComboFile(groups,orderNo,total){
+  var items=groups.flatMap(function(g){return g.items});
+  if(!items.length)return null;
+  var photos=await Promise.all(items.map(function(it){return slLoadOrderPhoto(it.photo)}));
+  var c=document.createElement("canvas"),W=840,tileH=248,w=248,gap=16;
+  c.width=W;c.height=208+Math.ceil(items.length/3)*tileH;
+  var x=c.getContext("2d");if(!x)return null;
+  x.fillStyle="#fbf7ef";x.fillRect(0,0,W,c.height);x.fillStyle="#14291e";x.fillRect(0,0,W,142);
+  x.fillStyle="#fffaf2";x.textAlign="left";x.font="bold 29px Arial";x.fillText("ShafLivs Store • Combo confirmation",32,49,W-64);
+  x.font="20px Arial";x.fillText("Order "+orderNo+" • Pending confirmation",32,90,W-64);
+  x.fillText("Order total: "+money(total),32,120,W-64);
+  items.forEach(function(it,i){
+    var left=32+(i%3)*(w+gap),top=160+Math.floor(i/3)*tileH;
+    slCanvasOrderPhoto(x,photos[i],left,top,w,163);
+    x.fillStyle="#14291e";x.font="bold 20px Arial";x.textAlign="left";x.fillText(it.name+" · Qty "+it.qty,left,top+190,w);
+    x.font="18px Arial";x.fillText(it.variant,left,top+219,w);
+  });
+  x.textAlign="center";x.font="18px Arial";x.fillStyle="#65594a";x.fillText("Check every item before you confirm.",W/2,c.height-17);
+  var blob=await new Promise(function(resolve){c.toBlob(resolve,"image/jpeg",.9)});
+  return blob?new File([blob],"ShafLivs-"+String(orderNo).replace(/[^a-z0-9-]/gi,"")+".jpg",{type:"image/jpeg"}):null;
+}
+function slWireOrderPhotoShare(groups,orderNo,total){
+  var btn=$("#slShareComboPhoto"),status=$("#slOrderPhotoStatus");
+  if(!btn||!status)return;
+  slCurrentComboFile(groups,orderNo,total).then(function(file){
+    if(!file||!btn.isConnected){if(status.isConnected)status.textContent="Photo summary unavailable. Continue with the WhatsApp text summary.";return;}
+    var data={files:[file],title:"ShafLivs combo confirmation",text:"Order "+orderNo+" · Please check the selected items."};
+    var share=!!(navigator.share&&navigator.canShare?.({files:[file]}));
+    btn.textContent=share?"Share photo summary":"Download photo summary";btn.disabled=false;
+    btn.onclick=async function(){
+      if(share){try{await navigator.share(data);return}catch(e){if(e.name==="AbortError")return}}
+      var a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},10000);
+      status.textContent="Attach the downloaded photo summary in the store WhatsApp chat.";
+    };
+    status.textContent=share?"Choose the Store chat in WhatsApp to share the photo summary.":"Download the picture and attach it to the WhatsApp message.";
+  }).catch(function(){if(status.isConnected)status.textContent="Photo summary unavailable. Continue with the WhatsApp text summary.";});
+}
+
 function submitOrder(e){
   e.preventDefault();
   var form=e.target,btn=$("#placeOrder"),f=new FormData(form),name=String(f.get("name")||"").trim(),phone=String(f.get("phone")||"").trim();
   var lines=bagLines();if(!lines.length)return;
-  var items=[],comboSales=[];
+  var items=[],comboSales=[],photoGroups=slPhotoOrderGroups(lines);
   if(lines.some(function(l){return l.qty>l.max||l.qty<1}))return toast("Some selected items are no longer in stock. Check your bag.");
   lines.forEach(function(l){
     if(l.key[0]==="c"){
@@ -2354,11 +2480,13 @@ function submitOrder(e){
   btn.disabled=true;btn.textContent="Saving your order…";
   rpc("create_storefront_order_with_address_v2",{p_items:items,p_combo_sales:comboSales,p_customer_name:name,p_customer_phone:phone,p_notes:String(f.get("notes")||"").trim(),p_shipping_address:address}).then(function(saved){
     var order=Array.isArray(saved)?saved[0]:saved||{},total=Number(order.grand_total||lines.reduce(function(a,l){return a+l.price*l.qty},0));
+    var photoLinks=photoGroups.flatMap(function(g){return g.items.filter(function(it){return it.photo}).map(function(it){return it.name+" · "+it.variant+"\n"+it.photo})});
+    var photoText=photoLinks.length?"\n\nSelected item photos:\n"+Array.from(new Set(photoLinks)).join("\n"):"";
     var addressText=[address.address_line1,address.address_line2,address.city,address.state,address.postal_code,address.country].filter(Boolean).join(", ");
-    var msg="ShafLivs Store — Website order confirmation request\nOrder reference: "+(order.order_number||"")+"\nName: "+name+"\nPhone: "+phone+"\nDelivery address: "+addressText+"\n\n"+lines.map(function(l){return l.name+(l.sub?" ("+l.sub+")":"")+" × "+l.qty+" — "+money(l.price*l.qty)}).join("\n")+"\n\nTotal: "+money(total)+"\nPlease review the saved order details and reply YES if everything is correct. The order will be confirmed only after your YES.";
+    var msg="ShafLivs Store — Website order confirmation request\nOrder reference: "+(order.order_number||"")+"\nName: "+name+"\nPhone: "+phone+"\nDelivery address: "+addressText+"\n\n"+lines.map(function(l){return l.name+(l.sub?" ("+l.sub+")":"")+" × "+l.qty+" — "+money(l.price*l.qty)}).join("\n")+"\n\nTotal: "+money(total)+photoText+"\n\nPlease review the saved order details and reply YES if everything is correct. The order will be confirmed only after your YES.";
     state.bag={};saveBag();
-    app.innerHTML='<section class="page"><div class="wrap"><div class="empty"><p class="eyebrow">Order received ✓</p><h2>Thank you, '+esc(name.split(" ")[0])+'!</h2><p>Order number: <strong>'+esc(order.order_number||"Pending confirmation")+'</strong><br>Your order is saved as pending. Send the summary to WhatsApp, check the details, then reply YES to confirm.</p><a class="btn wa" href="'+esc(waLink(msg))+'" target="_blank" rel="noopener">Continue to WhatsApp confirmation</a><p style="margin-top:14px"><a class="link" href="#/">Back to home</a></p></div></div></section>'+footer();
-    wire();window.scrollTo(0,0);
+    app.innerHTML='<section class="page"><div class="wrap"><div class="empty"><p class="eyebrow">Order received ✓</p><h2>Thank you, '+esc(name.split(" ")[0])+'!</h2><p>Order number: <strong>'+esc(order.order_number||"Pending confirmation")+'</strong><br>Your order is saved as pending. Send the summary to WhatsApp, check the details, then reply YES to confirm.</p><a class="btn wa" href="'+esc(waLink(msg))+'" target="_blank" rel="noopener">Continue to WhatsApp confirmation</a>'+slOrderPhotoMarkup(photoGroups)+(photoGroups.length?'<button type="button" class="btn add-secondary" id="slShareComboPhoto" disabled>Preparing photo summary…</button><p class="hint" id="slOrderPhotoStatus" role="status"></p>':'')+'<p style="margin-top:14px"><a class="link" href="#/">Back to home</a></p></div></div></section>'+footer();
+    wire();slWireOrderPhotoShare(photoGroups,order.order_number||"pending",total);window.scrollTo(0,0);
   }).catch(function(err){console.error(err);toast("We couldn’t save your order. Please try again, or message us on WhatsApp.");btn.disabled=false;btn.textContent="Place order"});
 }
 function reveal(){
@@ -5393,7 +5521,7 @@ async function refOpenOrder(row,onChange){
  document.body.append(dialog);dialog.showModal();
  const valid=()=>dialog.open&&dialog.isConnected&&currentRole==='admin'&&currentUser?.id===user;
  try{
-  const {data:o,error}=await db.from('orders').select(refOrderListFields+',customer_phone,shipping_recipient_name,shipping_phone,shipping_address_line1,shipping_address_line2,shipping_city,shipping_state,shipping_postal_code,shipping_country,notes,order_items(product_name_snapshot,quantity,unit_price,line_total)').eq('id',id).single();
+  const {data:o,error}=await db.from('orders').select(refOrderListFields+',customer_phone,shipping_recipient_name,shipping_phone,shipping_address_line1,shipping_address_line2,shipping_city,shipping_state,shipping_postal_code,shipping_country,notes,order_items(variant_id,product_name_snapshot,sku_snapshot,size_snapshot,color_snapshot,quantity,unit_price,line_total)').eq('id',id).single();
   if(error)throw error;if(!valid())return;
   const address=[o.shipping_address_line1,o.shipping_address_line2,o.shipping_city,o.shipping_state,o.shipping_postal_code,o.shipping_country].filter(Boolean).join(', ');
   let note=o.notes||'';
@@ -5407,6 +5535,7 @@ async function refOpenOrder(row,onChange){
     ${o.status==='pending'?'<p class="muted">Verify the customer’s WhatsApp reply before confirming. Confirm changes the status only. It does not reserve stock, create a bill, or record payment.</p>':''}`;
   void slAdminAttarPanel(body,o.id,valid);
   if(o.channel!=='pos'){
+   void slAdminOrderPhotoPanel(body,o,valid);
    const form=document.createElement('form');form.className='ref-order-filter';
    const controls=onChange&&o.status!=='cancelled';
    form.innerHTML=(controls?'<label class="ref-input-label">Update status<select class="ref-input" name="status">'+refOrderStatus.map(s=>'<option value="'+s+'"'+(o.status===s?' selected':'')+'>'+refOrderLabel[s]+'</option>').join('')+'</select></label><button type="submit" class="ref-button" value="save">Save status</button>':'')+(controls&&o.status==='pending'?'<button type="submit" class="ref-button" value="confirm">Confirm order</button>':'')+'<p role="status" class="muted" style="flex-basis:100%;margin:0"></p><a class="ref-button" target="_blank" rel="noopener noreferrer" hidden>Open WhatsApp message</a>';
@@ -5661,6 +5790,69 @@ function addToCart(p,size='',color=''){
 function openProduct(id){const p=products.find(x=>String(x.id)===String(id));if(!p)return;selectedProduct=p;selectedSize='';selectedColor='';const vars=p.variants||[];const sizes=[...new Set(vars.map(v=>v.size).filter(Boolean))],colors=[...new Set(vars.map(v=>v.color).filter(Boolean))];const price=Number(p.price||0),mrp=Number(p.compare_at_price||0),out=productStock(p)<=0;document.getElementById('productDetail').innerHTML=`<div class="detail-layout"><div class="detail-photo">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(productName(p))}" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'placeholder',textContent:'Image unavailable — add a product photo in Admin'}))">`:'<div class="placeholder">Add a product photo in Admin</div>'}</div><div class="detail-content"><div class="product-category">${esc(p.category||'Collection')}</div><h2>${esc(productName(p))}</h2><div class="price-line"><span class="price">${money(price)}</span>${mrp>price?`<span class="mrp">${money(mrp)}</span>`:''}</div><p>${out?'Sold out':productStock(p)+' available'}</p>${sizes.length?`<div class="option-label">SELECT SIZE</div><div class="option-list">${sizes.map(s=>`<button class="option" onclick='selectOption(this,"size",${esc(JSON.stringify(s))})'>${esc(s)}</button>`).join('')}</div>`:''}${colors.length?`<div class="option-label">SELECT COLOUR</div><div class="option-list">${colors.map(c=>`<button class="option" onclick='selectOption(this,"color",${esc(JSON.stringify(c))})'>${esc(c)}</button>`).join('')}</div>`:''}<p>${esc(p.description||'')}</p><div class="detail-actions"><button class="btn" ${out?'disabled':''} onclick="addSelectedToCart();closePanels()">Add to Bag</button><button class="btn outline" ${out?'disabled':''} onclick="buySelectedNow()">Buy Now</button></div></div></div>`;document.getElementById('overlay').classList.add('show');document.getElementById('productModal').classList.add('show');}
 
 // The actual POS function signature expects variant_id, and all totals/tax/stock are computed server-side.
+function slBillOriginalUrl(url){
+ try{const u=new URL(url,location.origin);return u.origin===SUPABASE_URL&&u.protocol==='https:'&&u.pathname.startsWith('/storage/v1/object/public/product-images/')&&!u.search&&!u.hash?u.href:'';}catch{return '';}
+}
+async function slBillComboPhotos(sales,orderItems=[]){
+ try{
+  const ordered=new Map(orderItems.map(i=>[i.variant_id,i])), wanted=new Map();
+  for(const group of Array.isArray(sales)?sales:[]){
+   const count=Number(group.quantity);
+   if(!Number.isSafeInteger(count)||count<1)continue;
+   for(const cp of Array.isArray(group.components)?group.components:[]){
+    if(!/^[a-f0-9-]{36}$/i.test(cp.variant_id))continue;
+    const amount=Number(cp.quantity)*count;
+    if(!Number.isSafeInteger(amount)||amount<1)continue;
+    wanted.set(cp.variant_id,(wanted.get(cp.variant_id)||0)+amount);
+   }
+  }
+  const ids=[...wanted.keys()];
+  if(!ids.length)return [];
+  const {data:vs,error}=await db.from('product_variants').select('id,product_id,sku,color,size,products(name,status,attributes)').in('id',ids);
+  if(error)throw error;
+  const visible=(vs||[]).filter(v=>v.products?.status==='active'&&!v.products.attributes?.internal_only&&v.sku!=='ATT-01-MINI');
+  const ps=[...new Set(visible.map(v=>v.product_id))];
+  if(!ps.length)return [];
+  const [photos,colors]=await Promise.all([
+   db.from('product_images').select('product_id,image_url,is_primary,position,product_image_colors(color)').in('product_id',ps).order('is_primary',{ascending:false}).order('position'),
+   db.from('product_variants').select('product_id,color').in('product_id',ps).eq('is_active',true)
+  ]);
+  const normalize=v=>String(v||'').trim().toLowerCase();
+  const out=[];
+  for(const v of visible){
+   const snap=ordered.get(v.id), color=snap?.color_snapshot??v.color, size=snap?.size_snapshot??v.size;
+   const own=(photos.data||[]).filter(p=>p.product_id===v.product_id&&slBillOriginalUrl(p.image_url));
+   const tagged=normalize(color)?own.find(p=>(p.product_image_colors||[]).some(t=>normalize(t.color)===normalize(color))):null;
+   const set=new Set((colors.data||[]).filter(c=>c.product_id===v.product_id).map(c=>normalize(c.color)));
+   const fallback=!colors.error&&set.size===1&&set.has(normalize(color))?own.find(p=>!(p.product_image_colors||[]).length):null;
+   const photo=slBillOriginalUrl(tagged?.image_url||fallback?.image_url||'');
+   out.push({name:snap?.product_name_snapshot||v.products.name,variant:[snap?.sku_snapshot||v.sku,color,size&&'Size '+size].filter(Boolean).join(' · '),qty:Math.min(wanted.get(v.id),Number(snap?.quantity||wanted.get(v.id))),photo});
+  }
+  return out;
+ }catch(e){console.warn('Combo receipt photos unavailable',e);return [];}
+}
+
+async function slAdminOrderPhotoPanel(host,o,valid){
+ let groups=[];try{groups=JSON.parse(o.notes||'{}')?.combo_sales||[]}catch{}
+ if(!groups.length)return;
+ const photos=await slBillComboPhotos(groups,o.order_items||[]);
+ if(!valid()||!photos.length)return;
+ const panel=document.createElement('section');panel.className='panel';
+ const orderNo=o.order_number||o.id,phone=String(o.shipping_phone||o.customer_phone||'').replace(/\D/g,'');
+ const summary={id:orderNo,date:fmtDate(o.created_at),customer:o.customer_name||'Customer',phone,total:Number(o.grand_total||0),discount:Number(o.discount_amount||0),
+  items:(o.order_items||[]).map(i=>({name:i.product_name_snapshot,qty:i.quantity,price:i.unit_price,final:i.line_total, mrp:i.mrp_snapshot??null})),
+  comboPhotos:photos,isOrderSummary:true};
+ panel.innerHTML=slBillPhotoHTML(summary);
+ const share=document.createElement('button');share.type='button';share.className='btn outline';panel.append(share);
+ if(phone){
+  const a=document.createElement('a');a.className='btn outline';a.target='_blank';a.rel='noopener';
+  const items=photos.map(i=>i.variant+' × '+i.qty+(i.photo?'\n'+i.photo:'')).join('\n');
+  const msg='ShafLivs Store · Order '+orderNo+'\nPlease review the selected combo items:\n'+items+'\n\nTotal: '+money(summary.total)+(o.status==='pending'?'\nReply YES if the selection is correct.':'');
+  a.href='https://wa.me/'+phone+'?text='+encodeURIComponent(msg);a.textContent='Open WhatsApp with item photos';panel.append(a);
+ }
+ host.append(panel);
+ slWireSavedBillImage(share,summary,valid);
+}
 async function renderBills(root){
  if(!['admin','staff'].includes(currentRole)||!currentUser)return;
  const role=currentRole,user=currentUser.id;
@@ -5682,10 +5874,13 @@ async function renderBills(root){
     if(role==='staff')order=order.eq('created_by',user);
     const {data:o,error}=await order.single();if(error)throw error;if(!valid())return;
     const bill={id:o.order_number||String(o.id).slice(0,10),date:fmtDate(o.created_at),customer:o.customer_name||'Walk-in',phone:o.customer_phone||'',total:Number(o.grand_total||0),discount:Number(o.discount_amount||0),method:o.payment_method,tax:o.tax_amount,items:(o.order_items||[]).map(i=>({name:i.product_name_snapshot,qty:i.quantity,price:i.unit_price,mrp:i.mrp_snapshot??null,final:i.line_total}))};
-    const amendments=await shafSameBillDetails(row.id,true);if(!valid())return;
+    let pastCombos=[];try{pastCombos=JSON.parse(o.notes||'{}')?.combo_sales||[]}catch{}
+    const [amendments,comboPhotos]=await Promise.all([shafSameBillDetails(row.id,true),slBillComboPhotos(pastCombos,o.order_items||[])]);if(!valid())return;
+    bill.comboPhotos=amendments?.items?.length?[]:comboPhotos;
     if(amendments?.invoice_number)bill.id=amendments.invoice_number;
     if(amendments?.items?.length)bill.amendments=amendments;
-    showBillModal(billPreviewHTML(bill),'<button type="button" class="ref-button" data-ref-reprint>Print Receipt</button>');
+    showBillModal(billPreviewHTML(bill),'<button type="button" class="ref-button" data-ref-reprint>Print Receipt</button><button type="button" class="ref-button" data-ref-share>WhatsApp bill image</button>');
+    slWireSavedBillImage(document.querySelector('#shafBillModal [data-ref-share]'),bill,valid);
     document.querySelector('#shafBillModal [data-ref-reprint]').onclick=()=>{if(valid())printBill(bill);};
     void slAdminAttarPanel(document.querySelector('#shafBillModal .sl-pos-dialog-main'),o.id,valid);
     if(role==='admin'){
@@ -6726,7 +6921,9 @@ async function confirmPOSCheckout(){
   const finalTotal=o?.grand_total??data?.grand_total;
   if(!id||finalTotal==null||!Number.isFinite(Number(finalTotal)))throw new Error('Saved receipt details unavailable');
   const bill={id,date:o?.created_at?fmtDate(o.created_at):new Date().toLocaleString('en-IN'),customer:o?.customer_name||customer,phone:o?.customer_phone||phone,total:Number(finalTotal),subtotal,discount:manualDiscount,items,method:o?.payment_method||method,tax:o?.tax_amount};
-  void (async()=>{try{await refreshAdminData();await loadProducts();await loadPOSCombos();}catch(e){console.warn('Saved sale, stock refresh pending',e)}})();showBillModal(billPreviewHTML(bill),`<button class="btn outline" onclick="printBill(${esc(JSON.stringify(bill))})">Print bill</button><button class="btn" onclick="shareBillImage(${esc(JSON.stringify(bill))})">WhatsApp bill image</button><button class="btn outline" onclick="downloadBillImage(${esc(JSON.stringify(bill))})">Download JPG</button><button class="btn outline" onclick="document.getElementById('shafBillModal').remove();adminPage('pos')">Done</button>`);toast('Sale saved.');
+  bill.comboPhotos=await slBillComboPhotos(expanded.comboSales);
+  void (async()=>{try{await refreshAdminData();await loadProducts();await loadPOSCombos();}catch(e){console.warn('Saved sale, stock refresh pending',e)}})();showBillModal(billPreviewHTML(bill),`<button class="btn outline" onclick="printBill(${esc(JSON.stringify(bill))})">Print bill</button><button class="btn" data-sl-saved-bill-share>WhatsApp bill image</button><button class="btn outline" onclick="downloadBillImage(${esc(JSON.stringify(bill))})">Download JPG</button><button class="btn outline" onclick="document.getElementById('shafBillModal').remove();adminPage('pos')">Done</button>`);toast('Sale saved.');
+  slWireSavedBillImage(document.querySelector('#shafBillModal [data-sl-saved-bill-share]'),bill);
   if(orderId)void slAdminAttarPanel(document.querySelector('#shafBillModal .sl-pos-dialog-main'),orderId);
  }catch(e){
   if(saved){showBillModal('<p role="status">Sale saved. Open Billing History for the receipt. Do not enter the sale again.</p>','<button type="button" class="btn" onclick="document.getElementById(\'shafBillModal\').remove();adminPage(\'bills\')">Open Billing History</button>');}
@@ -6736,7 +6933,32 @@ async function confirmPOSCheckout(){
 }
 async function makeBillImage(b){const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),w=900,rowH=54,h=360+b.items.length*rowH;canvas.width=w;canvas.height=h;ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.fillStyle='#222';ctx.textAlign='center';ctx.font='bold 34px Arial';ctx.fillText('ShafLivs Store',w/2,55);ctx.font='20px Arial';ctx.fillText('Rayakottai, Tamil Nadu',w/2,88);ctx.textAlign='left';ctx.font='20px Arial';ctx.fillText('Invoice No: '+b.id,50,145);ctx.fillText('Date: '+b.date,50,180);ctx.fillText('Customer: '+b.customer,50,215);ctx.fillText('Mobile: '+(b.phone||'—'),50,250);let y=310;ctx.font='bold 20px Arial';ctx.fillText('Product',50,y);ctx.fillText('Qty',570,y);ctx.fillText('Rate',660,y);ctx.fillText('Amount',770,y);ctx.font='19px Arial';for(const i of b.items){y+=rowH;ctx.fillText(String(i.name).slice(0,42),50,y);ctx.fillText(String(i.qty),570,y);ctx.fillText(money(i.price),660,y);ctx.fillText(money(i.price*i.qty),770,y);}y+=45;ctx.font='22px Arial';ctx.textAlign='right';ctx.fillText('Subtotal: '+money(b.subtotal),850,y);if(Number(b.discount)>0){y+=38;ctx.font='22px "Noto Sans Tamil", "Nirmala UI", Latha, Arial, sans-serif';ctx.fillText('எங்கள் கடையின் அன்புச் சலுகை: −'+money(b.discount),850,y);}y+=48;ctx.font='bold 30px Arial';ctx.fillText('TOTAL: '+money(b.total),850,y);y+=55;ctx.textAlign='center';ctx.font='20px Arial';ctx.fillText('Thank you for shopping with us!',w/2,y);return await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.94));}
 async function downloadBillImage(b){const blob=await makeBillImage(b);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(b.id||'ShafLivs-bill')+'.jpg';a.click();URL.revokeObjectURL(a.href);}
-async function shareBillImage(b){const blob=await makeBillImage(b),file=new File([blob],(b.id||'ShafLivs-bill')+'.jpg',{type:'image/jpeg'});if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'ShafLivs Store Bill',text:'Your purchase bill from ShafLivs Store'});return;}catch(e){if(e.name==='AbortError')return;}}await downloadBillImage(b);const msg=`ShafLivs Store\nInvoice No: ${b.id}\nCustomer: ${b.customer}\nTotal: ${money(b.total)}\nYour bill image has been downloaded. Please attach it in this WhatsApp chat.`;const phone=(b.phone||'').replace(/\D/g,'');window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`,'_blank','noopener');toast('Attach the downloaded JPG in WhatsApp to send the bill image.');}
+function slWireSavedBillImage(btn,bill,valid=()=>true){
+ if(!btn)return;
+ btn.disabled=true;btn.textContent='Preparing bill image…';
+ makeBillImage(bill).then(blob=>{
+  if(!btn.isConnected||!valid())return;
+  if(!blob)throw Error('Could not render invoice image.');
+  const file=new File([blob],String(bill.id||'ShafLivs-bill').replace(/[^a-z0-9-]/gi,'')+'.jpg',{type:'image/jpeg'});
+  btn.textContent=bill.isOrderSummary?'Share order photo summary':'WhatsApp bill image';btn.disabled=false;
+  btn.onclick=()=>{if(valid())void shareBillImage(bill,file);};
+ }).catch(()=>{if(btn.isConnected&&valid()){btn.textContent=bill.isOrderSummary?'Share order photo summary':'WhatsApp bill image';btn.disabled=false;btn.onclick=()=>{if(valid())void shareBillImage(bill);};}});
+}
+async function shareBillImage(b,readyFile){
+ try{
+  const file=readyFile||new File([await makeBillImage(b)],(b.id||'ShafLivs-bill')+'.jpg',{type:'image/jpeg'});
+  if(navigator.share&&navigator.canShare?.({files:[file]})){
+   try{await navigator.share({files:[file],title:b.isOrderSummary?'ShafLivs Order Summary':'ShafLivs Store Bill',text:b.isOrderSummary?'Please review your selected combo items.':'Your purchase bill from ShafLivs Store'});return;}catch(e){if(e.name==='AbortError')return;}
+  }
+  const a=document.createElement('a'),url=URL.createObjectURL(file);
+  a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
+  const msg=`ShafLivs Store\n${b.isOrderSummary?"Order":"Invoice No"}: ${b.id}\nTotal: ${money(b.total)}`;
+  const phone=(b.phone||'').replace(/\D/g,'');
+  if(phone)window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`,'_blank','noopener');
+  toast('Attach the downloaded JPG in the customer’s WhatsApp chat.');
+ }catch(e){toast('Could not prepare the bill image. You can print the receipt instead.');}
+}
+
 
 // Combo-kit builder: stable combo codes, editable component lists, safe deletion and POS stock integration.
 let comboSelectedVariants=new Map();
@@ -8659,6 +8881,22 @@ var CSS='.slb{position:relative;overflow:hidden;background:#fff;color:'+BRAND.in
 '.slb-foot b{display:block;font:italic 600 17px Georgia,serif;color:#9a7426}'+
 '.slb-foot small{display:block;margin-top:5px;color:#8a7683;font-size:11.5px}'+
 '.slb-strip{height:8px;background:repeating-linear-gradient(90deg,'+BRAND.plum+' 0 18px,'+BRAND.gold+' 18px 24px)}';
+function slBillPhotoHTML(raw){
+  var photos=Array.isArray(raw.comboPhotos)?raw.comboPhotos:[];
+  if(!photos.length)return "";
+  return '<section style="margin:12px 20px;break-inside:avoid"><strong>Selected combo items</strong><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">'+photos.map(function(it){
+   var u=slBillOriginalUrl(it.photo);
+   return '<div style="width:116px;border:1px solid #e8dbe3;padding:5px;border-radius:8px;overflow-wrap:anywhere">'+
+    (u?'<img style="display:block;width:100%;height:78px;object-fit:contain;background:#f6efe2" src="'+H(u)+'" alt="Selected item">':'<small>No matching photo</small>')+
+    '<small style="display:block">'+H(it.name.split(/[|–]/)[0].trim())+'</small><small style="display:block">'+H(it.variant)+' · × '+Number(it.qty)+'</small></div>';
+  }).join('')+'</div></section>';
+}
+function slBillLoadPhoto(url){
+ return new Promise(function(done){if(!url)return done(null);
+  var i=new Image(),t=setTimeout(function(){done(null)},5500);
+  i.crossOrigin="anonymous";i.onload=function(){clearTimeout(t);done(i)};i.onerror=function(){clearTimeout(t);done(null)};i.src=url;
+ });
+}
 function billHTML(raw){
   var b=norm(raw);
   return '<style>'+CSS+'</style><div class="slb" id="posBillPreview"><img class="slb-wm" src="'+WM+'" alt="">'+
@@ -8671,7 +8909,7 @@ function billHTML(raw){
    (raw.amendments?.items?.length?'<section style="padding:12px 20px;border-top:1px solid #ddd"><strong>Updated receipt · same invoice</strong><table><tbody>'+
     raw.amendments.items.map(x=>'<tr><td>Returned: '+H(x.returned_item)+'</td><td>−'+M(x.refunded)+'</td></tr><tr><td>Replacement: '+H([x.replacement,x.sku,x.size,x.color].filter(Boolean).join(' · '))+'</td><td>+'+M(x.price)+'</td></tr>').join('')+
     '<tr><th>Net paid on this bill</th><td><strong>'+M(raw.amendments.net_collected)+'</strong></td></tr></tbody></table></section>':'')+
-   '<div class="slb-foot"><b>Thank you for shopping with us!</b><small>'+BRAND.name+' '+BRAND.tag.charAt(0)+BRAND.tag.slice(1).toLowerCase()+' · '+BRAND.place+' · WhatsApp '+BRAND.wa+'</small></div><div class="slb-strip"></div></div>';
+   slBillPhotoHTML(raw)+'<div class="slb-foot"><b>Thank you for shopping with us!</b><small>'+BRAND.name+' '+BRAND.tag.charAt(0)+BRAND.tag.slice(1).toLowerCase()+' · '+BRAND.place+' · WhatsApp '+BRAND.wa+'</small></div><div class="slb-strip"></div></div>';
 }
 window.billPreviewHTML=function(b){return billHTML(b)};
 window.printBill=function(b){
@@ -8685,7 +8923,8 @@ function wrap(ctx,text,maxW){var words=String(text).split(' '),lines=[],cur='';w
 window.makeBillImage=async function(raw){
   var b=norm(raw),W=900,logo=await loadImg(LOGO),wm=await loadImg(WM),c=document.createElement('canvas'),x=c.getContext('2d');
   x.font='500 22px Arial';var rows=b.items.map(function(i){return wrap(x,i.name,470)});
-  var itemsH=rows.reduce(function(n,r){return n+Math.max(1,r.length)*28+26},0);var H2=520+Math.max(itemsH,260)+110+(b.disc>0?200:130);
+  var photoRows=Array.isArray(raw.comboPhotos)?raw.comboPhotos:[],pictures=await Promise.all(photoRows.map(function(p){return slBillLoadPhoto(slBillOriginalUrl(p.photo))}));
+  var itemsH=rows.reduce(function(n,r){return n+Math.max(1,r.length)*28+26},0);var H2=520+Math.max(itemsH,260)+110+(b.disc>0?200:130)+(photoRows.length?66+Math.ceil(photoRows.length/4)*166:0);
   c.width=W;c.height=H2;x.fillStyle='#fff';x.fillRect(0,0,W,H2);
   if(wm){x.save();x.globalAlpha=.09;var s=620,sh=s*wm.height/wm.width;x.drawImage(wm,(W-s)/2,H2*0.58-sh/2,s,sh);x.restore()}
   var g=x.createLinearGradient(0,0,W,170);g.addColorStop(0,BRAND.plum);g.addColorStop(1,BRAND.plum2);x.fillStyle=g;x.fillRect(0,0,W,170);x.fillStyle=BRAND.gold;x.fillRect(0,170,W,7);
@@ -8693,7 +8932,7 @@ window.makeBillImage=async function(raw){
   x.fillStyle=BRAND.gold;x.textAlign='left';x.font='bold 40px Georgia';x.fillText(BRAND.name,172,78);
   x.fillStyle='#f3dfae';x.font='bold 17px Arial';x.fillText('★  O F F I C I A L  ★',172,110);
   x.fillStyle='#fff';x.font='20px Arial';x.fillText(BRAND.place,172,140);
-  x.textAlign='right';x.font='15px Arial';x.fillText('INVOICE',W-36,70);x.font='bold 22px Arial';x.fillText(String(b.id),W-36,100);
+  x.textAlign='right';x.font='15px Arial';x.fillText(raw.isOrderSummary?'ORDER SUMMARY':'INVOICE',W-36,70);x.font='bold 22px Arial';x.fillText(String(b.id),W-36,100);
   x.fillStyle=BRAND.soft;x.fillRect(0,177,W,120);x.textAlign='left';
   [['DATE',b.date,40,215],['ITEMS',String(b.qty),480,215],['CUSTOMER',b.customer,40,270],['MOBILE',b.phone||'—',480,270]].forEach(function(m){x.fillStyle='#8a7683';x.font='bold 14px Arial';x.fillText(m[0],m[2],m[3]-24);x.fillStyle=BRAND.ink;x.font='600 21px Arial';x.fillText(String(m[1]).slice(0,34),m[2],m[3])});
   var y=345;x.fillStyle='#8a7683';x.font='bold 15px Arial';x.fillText('PRODUCT',40,y);x.textAlign='right';x.fillText('QTY',600,y);x.fillText('MRP / UNIT',730,y);x.fillText('FINAL AMOUNT',W-40,y);
@@ -8705,6 +8944,18 @@ window.makeBillImage=async function(raw){
   x.textAlign='right';x.fillStyle=BRAND.ink;x.font='22px Arial';if(b.extra>0){x.fillText('Other charges   '+M(b.extra),W-40,y);y+=34}
   y+=24;x.fillStyle=BRAND.plum;var bx=W-420;x.beginPath();if(x.roundRect)x.roundRect(bx,y,380,62,14);else x.rect(bx,y,380,62);x.fill();x.fillStyle=BRAND.gold;x.font='bold 30px Arial';x.textAlign='left';x.fillText('TOTAL',bx+22,y+42);x.textAlign='right';x.fillText(M(b.total),W-62,y+42);y+=62;y=Math.max(y,wy+140);
   if(b.disc>0){y+=24;x.fillStyle='#fff6e6';x.fillRect(40,y,W-80,50);x.strokeStyle=BRAND.gold;x.setLineDash([7,5]);x.strokeRect(40,y,W-80,50);x.setLineDash([]);x.fillStyle='#8a5a12';x.font='bold 21px "Noto Sans Tamil", "Nirmala UI", Latha, Arial, sans-serif';x.textAlign='center';x.fillText('எங்கள் கடையின் அன்புச் சலுகை   −'+M(b.disc),W/2,y+33);y+=50}
+  if(photoRows.length){
+    y+=35;x.textAlign='left';x.fillStyle=BRAND.ink;x.font='bold 20px Arial';x.fillText('Selected combo items',40,y);
+    photoRows.forEach(function(it,j){
+      var left=40+(j%4)*207,top=y+14+Math.floor(j/4)*166,w=190,h=106,pic=pictures[j];
+      x.fillStyle='#f6efe2';x.fillRect(left,top,w,h);
+      if(pic){var f=Math.min(w/pic.width,h/pic.height),dw=pic.width*f,dh=pic.height*f;x.drawImage(pic,left+(w-dw)/2,top+(h-dh)/2,dw,dh);}
+      else{x.fillStyle='#65594a';x.font='15px Arial';x.fillText('No matching photo',left+10,top+59,w-20);}
+      x.fillStyle=BRAND.ink;x.font='bold 15px Arial';x.fillText(it.name.split(/[|–]/)[0].trim(),left,top+126,w);
+      x.font='14px Arial';x.fillText(it.variant+' · × '+it.qty,left,top+146,w);
+    });
+    y+=16+Math.ceil(photoRows.length/4)*166;
+  }
   y+=56;x.textAlign='center';x.fillStyle='#9a7426';x.font='italic bold 27px Georgia';x.fillText('Thank you for shopping with us!',W/2,y);
   y+=32;x.fillStyle='#8a7683';x.font='17px Arial';x.fillText(BRAND.name+' Official · '+BRAND.place+' · WhatsApp '+BRAND.wa,W/2,y);
   for(var sx=0;sx<W;sx+=24){x.fillStyle=BRAND.plum;x.fillRect(sx,H2-10,18,10);x.fillStyle=BRAND.gold;x.fillRect(sx+18,H2-10,6,10)}
