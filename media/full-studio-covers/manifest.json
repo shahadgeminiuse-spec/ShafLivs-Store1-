@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "clothing": {
+    "40ff016e-e5fe-446c-8ed6-10cab11c7b0e": {
+      "asset": "jn01-chg.webp",
+      "source_photo_id": "83b406d1-8e10-4aa2-92ff-3dee8e4863eb",
+      "last_seen_uploaded_primary_id": "06907f1f-07ab-43f0-b2c8-10165e2991fd"
+    },
+    "ebeb878e-2c5e-4fa4-aba5-1d3ba7d0f970": {
+      "asset": "pt01-nvy.webp",
+      "source_photo_id": "034fe567-6117-4ef0-a400-785f293ccf82",
+      "last_seen_uploaded_primary_id": null
+    },
+    "3639062c-bb6b-4680-bacf-baaa37cd2d6a": {
+      "asset": "pt02-tpb.webp",
+      "source_photo_id": "ea5aa6e9-af10-47cb-b354-48f76f61a33b",
+      "last_seen_uploaded_primary_id": null
+    },
+    "8faca0ea-cb3a-4619-921c-f744ac55bd6c": {
+      "asset": "pt03-blk.webp",
+      "source_photo_id": "2a7aa222-3b2a-4eb6-a845-e78e6cbff638",
+      "last_seen_uploaded_primary_id": null
+    },
+    "99bf06e9-6f05-4f7b-888f-1b64649bdd13": {
+      "asset": "pt04-lgy.webp",
+      "source_photo_id": "811b9497-984d-4f3b-83a3-872c2b222d6e",
+      "last_seen_uploaded_primary_id": null
+    },
+    "9c9f1645-98de-4582-bcfb-11053a6033b6": {
+      "asset": "pt05-bge.webp",
+      "source_photo_id": "cd5d8546-689e-4f15-8e8e-21809c55f30a",
+      "last_seen_uploaded_primary_id": null
+    },
+    "d3ca9f80-eb2f-483c-ba5f-9b8fd376c457": {
+      "asset": "sh01-tel.webp",
+      "source_photo_id": "285f2c0e-44bf-4f38-9971-91614bea7e5b",
+      "last_seen_uploaded_primary_id": null
+    },
+    "aa29cce5-6d1e-4be7-a002-82204d234621": {
+      "asset": "sh02-chc.webp",
+      "source_photo_id": "64d42de4-9582-42a2-ab39-1cfafa5b12b7",
+      "last_seen_uploaded_primary_id": null
+    },
+    "b488d2ca-ff3d-45c9-a14e-9a9899f85156": {
+      "asset": "sh03-snd.webp",
+      "source_photo_id": "0b858703-5ae1-4df7-821e-91c46394790c",
+      "last_seen_uploaded_primary_id": null
+    },
+    "6e07ad2f-190c-46f9-b263-f063e44385b7": {
+      "asset": "sh04-win.webp",
+      "source_photo_id": "4a2a7bf5-d2e8-4f15-96e8-8381b9b722e1",
+      "last_seen_uploaded_primary_id": null
+    },
+    "f884cdca-bf2d-4db1-b0ff-0d8648e76035": {
+      "asset": "sh05-stb.webp",
+      "source_photo_id": null,
+      "last_seen_uploaded_primary_id": null
+    },
+    "95a81db4-f71d-4ba4-93af-81e2996c9317": {
+      "asset": "sh07-nvy.webp",
+      "source_photo_id": "f7c4f256-2400-48b9-b15c-0c8c12915aa3",
+      "last_seen_uploaded_primary_id": null
+    },
+    "fa898445-815a-4c8c-aca7-8a69ede2777b": {
+      "asset": "sh09-crm.webp",
+      "source_photo_id": "233fde3f-e2cd-43eb-b454-2fb47a5f5d8f",
+      "last_seen_uploaded_primary_id": null
+    },
+    "f31c9a5c-318d-4dee-be1b-d78b035fc3cc": {
+      "asset": "sh10-tpe.webp",
+      "source_photo_id": "9768ba9f-b5fa-4ac0-8b30-46695c5a5b6e",
+      "last_seen_uploaded_primary_id": null
+    },
+    "b6ec6e7e-dbe5-42d9-8092-2579c87aff5a": {
+      "asset": "sh11-sge.webp",
+      "source_photo_id": "369bd60c-36a5-4e91-ba1d-1c78a4acb4a6",
+      "last_seen_uploaded_primary_id": null
+    },
+    "f095e6f3-a3bc-4e66-9870-093d6be892a0": {
+      "asset": "sh12-ice.webp",
+      "source_photo_id": null,
+      "last_seen_uploaded_primary_id": null
+    },
+    "4bd55373-0db5-4772-a033-3c8282ca2866": {
+      "asset": "sh13-ivo.webp",
+      "source_photo_id": "7b9b9218-622d-4282-ba77-c2d4ba8150dc",
+      "last_seen_uploaded_primary_id": null
+    },
+    "6f0b15c1-997e-4a3e-83bc-ef8e94a93493": {
+      "asset": "sh14-sge.webp",
+      "source_photo_id": "3b746b2e-f57a-4cd5-bc5d-ec3626d14202",
+      "last_seen_uploaded_primary_id": null
+    },
+    "128118fc-1318-4dd0-9aa1-d4be260600bd": {
+      "asset": "sh15-sgr.webp",
+      "source_photo_id": "54129b64-0b06-49e4-9829-a9e688a27680",
+      "last_seen_uploaded_primary_id": null
+    },
+    "d726cffd-9560-4a49-ae33-ba8065b2492a": {
+      "asset": "sh16-mau.webp",
+      "source_photo_id": "3121fe63-32f5-404b-aa8b-e3b6232e86f3",
+      "last_seen_uploaded_primary_id": null
+    }
+  }
+}

@@ -1074,7 +1074,7 @@ var $=function(s,r){return (r||document).querySelector(s)};
 var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
 var app=$("#app");
 var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-var state={products:[],combos:[],categories:[],whatsapp:"",bag:readBag(),loaded:false,error:""};
+var state={products:[],combos:[],categories:[],studioCovers:{},whatsapp:"",bag:readBag(),loaded:false,error:""};
 
 var money=function(n){return new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(Number(n)||0)};
 var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
@@ -1256,6 +1256,11 @@ function api(path,opt){
 function rpc(name,args){return api("rpc/"+name,{method:"POST",body:JSON.stringify(args||{})})}
 function optional(p,fb){return p.catch(function(){return fb})}
 
+function loadStudioCoverManifest(){
+  var path="/media/full-studio-covers/manifest.json",opts={cache:"no-cache"};
+  if(typeof AbortSignal!=="undefined"&&AbortSignal.timeout)opts.signal=AbortSignal.timeout(3500);
+  return optional(fetch(path,opts).then(function(res){if(!res.ok)throw Error("Cover list unavailable");return res.json()}),{});
+}
 function load(){
   state.error="";
   return Promise.all([
@@ -1271,8 +1276,11 @@ function load(){
     optional(api("product_showcase_videos?select=id,product_id,video_url,poster_url,position&order=position.asc"),[]),
     optional(rpc("storefront_whatsapp_contact",{}),null),
     optional(api("app_settings?select=value&key=eq.storefront_theme"),[]),
-    optional(rpc("storefront_catalog_lifecycle",{}),null)
+    optional(rpc("storefront_catalog_lifecycle",{}),null),
+    loadStudioCoverManifest()
   ]).then(function(r){
+    var manifest=r[13];
+    state.studioCovers=manifest?.version===1&&manifest.clothing&&typeof manifest.clothing==="object"?manifest.clothing:{};
     var th=r[11]&&r[11][0]&&r[11][0].value;startThemes(th);state.heroVideos=((th&&th.hero_videos)||[]).map(safeUrl).filter(function(u){return u&&/\.(mp4|webm)(\?|$)/i.test(u)});if(!state.heroVideos.length){var hv=window.matchMedia&&matchMedia("(min-width:900px) and (orientation:landscape)").matches?"d":"m";state.heroVideos=["hero-unboxing","hero-unboxing2"].map(function(n){return safeUrl("/media/"+n+"-"+hv+".mp4")})}
     var cats=r[0]||[],products=r[1]||[],variants=r[2]||[],images=r[3]||[],stock=r[4]||[],details=r[5]||[],combos=r[6]||[],citems=r[7]||[],cmedia=r[8]||[],videos=r[9]||[],wa=r[10];
     var group=function(list,key){var m={};list.forEach(function(x){(m[x[key]]=m[x[key]]||[]).push(x)});return m};
@@ -1468,7 +1476,15 @@ const slFullStudioByProduct=Object.freeze({
   "ebeb878e-2c5e-4fa4-aba5-1d3ba7d0f970": "pt01-nvy",
   "99bf06e9-6f05-4f7b-888f-1b64649bdd13": "pt04-lgy",
   "9c9f1645-98de-4582-bcfb-11053a6033b6": "pt05-bge",
-  "3639062c-bb6b-4680-bacf-baaa37cd2d6a": "pt02-tpb"
+  "3639062c-bb6b-4680-bacf-baaa37cd2d6a": "pt02-tpb",
+  "f884cdca-bf2d-4db1-b0ff-0d8648e76035": "sh05-stb",
+  "f31c9a5c-318d-4dee-be1b-d78b035fc3cc": "sh10-tpe",
+  "b6ec6e7e-dbe5-42d9-8092-2579c87aff5a": "sh11-sge",
+  "f095e6f3-a3bc-4e66-9870-093d6be892a0": "sh12-ice",
+  "4bd55373-0db5-4772-a033-3c8282ca2866": "sh13-ivo",
+  "6f0b15c1-997e-4a3e-83bc-ef8e94a93493": "sh14-sge",
+  "128118fc-1318-4dd0-9aa1-d4be260600bd": "sh15-sgr",
+  "d726cffd-9560-4a49-ae33-ba8065b2492a": "sh16-mau"
 });
 function slUploadedGallery(p){
  return p.images.filter(function(url){try{
@@ -1476,9 +1492,12 @@ function slUploadedGallery(p){
   return !/^\/media\/(?:catalog-covers|portrait-covers|ai-portrait-covers|studio-covers|full-studio-covers)\//.test(path);
  }catch(e){return false}});
 }
+function slIsClothing(p){return /shirt|pant|trouser|jean|chino/i.test(p.category?.slug||p.category?.name||"")}
 function slFullStudioCover(p){
+ var remote=state.studioCovers[p.id]?.asset;
+ if(typeof remote==="string"&&/^[a-z0-9-]{1,100}\.webp$/.test(remote))return "/media/full-studio-covers/"+remote;
  var sku=slFullStudioByProduct[p.id];
- return sku&&slUploadedGallery(p).length?"/media/full-studio-covers/"+sku+".webp":"";
+ return sku&&(slIsClothing(p)||slUploadedGallery(p).length)?"/media/full-studio-covers/"+sku+".webp":"";
 }
 // Editorial framing metadata only. The image assets and their colour assignments are unchanged.
 const slGalleryFraming=Object.freeze({"5be6aac8-9bf4-412a-80e0-7593a7f3b646":[4208,3568,0,0,81,87,-90],"e15ffcab-f366-4ccd-9c6c-bf10f82cff1e":[4208,3568,8,0,91,87,-90],"c75f8f2a-dad5-471a-811b-fbf0e4274a8e":[4208,3568,9,0,84,86,90],"030b1d61-334e-4606-baf8-407d870fcd6b":[4208,3568,13,16,89,87,0],"9151e2c6-12f6-4650-a373-591b9633dec2":[3152,4576,0,19,100,90,0],"dc21e87e-6cde-4d2f-a86a-6c8145e2440b":[3152,4576,0,7,100,84,0],"f9d9d6a4-5ac3-445a-a8e6-1c42e2da6609":[3152,4576,0,7,100,84,0],"472ed156-d68d-4f61-9778-a8bbc2db6394":[4208,3568,0,21,80,74,0],"3a201aae-b48e-45a2-9aca-9096fc97cbfe":[3180,4584,0,2,100,90,0],"5241c7ea-db1a-4ee8-89d9-97eb4c1203ac":[3180,4584,0,6,100,90,0],"27f01d8c-c76e-4f2d-948b-427fb13e0cd2":[3140,4572,0,6,100,90,0],"52706efa-abca-4e2e-95a5-8488b0e216a9":[3152,4576,14,3,90,90,0],"108206b4-ced3-4401-833f-1c71b0f6189e":[1108,1608,0,5,99,76,0],"8c2e1267-4225-4dd0-b3c1-c4e4e5aebc17":[1108,1608,0,0,100,90,0],"6d958cce-a0a6-40a0-87e9-1cee9a4372eb":[1108,1608,5,0,98,83,0],"2e60ae6f-8f5e-4f76-a281-354dee921f59":[1108,1608,0,8,99,80,0],"080e32db-5e4b-4d04-bcda-99c19a037ab5":[1108,1608,0,6,100,88,0],"7b3f3a6f-0f16-42d8-819f-ee1e7a2df713":[1108,1608,0,0,100,80,180],"cbc24945-abb7-408a-88d9-0c3694d29e6f":[1478,1253,14,7,100,75,0],"5ab388ee-52b4-4481-a51b-5e252a51fd33":[1478,1253,11,5,93,87,-90],"078c5e79-a881-4048-abb8-6bb61191474c":[1108,1608,0,7,100,79,0],"518d3a0d-8119-46d1-bebf-c9f84d16c471":[1108,1608,0,12,100,90,0],"d4e64887-5737-47c8-b5b0-10f7e78cf31e":[1108,1608,0,0,100,81,0],"65f6bcb2-466a-4783-bc13-69ab18e0b3d0":[1108,1608,0,9,100,84,0],"d96c29e5-887f-493c-b2b6-e75414339f0a":[4208,3568,17,0,93,85,-90],"3f3fad20-8112-4b3b-9994-b8dcf58a1500":[4208,3568,0,0,92,79,-90],"83479861-a0bf-4f95-bdb9-96da1b9e9b3c":[4208,3568,10,0,100,81,0],"95233dc2-e6c8-41d6-84a2-919e201fa6e5":[4208,3568,11,0,93,83,-90],"62e907ec-9559-47ec-b47d-2451cd98ab43":[1478,1253,16,0,100,87,90],"1659b243-173c-4256-b496-6f69d4e0ce7a":[1478,1253,8,0,87,87,90],"d0ea5307-9f51-489f-8add-b4aab5988322":[1478,1253,8,0,90,87,90],"be0674e7-8f89-4dc9-85f0-f33ba6c430a5":[1478,1253,0,7,97,86,0],"2debe200-f73b-41ef-bb73-cdec06e7be75":[4208,3568,0,0,78,87,-90],"f48d3ffa-4270-444a-9aea-63ec569e1f08":[4208,3568,9,6,91,87,-90],"992b734d-0370-4cc2-9736-66d01afb8c28":[3152,4576,0,8,100,83,0],"6634e459-49da-40dd-a82f-78d9667a048d":[4208,3568,10,12,100,82,0],"8718de2a-ab60-4c77-ac24-56b9d6de0c5e":[1478,1253,8,0,100,87,90],"6f4362c8-82b8-49e3-9d94-5ddb35a35f8d":[1478,1253,6,0,86,87,90],"1c49394f-041f-405c-b512-a02268f3a02c":[1108,1608,0,11,100,87,0],"c487f881-3d07-4e6a-878e-33179c00c9cb":[3152,4576,0,16,100,90,0],"d19c1350-4adb-4385-9614-ce08ab0c5df5":[3152,4576,0,7,100,78,0],"70fc4e52-c87f-4758-b900-5c77b831f943":[3152,4576,2,16,98,84,180],"04cdfedf-d4f7-4de7-85e9-1cc1fbce7ea4":[3152,4576,12,3,100,90,0],"4472a845-2071-4a71-858a-b024c5455aa8":[4208,3568,0,0,100,87,0],"9e8e6594-b65b-498d-b889-d54a5444bbfe":[4208,3568,0,12,99,74,-90],"ad9b4fd4-5f7c-4932-b95f-87bf2a10ce27":[4208,3568,0,4,100,64,-90],"005f513b-fbf6-42a2-9ba7-30439fcf7541":[4208,3568,0,0,100,87,-90],"e33e11d8-bfc8-404b-a3e0-5c7899c4b7ae":[4208,3568,0,6,100,81,-90],"054a56a2-9adb-4225-971d-9bbde0c61d2a":[4208,3568,0,15,100,66,-90],"bdc075de-07eb-4155-913a-8d09ba3f57a8":[4208,3568,24,0,100,87,90],"974c2b7d-bf07-48d2-baae-d3562d3b39f5":[4208,3568,2,10,82,87,0],"f648bff6-f62e-424f-a236-782a85236bf9":[4208,3568,0,21,99,65,-90],"d3be3706-819e-4028-bc47-87cc8f660c9b":[4208,3568,0,18,100,77,90],"043119d7-003c-4e51-a094-d5a181224a90":[3152,4576,0,0,100,76,0],"1f178a5d-5b5d-4271-a29c-8831a51315ff":[3152,4576,0,0,100,90,0],"cb1ed8a8-cbff-422c-abc6-759b3b6a0023":[3152,4576,10,3,86,90,0],"0e18c041-b223-4ee7-bd6c-59549db5fe46":[3152,4576,3,3,94,90,0],"805864fd-a4f3-4156-bbda-2cd23e210790":[4208,3568,5,10,100,68,90],"0a640016-973a-4ab0-9bbd-70fe1d0723f7":[4208,3568,12,0,100,87,0],"b00b8ed8-f22f-4ea8-8b87-77773ed53ef9":[4208,3568,0,0,91,86,-90],"25a013c5-55ca-4dcb-b688-9797faee91ad":[4208,3568,0,13,100,80,90],"b50e7db8-8b13-491b-a66e-ed85ad97cbe9":[3152,4576,10,0,92,90,180],"e9a7c64f-8cc2-4731-bdce-e963e4049b70":[3152,4576,1,0,89,87,0],"04fc2902-2687-4132-9460-bf56afbcdbe3":[3152,4576,3,0,86,87,0],"f07e6069-420a-4718-87d6-d0f6b3ce09b0":[4096,3512,11,21,88,71,0],"ecb98c43-e711-46fa-b800-bba871eb5676":[4096,3512,10,25,86,76,0],"3ad8858c-c9e3-49b2-972e-813fc12b4c63":[4096,3512,7,23,85,76,0],"88d4c99c-2790-4208-aa9d-03f927ba1cd1":[4208,3568,17,2,88,73,0],"0db2f15b-c916-4586-8b08-4c3012daa7a2":[4208,3568,14,6,80,72,0],"c8b13fc7-922d-4017-8ffd-b5db5cf705d7":[4208,3568,15,7,85,79,0],"c38ac6e8-9998-4ae4-863d-9c805b2c827c":[4208,3568,16,13,80,76,0],"a6ef5740-76c0-4b6b-8171-db63e80dacc6":[4208,3568,13,12,98,78,0],"dad59557-3648-4a2b-baff-439e9f082e3a":[4208,3568,1,9,100,82,0],"343e6fae-3e95-4373-969c-3272f5f21353":[4208,3568,16,1,85,71,0],"0fb63e02-3e61-46d7-8a63-34d15fdaad57":[4208,3568,20,7,82,72,0],"62925dff-0800-4a91-8ebd-08c233e4fcb5":[4208,3568,16,6,89,78,0],"35df304e-0360-45ee-bf51-ad43d696fe84":[4208,3568,13,8,85,78,0],"0e3b6094-81e0-4229-9029-13fedb2fd9af":[3152,4576,8,5,96,78,0],"bf8bf6ff-a9a6-4382-8411-df9e170258da":[3152,4576,5,3,94,88,0],"a7ae45c4-cd9a-4a16-8255-25d3687023db":[3152,4576,4,3,94,88,0],"a495da7f-812e-4a03-b37d-67bc9ae01c99":[4208,3568,3,9,100,88,0],"90000272-f4e0-4a00-8a82-da2c4942a34d":[4208,3568,0,12,100,79,-90],"4c9a319a-8559-4650-b413-a8bf1813403d":[3152,4576,0,0,100,90,0],"2b3d5227-f1e7-4792-893a-8b36ee2af676":[3064,3904,5,5,89,76,0],"dafecf48-eb86-4505-a16b-a6e9a544f157":[3072,4536,6,25,95,75,0]});
@@ -1647,7 +1666,7 @@ function sfStudioCoverFor(p){
   return studio&&p.cover===studio.primary&&p.images.includes(studio.source)?studio.cover:'';
 }
 function tile(p,i,onHome){
-  var full=slFullStudioCover(p),portrait=slStockPortrait(p),studio=sfStudioCoverFor(p),ai=full||(portrait?portrait.replace("/portrait-covers/","/ai-portrait-covers/"):""),img=ai||slDisplayPhoto(p),one=p.variants.length===1;
+  var full=slFullStudioCover(p),portrait=slStockPortrait(p),studio=sfStudioCoverFor(p),clothing=slIsClothing(p),ai=full||(!clothing&&portrait?portrait.replace("/portrait-covers/","/ai-portrait-covers/"):""),img=ai||(clothing?slOriginalGallery(p)[0]:slDisplayPhoto(p)),one=p.variants.length===1;
   var add=p.stock?(one?'<button class="qadd" data-quick="'+esc(p.variants[0].id)+'" data-name="'+esc(p.name)+'" aria-label="Add '+esc(p.name)+' to bag">+ Add</button>':'<a href="#/product/'+encodeURIComponent(p.slug||p.id)+'" class="qadd" aria-label="Select options for '+esc(p.name)+'">Sizes</a>'):'<button class="qadd" disabled>Sold out</button>';
   return '<div class="tile" data-reveal style="--d:'+((i%4)*60)+'ms"><a href="#/product/'+encodeURIComponent(p.slug||p.id)+'"><figure>'+slDisplayImg(img,ai?"AI studio preview: "+p.name:p.name,ai?"sl-ai-generated-cover sl-stock-portrait sl-tile-cover":studio?"studio-cover sl-tile-cover":"sl-tile-cover",i<6,full?slOriginalGallery(p)[0]:ai?portrait:studio?(p.cover||p.images[0]):null)+(ai?'<span class="sl-ai-cover-label">AI studio preview</span>':'')+(p.stock&&p.stock<=3?'<span class="tag">Only '+p.stock+' left</span>':p.stock&&slDiscount(p)?'<span class="tag">'+slDiscount(p)+'% OFF</span>':catalogSoldBadge(p))+'</figure></a>'+slHeart(p)+'<div class="info">'+(p.category?'<span class="cat-n">'+esc(p.category.name)+'</span>':'')+'<a href="#/product/'+encodeURIComponent(p.slug||p.id)+'"><h3>'+esc(p.name)+'</h3></a><div class="row"><span class="price">'+(onHome===true?money(p.price)+(p.mrp>0?'<del>'+money(p.mrp)+'</del>':''):priceHtml(p.price,p.mrp))+'</span>'+add+'</div>'+catalogNoStock(p)+'</div></div>';
 }
