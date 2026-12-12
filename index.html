@@ -4821,7 +4821,7 @@ function normalizeProduct(p){
   const priced=vars.filter(v=>Number(v.selling_price)>0).sort((a,b)=>Number(a.selling_price)-Number(b.selling_price));
   const first=priced[0]||vars[0]||{};
   const images=(p.product_images||[]).filter(x=>x.image_url).sort((a,b)=>(Number(b.is_primary)-Number(a.is_primary))||Number(a.position||0)-Number(b.position||0));
-  return {...p,product_name:p.name,category:p.categories?.name||'',price:Number(first.selling_price||0),compare_at_price:Number(first.mrp||0),cost_price:Number(first.purchase_cost||0),stock_quantity:vars.reduce((n,v)=>n+Number(v.stock_quantity||0),0),sku:first.sku||'',sizes:[...new Set(vars.map(v=>v.size).filter(Boolean))].join(','),colors:[...new Set(vars.map(v=>v.color).filter(Boolean))].join(','),image_url:images[0]?.image_url||'',variant_id:first.id||null,variants:vars};
+  return {...p,catalog_sku:p.sku||'',product_name:p.name,category:p.categories?.name||'',price:Number(first.selling_price||0),compare_at_price:Number(first.mrp||0),cost_price:Number(first.purchase_cost||0),stock_quantity:vars.reduce((n,v)=>n+Number(v.stock_quantity||0),0),sku:first.sku||'',sizes:[...new Set(vars.map(v=>v.size).filter(Boolean))].join(','),colors:[...new Set(vars.map(v=>v.color).filter(Boolean))].join(','),image_url:images[0]?.image_url||'',variant_id:first.id||null,variants:vars};
 }
 async function fetchNormalizedProducts(activeOnly=false){
  const variantSelect=activeOnly?'id,sku,barcode,size,color,selling_price,mrp,gst_rate,hsn_code,is_active,stock_levels(quantity)':'id,sku,barcode,size,color,selling_price,mrp,gst_rate,hsn_code,is_active,variant_costs(purchase_cost,minimum_selling_price),stock_levels(quantity)';
@@ -5958,12 +5958,12 @@ async function sfCoverSave(kind,owner,key,added){
 }
 
 // Product form: accept a real image file, upload it to the existing public bucket.
-async function renderProductForm(root,p=null){
+async function renderProductForm(root,p=null,initialVariantId=null){
  try{
   const {data:cats,error}=await db.from('categories').select('id,name').eq('is_active',true).order('name');if(error)throw error;
   let existingShowcaseVideos=[],existingPhotos=[];if(p?.id){const rs=await db.from('product_images').select('id,image_url,storage_path,is_primary,position,product_image_colors(color)').eq('product_id',p.id).order('position',{ascending:true});if(rs.error)throw rs.error;existingPhotos=rs.data||[];}
   if(p?.id){const {data:videoRows,error:videoErr}=await db.from('product_showcase_videos').select('id,video_url,storage_path,duration_seconds,position').eq('product_id',p.id).order('position',{ascending:true}).order('created_at',{ascending:true});if(videoErr)throw videoErr;existingShowcaseVideos=videoRows||[];}
-  const v=p?.variants?.[0]||{};const details=Array.isArray(p?.product_details)?(p.product_details[0]||{}):(p?.product_details||{});
+  const v=p?.variants?.find(v=>v.id===initialVariantId)||p?.variants?.[0]||{};const details=Array.isArray(p?.product_details)?(p.product_details[0]||{}):(p?.product_details||{});
   root.innerHTML=adminHead(p?'Edit Product':'Add Product','<button class="btn outline" onclick="adminPage(\'products\')">← Back</button>')+panel(`<form id="productFormV2" class="form-grid" onsubmit="saveProductV2(event,'${p?.id||''}','${v.id||''}')" data-ai-product-id="${p?.id||''}">
    <div class="field"><label>Product name *</label><input name="name" required value="${esc(p?.name||'')}"></div><div class="field"><label>Category *</label><select name="category_id" required><option value="">Select category</option>${cats.map(c=>`<option value="${c.id}" ${p?.category_id===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
    ${field('Brand','brand','text',p?.brand||'')}${field('SKU / Barcode','sku','text',v.sku||'')}${field('Selling price (₹) *','selling_price','number',v.selling_price??'','min="0" step="0.01" required')}${field('Purchase cost (₹) *','purchase_cost','number',v.purchase_cost??'','min="0" step="0.01" required')}${field('MRP (₹)','mrp','number',v.mrp??'','min="0" step="0.01"')}${field('GST %','gst_rate','number',v.gst_rate??0,'min="0" max="100" step="0.01"')}${field('Opening / current stock','quantity','number',v.stock_quantity??0,'min="0" step="1"')}${field('Size','size','text',v.size||'')}${field('Colour','color','text',v.color||'')}${field('HSN code','hsn_code','text',v.hsn_code||'')}
@@ -6901,17 +6901,61 @@ function shafCategoryStockPanel(rows){
   rows.map(r=>'<tr><th scope="row" style="text-align:left;padding:6px 0;overflow-wrap:anywhere">'+esc(r.name)+(r.missing?' <small style="display:block">'+r.missing+' stocked SKU(s) missing cost</small>':'')+'</th><td style="text-align:right">'+r.units+'</td><td style="text-align:right;overflow-wrap:anywhere">'+esc(shafStockAmount(r))+'</td></tr>').join('')+
   '</tbody></table></section>';
 }
+const refProductFilterDefaults=()=>({search:'',status:'',category:'',color:'',size:'',variant:''});
+let refProductFilterState={owner:null,filters:refProductFilterDefaults()};
+const refCatalogFold=x=>String(x??'').trim().toLocaleLowerCase('en-IN');
+const refCatalogText=x=>refCatalogFold(x).replace(/[^\p{L}\p{N}\p{M}]+/gu,' ').trim();
+const refCatalogCode=x=>refCatalogText(x).replace(/ /g,'');
+function refCatalogProductMatch(p,filters){
+ const variants=p.variants||[],q=refCatalogText(filters.search),code=refCatalogCode(q);
+ const productCodes=[p.catalog_sku,variants.length?null:p.sku].map(refCatalogCode).filter(Boolean);
+ const names=[p.name,p.product_name].map(refCatalogText).filter(Boolean);
+ const productText=[...names,p.brand,p.category,p.slug,...productCodes].map(refCatalogText).join(' ');
+ const terms=q.split(' ').filter(Boolean);
+ if(filters.status&&filters.status!==p.status)return null;
+ if(filters.category&&filters.category!==String(p.category_id??''))return null;
+ const filtered=Boolean(filters.color||filters.size||filters.variant);
+ const inScope=v=>(!filters.color||filters.color===refCatalogFold(v.color))&&(!filters.size||filters.size===refCatalogFold(v.size))&&(!filters.variant||filters.variant===String(v.id));
+ const variantText=v=>[v.sku,v.barcode,v.color,v.size,v.fit_type].map(refCatalogText).join(' ');
+ const variantScore=v=>{
+  if(!q)return 1;
+  const codes=[v.sku,v.barcode].map(refCatalogCode).filter(Boolean);
+  if(code&&codes.includes(code))return 100;
+  if(code&&codes.some(x=>x.startsWith(code)))return 75;
+  const info=variantText(v),haystack=productText+' '+info;
+  if(terms.every(t=>haystack.includes(t)||refCatalogCode(info).includes(t)))return info.includes(q)?55:20;
+  return 0;
+ };
+ const eligible=variants.filter(inScope).map(v=>({v,score:variantScore(v)})).filter(x=>x.score>0);
+ const productScore=!q?1:code&&productCodes.includes(code)?98:names.includes(q)?90:
+  code&&productCodes.some(x=>x.startsWith(code))?72:names.some(x=>x.startsWith(q))?65:
+  terms.every(t=>productText.includes(t))?25:0;
+ const score=filtered?(eligible.length?Math.max(productScore,...eligible.map(x=>x.score)):0):Math.max(productScore,...eligible.map(x=>x.score));
+ if(!score)return null;
+ const ranked=eligible.slice().sort((a,b)=>b.score-a.score);
+ const preferred=filtered||(ranked[0]?.score>=75&&ranked[0]?.score!==ranked[1]?.score)?ranked[0]?.v:null;
+ return {score,preferred,rows:filtered?eligible.map(x=>x.v):variants};
+}
 async function renderAdminProducts(root){
  if(currentRole!=='admin'||!currentUser)return;
  const owner=currentUser.id;
  root.innerHTML=adminHead('Products & Variant Matrix','<div class="ref-catalog-actions"><button type="button" class="btn outline" onclick="shafRefOpen(\'sku\')">SKU variants</button><button type="button" class="btn outline" onclick="addCategory()">＋ Add category</button><button type="button" class="ref-button" onclick="renderProductForm(adminRoot())">＋ Add Product</button></div>')+
  `<section data-ref-products class="space-y-3">
-   <div class="ref-catalog-notice"><strong>Three-tier pricing</strong> · Purchase cost is private. Selling price and MRP are separate.</div>
-   <div class="ref-catalog-notice" data-ref-stock-value aria-live="polite">Calculating total stock at purchase cost…</div>
-   <div data-ref-stock-categories></div>
-   <div class="ref-catalog-filter"><label class="ref-input-label">Find a product<input type="search" data-ref-search class="ref-input" placeholder="Name, SKU, barcode or brand"></label>
-    <label class="ref-input-label">Status<select class="ref-input" data-ref-status><option value="">All statuses</option><option value="active">Active</option><option value="draft">Draft</option><option value="archived">Archived</option></select></label></div>
-   <div data-ref-list class="space-y-3" aria-live="polite">Loading catalogue…</div>
+   <div class="ref-catalog-filter ref-product-filters">
+    <label class="ref-input-label ref-product-search">Find a product<input type="search" data-ref-search class="ref-input" placeholder="Name, SKU or barcode" autocomplete="off"></label>
+    <label class="ref-input-label">Category<select class="ref-input" data-ref-category><option value="">All categories</option></select></label>
+    <label class="ref-input-label">Status<select class="ref-input" data-ref-status><option value="">All statuses</option><option value="active">Active</option><option value="draft">Draft</option><option value="archived">Archived / Inactive</option></select></label>
+    <label class="ref-input-label">Colour<select class="ref-input" data-ref-color><option value="">All colours</option></select></label>
+    <label class="ref-input-label">Size<select class="ref-input" data-ref-size><option value="">All sizes</option></select></label>
+    <label class="ref-input-label ref-product-search">Variant SKU<select class="ref-input" data-ref-variant><option value="">All variants</option></select></label>
+   </div>
+   <div class="ref-catalog-actions ref-product-filter-summary"><small data-ref-match-count role="status"></small><button type="button" class="btn outline" data-ref-clear-filters>Clear filters</button></div>
+   <details class="ref-catalog-notice ref-product-stock-summary"><summary>Stock &amp; purchase costs</summary>
+    <div class="ref-catalog-notice"><strong>Three-tier pricing</strong> · Purchase cost is private. Selling price and MRP are separate.</div>
+    <div class="ref-catalog-notice" data-ref-stock-value>Calculating total stock at purchase cost…</div>
+    <div data-ref-stock-categories></div>
+   </details>
+   <div data-ref-list class="space-y-3">Loading catalogue…</div>
  </section>`;
  const host=root.querySelector('[data-ref-products]'),list=host.querySelector('[data-ref-list]');
  const valid=()=>host.isConnected&&currentRole==='admin'&&owner===currentUser?.id;
@@ -6921,27 +6965,64 @@ async function renderAdminProducts(root){
   const summary=host.querySelector('[data-ref-stock-value]');
   summary.textContent='Total stock at purchase cost: '+shafStockAmount(stock)+' · '+stock.units+' units'+(stock.missing?' · '+stock.missing+' stocked SKU(s) missing cost':'')+'. Current units × saved purchase cost, not supplier invoice spend.';
   host.querySelector('[data-ref-stock-categories]').innerHTML=shafCategoryStockPanel(shafStockByCategory(catalogue,p=>({id:p.category_id,name:p.category}),p=>p.variants));
+  if(refProductFilterState.owner!==owner)refProductFilterState={owner,filters:refProductFilterDefaults()};
+  const filters=refProductFilterState.filters;
+  const fields=Object.fromEntries(Object.keys(filters).map(key=>[key,host.querySelector('[data-ref-'+key+']')]));
+  const count=host.querySelector('[data-ref-match-count]'),clear=host.querySelector('[data-ref-clear-filters]');
+  const ordered=new Intl.Collator('en-IN',{numeric:true,sensitivity:'base'});
+  const sizeOrder=['XXS','XS','S','M','L','XL','XXL','2XL','3XL','4XL','5XL'];
+  function fillSelect(key,label,items){
+   const select=fields[key],options=new Map(items.filter(([id,name])=>id&&name));
+   const sorted=[...options].sort((a,b)=>{
+    if(key==='size'){
+     const i=sizeOrder.indexOf(a[1].toUpperCase()),j=sizeOrder.indexOf(b[1].toUpperCase());
+     if(i>=0&&j>=0)return i-j;
+    }
+    return ordered.compare(a[1],b[1]);
+   });
+   select.replaceChildren(new Option(label,''),...sorted.map(([id,name])=>new Option(name,id)));
+   if(!options.has(filters[key]))filters[key]='';
+   select.value=filters[key];
+  }
+  fields.search.value=filters.search;
+  fields.status.value=filters.status;
+  fillSelect('category','All categories',catalogue.map(p=>[String(p.category_id??''),p.category]));
   function draw(){
-   const q=host.querySelector('[data-ref-search]').value.toLowerCase().trim(),state=host.querySelector('[data-ref-status]').value;
-   list.innerHTML=catalogue.map((p,i)=>{
-    const variants=p.variants||[];
-    if((state&&state!==p.status)||(q&&![p.name,p.brand,p.category,...variants.flatMap(v=>[v.sku,v.barcode,v.color,v.size])].join(' ').toLowerCase().includes(q)))return '';
+   const scope=catalogue.filter(p=>(!filters.category||String(p.category_id??'')===filters.category)&&(!filters.status||p.status===filters.status));
+   const variants=scope.flatMap(p=>p.variants||[]);
+   fillSelect('color','All colours',variants.map(v=>[refCatalogFold(v.color),String(v.color??'').trim()]));
+   fillSelect('size','All sizes',variants.filter(v=>!filters.color||refCatalogFold(v.color)===filters.color).map(v=>[refCatalogFold(v.size),String(v.size??'').trim()]));
+   const withoutVariant={...filters,variant:''};
+   const candidates=scope.filter(p=>refCatalogProductMatch(p,withoutVariant));
+   const variantChoices=candidates.flatMap(p=>(p.variants||[]).filter(v=>refCatalogProductMatch({...p,variants:[v]},{...withoutVariant,variant:String(v.id)})).map(v=>[String(v.id),[v.sku||v.barcode||p.name,v.color,v.size].filter(Boolean).join(' · ')]));
+   fillSelect('variant','All variants',variantChoices);
+   const matches=catalogue.map((p,i)=>({p,i,match:refCatalogProductMatch(p,filters)})).filter(x=>x.match).sort((a,b)=>b.match.score-a.match.score||a.i-b.i);
+   count.textContent=matches.length+' of '+catalogue.length+' products';
+   clear.disabled=!Object.values(filters).some(Boolean);
+   list.innerHTML=matches.map(({p,i,match})=>{
+    const variants=match.rows;
     const img=p.image_url?refMediaUrl(p.image_url):'';
-    const valuation=shafStockValue(variants),qty=valuation.units;
+    const valuation=shafStockValue(p.variants),qty=valuation.units;
     return `<article class="ref-catalog-card">
       <div class="ref-catalog-top"><div class="ref-catalog-meta">${img?`<img src="${img}" alt="" loading="lazy">`:'<span class="ref-catalog-icon">👕</span>'}
        <div><div class="ref-catalog-badges"><span>${esc(p.category||'Product')}</span><span>${esc(p.status||'—')}</span><span>Stock: ${qty}</span><span>Stock cost: ${shafStockAmount(valuation)}</span></div><h3>${esc(p.name)}</h3><small>${esc(p.brand||'')}</small></div></div>
-       <div class="ref-catalog-actions"><button type="button" class="btn outline" data-ref-edit="${i}">Edit Prices &amp; Variants</button><button type="button" class="btn danger" data-ref-delete="${i}">Delete</button></div>
+       <div class="ref-catalog-actions"><button type="button" class="btn outline" data-ref-edit="${i}" data-ref-edit-variant="${esc(match.preferred?.id||'')}">Edit Prices &amp; Variants</button><button type="button" class="btn danger" data-ref-delete="${i}">Delete</button></div>
       </div>
-      <details><summary>${variants.length} variant${variants.length===1?'':'s'} · View prices and stock</summary>
+      ${match.preferred?'<p class="ref-product-selected"><b>Opens variant:</b> '+esc([match.preferred.sku,match.preferred.color,match.preferred.size].filter(Boolean).join(' · '))+'</p>':''}
+      <details><summary>${variants.length} ${filters.color||filters.size||filters.variant?'matching ':''}variant${variants.length===1?'':'s'} · View prices and stock</summary>
        <div class="ref-catalog-table"><table><thead><tr><th>SKU</th><th>Color &amp; Size</th><th>Purchase Cost / Unit</th><th>Selling Price</th><th>MRP</th><th>Stock</th><th>Stock Cost</th></tr></thead><tbody>${variants.map(v=>{const value=shafStockValue([v]),unit=shafVariantUnitCost(v);return `<tr><td>${esc(v.sku||'—')}</td><td>${esc([v.fit_type,v.color,v.size].filter(Boolean).join(' · ')||'Default')}</td><td>${unit===null?'—':shafPrivateMoney.format(unit)}</td><td><b>${refCatalogPrice(v.selling_price)}</b></td><td>${refCatalogPrice(v.mrp)}</td><td>${value.units}</td><td>${value.missing?'Cost missing':shafStockAmount(value)}</td></tr>`}).join('')||tableEmpty(7)}</tbody></table></div>
       </details></article>`;
    }).join('')||'<p class="ref-loading">No products match.</p>';
   }
-  host.querySelector('[data-ref-search]').oninput=draw;host.querySelector('[data-ref-status]').onchange=draw;draw();
+  for(const [key,input] of Object.entries(fields)){
+   const update=()=>{filters[key]=input.value;draw();};
+   if(key==='search')input.oninput=update;else input.onchange=update;
+  }
+  clear.onclick=()=>{Object.assign(filters,refProductFilterDefaults());fields.search.value='';fields.status.value='';fields.category.value='';draw();fields.search.focus();};
+  draw();
   host.onclick=e=>{const b=e.target.closest('[data-ref-edit],[data-ref-delete]');if(!valid()||!b)return;
    shafRefTap();const p=catalogue[Number(b.dataset.refEdit??b.dataset.refDelete)];if(!p)return;
-   if(b.hasAttribute('data-ref-delete'))deleteManagedProduct(p.id);else renderProductForm(root,p);
+   if(b.hasAttribute('data-ref-delete'))deleteManagedProduct(p.id);else renderProductForm(root,p,b.dataset.refEditVariant||null);
   };
  }catch(e){if(valid()){list.textContent='Could not load products.';host.querySelector('[data-ref-stock-value]').textContent='Stock value unavailable.';}}
 }
@@ -8485,6 +8566,14 @@ setInterval(syncMascot,800);document.addEventListener('DOMContentLoaded',syncMas
 .ref-catalog-notice,.ref-catalog-card{background:white;color:#101f38;border:1px solid #dce5ef;border-radius:16px;padding:16px}
 .ref-catalog-notice{background:#eff6ff;border-color:#bfdbfe;font-size:12px}
 .ref-catalog-filter,.ref-combo-grid{display:grid;grid-template-columns:1fr minmax(100px,160px);gap:12px}
+.ref-catalog-filter.ref-product-filters{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ref-product-search{grid-column:1/-1}
+.ref-product-filter-summary{justify-content:space-between}
+.ref-product-stock-summary summary{cursor:pointer;font-weight:750}
+.ref-product-stock-summary[open] summary{margin-bottom:8px}
+.ref-product-stock-summary>.ref-catalog-notice{margin-bottom:6px}
+.ref-product-selected{font-size:12px;overflow-wrap:anywhere;margin:8px 0 0}
+@media(max-width:600px){.ref-catalog-filter.ref-product-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ref-combo-grid{grid-template-columns:1fr}
 @media(min-width:768px){.ref-combo-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
 .ref-catalog-top,.ref-catalog-meta,.ref-catalog-actions,.ref-catalog-badges{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -9134,13 +9223,13 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
     box.append(label,status,cover);
     return box;
   }
-  function existingVariants(form, product) {
+  function existingVariants(form, product, initialVariantId) {
     const variants = product?.variants || [];
     if (!variants.length) return;
     const wrap = el('section', 'sl-bank-catalog-full sl-bank-catalog-card');
     wrap.append(el('h3', '', 'Variant matrix'));
     const list = el('div', 'sl-bank-catalog-variant-strip');
-    let index = 0;
+    let index = Math.max(0,variants.findIndex(v=>v.id===initialVariantId));
     const baseline = () => editFields.map(f => form.elements.namedItem(f)?.value ?? '').join('\u001F');
     let last = baseline();
     for (const [i, v] of variants.entries()) {
@@ -9157,7 +9246,7 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
         last = baseline();
         [...list.children].forEach((node, j) => node.setAttribute('aria-pressed', String(j === i)));
       });
-      item.setAttribute('aria-pressed', String(i === 0));
+      item.setAttribute('aria-pressed', String(i === index));
       item.append(el('strong','',vlabel(v)), el('span','',displayMoney(v.selling_price)+' · Stock '+(v.stock_quantity??'—')));
       list.append(item);
     }
@@ -9376,12 +9465,12 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
 
   const originalProduct = window.renderProductForm;
   if (typeof originalProduct === 'function') {
-    window.renderProductForm = async function(root, product = null) {
+    window.renderProductForm = async function(root, product = null, initialVariantId = null) {
       await originalProduct.apply(this, arguments);
       const form = root?.querySelector('#productFormV2');
       if (!admin(root) || !form || form.dataset.bankCatalog) return;
       form.dataset.bankCatalog = 'product';
-      if (product) existingVariants(form, product);
+      if (product) existingVariants(form, product, initialVariantId);
       else newVariants(form);
       organizeCatalogEditor(form, 'product');
       const dialog = sheet(root,form,product?'Edit product':'New product','Product details, pricing, variants and media');
