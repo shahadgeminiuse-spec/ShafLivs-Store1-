@@ -1106,7 +1106,8 @@ var state={products:[],combos:[],categories:[],studioCovers:{},whatsapp:"",bag:r
 
 var money=function(n){return new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(Number(n)||0)};
 var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
-var safeUrl=function(u){try{var x=new URL(u,location.origin);return (x.protocol==="https:"||x.protocol==="http:")?x.href:""}catch(e){return ""}};
+function slStudioRasterUrl(u){return typeof u==="string"&&u.length<=55000&&/^data:image\/webp;base64,UklGR[A-Za-z0-9+/]+={0,2}$/.test(u)}
+var safeUrl=function(u){if(slStudioRasterUrl(u))return u;try{var x=new URL(u,location.origin);return (x.protocol==="https:"||x.protocol==="http:")?x.href:""}catch(e){return ""}};
 
 /* ===== Royal storefront colour themes ===== */
 var THEMES={
@@ -1526,7 +1527,7 @@ const slFullStudioByProduct=Object.freeze({
   "d726cffd-9560-4a49-ae33-ba8065b2492a": "sh16-mau"
 });
 function slUploadedGallery(p){
- return p.images.filter(function(url){try{
+ return p.images.filter(function(url){if(slStudioRasterUrl(url))return false;try{
   var path=new URL(url,location.origin).pathname;
   return !/^\/media\/(?:catalog-covers|portrait-covers|ai-portrait-covers|studio-covers|full-studio-covers)\//.test(path);
  }catch(e){return false}});
@@ -1705,7 +1706,7 @@ function sfStudioCoverFor(p){
   return studio&&p.cover===studio.primary&&p.images.includes(studio.source)?studio.cover:'';
 }
 function tile(p,i,onHome){
-  var full=slFullStudioCover(p),portrait=slStockPortrait(p),studio=sfStudioCoverFor(p),clothing=slIsClothing(p),ai=full||(!clothing&&portrait?portrait.replace("/portrait-covers/","/ai-portrait-covers/"):""),img=ai||(clothing?slOriginalGallery(p)[0]:slDisplayPhoto(p)),one=p.variants.length===1;
+  var full=slFullStudioCover(p),portrait=slStockPortrait(p),studio=sfStudioCoverFor(p),clothing=slIsClothing(p),ai=full||(slStudioRasterUrl(p.cover)?p.cover:"")||(!clothing&&portrait?portrait.replace("/portrait-covers/","/ai-portrait-covers/"):""),img=ai||(clothing?slOriginalGallery(p)[0]:slDisplayPhoto(p)),one=p.variants.length===1;
   var add=p.stock?(one?'<button class="qadd" data-quick="'+esc(p.variants[0].id)+'" data-name="'+esc(p.name)+'" aria-label="Add '+esc(p.name)+' to bag">+ Add</button>':'<a href="#/product/'+encodeURIComponent(p.slug||p.id)+'" class="qadd" aria-label="Select options for '+esc(p.name)+'">Sizes</a>'):'<button class="qadd" disabled>Sold out</button>';
   return '<div class="tile" data-reveal style="--d:'+((i%4)*60)+'ms"><a href="#/product/'+encodeURIComponent(p.slug||p.id)+'"><figure>'+slDisplayImg(img,ai?"AI studio preview: "+p.name:p.name,ai?"sl-ai-generated-cover sl-stock-portrait sl-tile-cover":studio?"studio-cover sl-tile-cover":"sl-tile-cover",i<6,full?slOriginalGallery(p)[0]:ai?portrait:studio?(p.cover||p.images[0]):null)+(ai?'<span class="sl-ai-cover-label">AI studio preview</span>':'')+(p.stock&&p.stock<=3?'<span class="tag">Only '+p.stock+' left</span>':p.stock&&slDiscount(p)?'<span class="tag">'+slDiscount(p)+'% OFF</span>':catalogSoldBadge(p))+'</figure></a>'+slHeart(p)+'<div class="info">'+(p.category?'<span class="cat-n">'+esc(p.category.name)+'</span>':'')+'<a href="#/product/'+encodeURIComponent(p.slug||p.id)+'"><h3>'+esc(p.name)+'</h3></a><div class="row"><span class="price">'+(onHome===true?money(p.price)+(p.mrp>0?'<del>'+money(p.mrp)+'</del>':''):priceHtml(p.price,p.mrp))+'</span>'+add+'</div>'+catalogNoStock(p)+'</div></div>';
 }
@@ -5347,6 +5348,40 @@ function refOrderToday(){
  const fields=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
  return new Date(fields.year+'-'+fields.month+'-'+fields.day+'T00:00:00+05:30').toISOString();
 }
+async function slAdminAttarPanel(host,orderId,valid=()=>true){
+ if(currentRole!=='admin'||!currentUser?.id||!host||!orderId)return;
+ const user=currentUser.id;
+ const allowed=()=>host.isConnected&&currentRole==='admin'&&currentUser?.id===user&&valid();
+ const box=document.createElement('aside');box.className='panel';box.dataset.slAttarPacking='1';box.setAttribute('aria-label','Internal packing checklist');box.style.marginTop='12px';box.hidden=true;
+ host.querySelector('[data-sl-attar-packing]')?.remove();host.append(box);
+ const live=()=>allowed()&&box.isConnected;
+ try{
+  const {data,error}=await db.rpc('admin_combo_attar_packing',{p_order_id:orderId,p_mark_packed:false});
+  if(!live())return;
+  if(error)throw error;
+  if(!(Number(data?.planned)>0)){box.remove();return;}
+  const title=document.createElement('strong');title.textContent='Packing checklist · Admin only';
+  const detail=document.createElement('p');detail.setAttribute('role','status');
+  const button=document.createElement('button');button.type='button';button.className='btn outline';button.textContent='Record attar packed';
+  const paint=s=>{
+   const qty=Number(s.planned),packed=Number(s.packed);
+   detail.textContent=packed>0?'அத்தர் '+packed+' பாட்டில் பேக் செய்தது பதிவு ஆயிடுச்சு.':('அத்தர் '+qty+' பாட்டில் · Combo ஒன்றுக்கு 1. '+(s.available==null?'Internal stock unavailable.':'Stock: '+Number(s.available)+'.')+(!s.ready?' Order status / stock சரிபார்க்கவும்.':''));
+   button.disabled=packed>0||!s.ready;button.hidden=packed>0;
+  };
+  button.onclick=async()=>{
+   if(!live()||button.disabled||!window.confirm('அத்தர் பாட்டில்களை பாக்ஸில் வைத்துவிட்டீர்களா? இப்போ stock-லிருந்து கழிக்கப்படும்.'))return;
+   button.disabled=true;
+   try{
+    const {data:next,error:failed}=await db.rpc('admin_combo_attar_packing',{p_order_id:orderId,p_mark_packed:true});
+    if(!live())return;
+    if(failed)throw failed;
+    paint(next);
+   }catch(e){if(live()){detail.textContent=e.message||'Packing save was not confirmed. Reopen or retry this same order.';button.disabled=false;}}
+  };
+  box.append(title,detail,button);box.hidden=false;paint(data);
+ }catch(e){if(live()){box.textContent='Internal packing checklist unavailable. Check your attar stock before dispatch.';box.hidden=false;}}
+}
+
 async function refOpenOrder(row,onChange){
  if(currentRole!=='admin'||!currentUser||!row?.id)return;
  const user=currentUser.id,id=row.id,dialog=document.createElement('dialog');
@@ -5370,6 +5405,7 @@ async function refOpenOrder(row,onChange){
     <ul class="ref-order-lines">${(o.order_items||[]).map(i=>`<li><span>${esc(i.product_name_snapshot||'Item')} × ${Number(i.quantity||1)}</span><b>${money(i.line_total)}</b></li>`).join('')||'<li>No item details saved.</li>'}</ul>
     <p class="ref-order-total">Order total <strong>${money(o.grand_total)}</strong></p>${note?`<p class="ref-order-note"><b>Order note:</b> ${esc(note)}</p>`:''}
     ${o.status==='pending'?'<p class="muted">Verify the customer’s WhatsApp reply before confirming. Confirm changes the status only. It does not reserve stock, create a bill, or record payment.</p>':''}`;
+  void slAdminAttarPanel(body,o.id,valid);
   if(o.channel!=='pos'){
    const form=document.createElement('form');form.className='ref-order-filter';
    const controls=onChange&&o.status!=='cancelled';
@@ -5388,6 +5424,7 @@ async function refOpenOrder(row,onChange){
     message.textContent='Saving order status…';
     try{
      const saved=await updateOrderStatus(o.id,status,o.status);
+     if(valid())void slAdminAttarPanel(body,o.id,valid);
      onChange();
      if(valid()){
       message.textContent='Status saved. Checking WhatsApp…';
@@ -5650,6 +5687,7 @@ async function renderBills(root){
     if(amendments?.items?.length)bill.amendments=amendments;
     showBillModal(billPreviewHTML(bill),'<button type="button" class="ref-button" data-ref-reprint>Print Receipt</button>');
     document.querySelector('#shafBillModal [data-ref-reprint]').onclick=()=>{if(valid())printBill(bill);};
+    void slAdminAttarPanel(document.querySelector('#shafBillModal .sl-pos-dialog-main'),o.id,valid);
     if(role==='admin'){
       const print=document.querySelector('#shafBillModal [data-ref-reprint]');
       const next=document.createElement('button');next.type='button';next.className='btn outline';next.textContent='Return / Exchange';
@@ -6218,7 +6256,7 @@ function sfCoverPaint(form){
   const card=document.createElement('div');card.className='media-item';card.style.cssText='width:min(138px,100%);display:grid;gap:5px;align-content:start';
   const node=document.createElement(e.video?'video':'img');let url=e.url;
   if(e.file){url=URL.createObjectURL(e.file);st.urls.push(url);}
-  try{const u=new URL(url,location.origin);if(['https:','http:','blob:'].includes(u.protocol))node.src=u.href;}catch{}
+  try{const u=new URL(url,location.origin);if(['https:','http:','blob:'].includes(u.protocol)||(!e.video&&url.length<=55000&&/^data:image\/webp;base64,UklGR[A-Za-z0-9+/]+={0,2}$/.test(url)))node.src=u.href;}catch{}
   if(e.video){node.controls=true;node.playsInline=true;node.preload='metadata';}else node.alt=e.file?.name||'Catalogue photo';
   node.style.cssText='width:100%;height:96px;object-fit:contain;border-radius:8px';card.append(node);
   if(!e.video){
@@ -6581,7 +6619,7 @@ function renderPOS(root){
    <div class="pos-discount-field ref-final"><label for="posDiscount">Final amount collected (₹)</label><input id="posDiscount" type="number" min="0" step=".01" value="0" oninput="renderPOSCart()"></div>
    <div class="bg-slate-100 rounded-xl p-3 text-xs space-y-1">
      <div class="ref-pos-total"><span>Catalog Subtotal</span><strong id="posSubtotal">₹0</strong></div>
-     <div class="ref-pos-total ref-adjustment"><span>Store Privilege Adjustment</span><strong id="posDiscountView">−₹0</strong></div>
+     <div class="ref-pos-total ref-adjustment"><span>எங்கள் கடையின் அன்புச் சலுகை</span><strong id="posDiscountView">−₹0</strong></div>
      <div class="ref-pos-total ref-payable"><span>Net Payable</span><strong id="posTotal">₹0</strong></div>
    </div>
    <div class="pos-actions"><button type="button" class="ref-button" onclick="completePOS()">Review bill</button></div>
@@ -6637,7 +6675,7 @@ function buildPOSExpansion(){
  const gross=items.reduce((n,x)=>n+x.price*x.quantity,0);
  return {items,gross,comboSavings,comboMarkup,comboSales};
 }
-function billPreviewHTML(b){return `<div id="posBillPreview" style="background:#fff;color:#222;padding:22px;border-radius:12px;max-width:620px;margin:auto"><h2 style="text-align:center;margin:0">ShafLivs Store</h2><p style="text-align:center;margin:3px">Rayakottai, Tamil Nadu</p><hr><p>Invoice No: ${esc(b.id||'Preview')}<br>Date: ${esc(b.date)}<br>Customer: ${esc(b.customer)}<br>Mobile: ${esc(b.phone||'—')}</p><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Product</th><th>Qty</th><th>Rate</th><th style="text-align:right">Amount</th></tr></thead><tbody>${b.items.map(i=>`<tr><td style="padding:7px 0">${esc(i.name)}</td><td style="text-align:center">${i.qty}</td><td style="text-align:right">${money(i.price)}</td><td style="text-align:right">${money(i.price*i.qty)}</td></tr>`).join('')}</tbody></table><hr><p style="text-align:right">Subtotal: ${money(b.subtotal)}</p><p style="text-align:right">Discount: −${money(b.discount)}</p><h2 style="text-align:right">Total: ${money(b.total)}</h2><p style="text-align:center">Thank you for shopping with us!</p></div>`;}
+function billPreviewHTML(b){return `<div id="posBillPreview" style="background:#fff;color:#222;padding:22px;border-radius:12px;max-width:620px;margin:auto"><h2 style="text-align:center;margin:0">ShafLivs Store</h2><p style="text-align:center;margin:3px">Rayakottai, Tamil Nadu</p><hr><p>Invoice No: ${esc(b.id||'Preview')}<br>Date: ${esc(b.date)}<br>Customer: ${esc(b.customer)}<br>Mobile: ${esc(b.phone||'—')}</p><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Product</th><th>Qty</th><th>Rate</th><th style="text-align:right">Amount</th></tr></thead><tbody>${b.items.map(i=>`<tr><td style="padding:7px 0">${esc(i.name)}</td><td style="text-align:center">${i.qty}</td><td style="text-align:right">${money(i.price)}</td><td style="text-align:right">${money(i.price*i.qty)}</td></tr>`).join('')}</tbody></table><hr><p style="text-align:right">Subtotal: ${money(b.subtotal)}</p>${Number(b.discount)>0?`<p style="text-align:right" lang="ta">எங்கள் கடையின் அன்புச் சலுகை: −${money(b.discount)}</p>`:''}<h2 style="text-align:right">Total: ${money(b.total)}</h2><p style="text-align:center">Thank you for shopping with us!</p></div>`;}
 function showBillModal(html,actions){
  let el=document.getElementById('shafBillModal');
  if(!el){
@@ -6689,13 +6727,14 @@ async function confirmPOSCheckout(){
   if(!id||finalTotal==null||!Number.isFinite(Number(finalTotal)))throw new Error('Saved receipt details unavailable');
   const bill={id,date:o?.created_at?fmtDate(o.created_at):new Date().toLocaleString('en-IN'),customer:o?.customer_name||customer,phone:o?.customer_phone||phone,total:Number(finalTotal),subtotal,discount:manualDiscount,items,method:o?.payment_method||method,tax:o?.tax_amount};
   void (async()=>{try{await refreshAdminData();await loadProducts();await loadPOSCombos();}catch(e){console.warn('Saved sale, stock refresh pending',e)}})();showBillModal(billPreviewHTML(bill),`<button class="btn outline" onclick="printBill(${esc(JSON.stringify(bill))})">Print bill</button><button class="btn" onclick="shareBillImage(${esc(JSON.stringify(bill))})">WhatsApp bill image</button><button class="btn outline" onclick="downloadBillImage(${esc(JSON.stringify(bill))})">Download JPG</button><button class="btn outline" onclick="document.getElementById('shafBillModal').remove();adminPage('pos')">Done</button>`);toast('Sale saved.');
+  if(orderId)void slAdminAttarPanel(document.querySelector('#shafBillModal .sl-pos-dialog-main'),orderId);
  }catch(e){
   if(saved){showBillModal('<p role="status">Sale saved. Open Billing History for the receipt. Do not enter the sale again.</p>','<button type="button" class="btn" onclick="document.getElementById(\'shafBillModal\').remove();adminPage(\'bills\')">Open Billing History</button>');}
   else toast((e?.code?'Sale not completed: ':'Could not verify this sale. Check Billing History before retrying. ')+(e.message||e));
  }
  finally{posCheckoutBusy=false;if(!saved){controls.forEach(x=>x.disabled=false);if(confirmButton)confirmButton.textContent='Confirm sale';}}
 }
-async function makeBillImage(b){const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),w=900,rowH=54,h=360+b.items.length*rowH;canvas.width=w;canvas.height=h;ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.fillStyle='#222';ctx.textAlign='center';ctx.font='bold 34px Arial';ctx.fillText('ShafLivs Store',w/2,55);ctx.font='20px Arial';ctx.fillText('Rayakottai, Tamil Nadu',w/2,88);ctx.textAlign='left';ctx.font='20px Arial';ctx.fillText('Invoice No: '+b.id,50,145);ctx.fillText('Date: '+b.date,50,180);ctx.fillText('Customer: '+b.customer,50,215);ctx.fillText('Mobile: '+(b.phone||'—'),50,250);let y=310;ctx.font='bold 20px Arial';ctx.fillText('Product',50,y);ctx.fillText('Qty',570,y);ctx.fillText('Rate',660,y);ctx.fillText('Amount',770,y);ctx.font='19px Arial';for(const i of b.items){y+=rowH;ctx.fillText(String(i.name).slice(0,42),50,y);ctx.fillText(String(i.qty),570,y);ctx.fillText(money(i.price),660,y);ctx.fillText(money(i.price*i.qty),770,y);}y+=45;ctx.font='22px Arial';ctx.textAlign='right';ctx.fillText('Subtotal: '+money(b.subtotal),850,y);y+=38;ctx.fillText('Discount: -'+money(b.discount),850,y);y+=48;ctx.font='bold 30px Arial';ctx.fillText('TOTAL: '+money(b.total),850,y);y+=55;ctx.textAlign='center';ctx.font='20px Arial';ctx.fillText('Thank you for shopping with us!',w/2,y);return await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.94));}
+async function makeBillImage(b){const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),w=900,rowH=54,h=360+b.items.length*rowH;canvas.width=w;canvas.height=h;ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.fillStyle='#222';ctx.textAlign='center';ctx.font='bold 34px Arial';ctx.fillText('ShafLivs Store',w/2,55);ctx.font='20px Arial';ctx.fillText('Rayakottai, Tamil Nadu',w/2,88);ctx.textAlign='left';ctx.font='20px Arial';ctx.fillText('Invoice No: '+b.id,50,145);ctx.fillText('Date: '+b.date,50,180);ctx.fillText('Customer: '+b.customer,50,215);ctx.fillText('Mobile: '+(b.phone||'—'),50,250);let y=310;ctx.font='bold 20px Arial';ctx.fillText('Product',50,y);ctx.fillText('Qty',570,y);ctx.fillText('Rate',660,y);ctx.fillText('Amount',770,y);ctx.font='19px Arial';for(const i of b.items){y+=rowH;ctx.fillText(String(i.name).slice(0,42),50,y);ctx.fillText(String(i.qty),570,y);ctx.fillText(money(i.price),660,y);ctx.fillText(money(i.price*i.qty),770,y);}y+=45;ctx.font='22px Arial';ctx.textAlign='right';ctx.fillText('Subtotal: '+money(b.subtotal),850,y);if(Number(b.discount)>0){y+=38;ctx.font='22px "Noto Sans Tamil", "Nirmala UI", Latha, Arial, sans-serif';ctx.fillText('எங்கள் கடையின் அன்புச் சலுகை: −'+money(b.discount),850,y);}y+=48;ctx.font='bold 30px Arial';ctx.fillText('TOTAL: '+money(b.total),850,y);y+=55;ctx.textAlign='center';ctx.font='20px Arial';ctx.fillText('Thank you for shopping with us!',w/2,y);return await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.94));}
 async function downloadBillImage(b){const blob=await makeBillImage(b);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(b.id||'ShafLivs-bill')+'.jpg';a.click();URL.revokeObjectURL(a.href);}
 async function shareBillImage(b){const blob=await makeBillImage(b),file=new File([blob],(b.id||'ShafLivs-bill')+'.jpg',{type:'image/jpeg'});if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'ShafLivs Store Bill',text:'Your purchase bill from ShafLivs Store'});return;}catch(e){if(e.name==='AbortError')return;}}await downloadBillImage(b);const msg=`ShafLivs Store\nInvoice No: ${b.id}\nCustomer: ${b.customer}\nTotal: ${money(b.total)}\nYour bill image has been downloaded. Please attach it in this WhatsApp chat.`;const phone=(b.phone||'').replace(/\D/g,'');window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`,'_blank','noopener');toast('Attach the downloaded JPG in WhatsApp to send the bill image.');}
 
@@ -8628,7 +8667,7 @@ function billHTML(raw){
    '<div class="slb-body"><table><thead><tr><th>Product</th><th>Qty</th><th>MRP / unit</th><th>Final amount</th></tr></thead><tbody>'+b.items.map(function(i){return '<tr><td>'+H(i.name)+'</td><td>'+i.qty+'</td><td>'+(i.mrp==null?'—':M(i.mrp))+'</td><td>'+M(i.final)+'</td></tr>'}).join('')+'</tbody></table></div>'+
    '<div class="slb-rule"></div><div class="slb-sum"><div class="slb-words"><small>Amount in words</small><i>'+amountWords(b.total)+'</i><br><small style="margin-top:8px">Items / Quantity</small>'+b.items.length+' item'+(b.items.length>1?'s':'')+' · '+b.qty+' pcs</div>'+
    '<div class="slb-tot">'+(b.extra>0?'<div><span>Other charges</span><span>'+M(b.extra)+'</span></div>':'')+'<div class="slb-grand"><span>TOTAL</span><span>'+M(b.total)+'</span></div></div></div>'+
-   (b.disc>0?'<div class="slb-save"><span>Store Privilege Adjustment</span><strong>−'+M(b.disc)+'</strong></div>':'')+
+   (b.disc>0?'<div class="slb-save"><span lang="ta">எங்கள் கடையின் அன்புச் சலுகை</span><strong>−'+M(b.disc)+'</strong></div>':'')+
    (raw.amendments?.items?.length?'<section style="padding:12px 20px;border-top:1px solid #ddd"><strong>Updated receipt · same invoice</strong><table><tbody>'+
     raw.amendments.items.map(x=>'<tr><td>Returned: '+H(x.returned_item)+'</td><td>−'+M(x.refunded)+'</td></tr><tr><td>Replacement: '+H([x.replacement,x.sku,x.size,x.color].filter(Boolean).join(' · '))+'</td><td>+'+M(x.price)+'</td></tr>').join('')+
     '<tr><th>Net paid on this bill</th><td><strong>'+M(raw.amendments.net_collected)+'</strong></td></tr></tbody></table></section>':'')+
@@ -8665,7 +8704,7 @@ window.makeBillImage=async function(raw){
   x.fillStyle='#8a7683';x.font='bold 14px Arial';x.fillText('ITEMS / QUANTITY',40,wy+20+Math.min(3,wl.length)*25+18);x.fillStyle=BRAND.ink;x.font='18px Arial';x.fillText(b.items.length+' items · '+b.qty+' pcs',40,wy+20+Math.min(3,wl.length)*25+42);
   x.textAlign='right';x.fillStyle=BRAND.ink;x.font='22px Arial';if(b.extra>0){x.fillText('Other charges   '+M(b.extra),W-40,y);y+=34}
   y+=24;x.fillStyle=BRAND.plum;var bx=W-420;x.beginPath();if(x.roundRect)x.roundRect(bx,y,380,62,14);else x.rect(bx,y,380,62);x.fill();x.fillStyle=BRAND.gold;x.font='bold 30px Arial';x.textAlign='left';x.fillText('TOTAL',bx+22,y+42);x.textAlign='right';x.fillText(M(b.total),W-62,y+42);y+=62;y=Math.max(y,wy+140);
-  if(b.disc>0){y+=24;x.fillStyle='#fff6e6';x.fillRect(40,y,W-80,50);x.strokeStyle=BRAND.gold;x.setLineDash([7,5]);x.strokeRect(40,y,W-80,50);x.setLineDash([]);x.fillStyle='#8a5a12';x.font='bold 21px Arial';x.textAlign='center';x.fillText('Store Privilege Adjustment   −'+M(b.disc),W/2,y+33);y+=50}
+  if(b.disc>0){y+=24;x.fillStyle='#fff6e6';x.fillRect(40,y,W-80,50);x.strokeStyle=BRAND.gold;x.setLineDash([7,5]);x.strokeRect(40,y,W-80,50);x.setLineDash([]);x.fillStyle='#8a5a12';x.font='bold 21px "Noto Sans Tamil", "Nirmala UI", Latha, Arial, sans-serif';x.textAlign='center';x.fillText('எங்கள் கடையின் அன்புச் சலுகை   −'+M(b.disc),W/2,y+33);y+=50}
   y+=56;x.textAlign='center';x.fillStyle='#9a7426';x.font='italic bold 27px Georgia';x.fillText('Thank you for shopping with us!',W/2,y);
   y+=32;x.fillStyle='#8a7683';x.font='17px Arial';x.fillText(BRAND.name+' Official · '+BRAND.place+' · WhatsApp '+BRAND.wa,W/2,y);
   for(var sx=0;sx<W;sx+=24){x.fillStyle=BRAND.plum;x.fillRect(sx,H2-10,18,10);x.fillStyle=BRAND.gold;x.fillRect(sx+18,H2-10,6,10)}
@@ -9908,7 +9947,7 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
   const hint=e('small','Enter the agreed final sale amount, not a partial payment.','sl-bank-pos-hint');
   const status=e('small','','sl-bank-pos-hint');status.id='slBankAmountStatus';status.setAttribute('aria-live','polite');
   hint.id='slBankAmountHint';input.setAttribute('aria-describedby',hint.id+' '+status.id);official.after(input,hint,status);
-  const savings=document.getElementById('posDiscountView');savings.previousElementSibling.textContent='Store Privilege Adjustment';
+  const savings=document.getElementById('posDiscountView');savings.previousElementSibling.textContent='எங்கள் கடையின் அன்புச் சலுகை';
   const total=document.getElementById('posTotal');total.previousElementSibling.textContent='Net payable';
   const preview=workspace.querySelector('.pos-actions button');preview.textContent='Review bill';preview.removeAttribute('onclick');
   preview.addEventListener('click',()=>{if(validAmount()){shafRefTap();completePOS();}else input.reportValidity();});
