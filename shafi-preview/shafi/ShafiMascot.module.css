@@ -1,0 +1,162 @@
+.shell {
+  --shafi-cream: #f7f1e5;
+  --shafi-green: #14291e;
+  --shafi-gold: #c8a24a;
+  --shafi-nav-height: calc(84px + env(safe-area-inset-bottom, 0px));
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto var(--shafi-nav-height);
+  block-size: 100vh;
+  block-size: 100dvh;
+  overflow: hidden;
+  background: var(--shafi-cream);
+}
+.scroller { min-height: 0; min-width: 0; overflow: auto; overscroll-behavior-y: contain; }
+.nav {
+  position: relative; z-index: 2;
+  display: flex; justify-content: space-around; align-items: center;
+  padding: 0 10px env(safe-area-inset-bottom, 0px);
+  background: var(--shafi-cream); color: var(--shafi-green);
+  border-block-start: 1px solid rgb(200 162 74 / 40%);
+}
+.rail {
+  --shafi-right: max(12px, env(safe-area-inset-right, 0px));
+  --shafi-left: max(12px, env(safe-area-inset-left, 0px));
+  position: relative; isolation: isolate; min-width: 0;
+  height: 158px; pointer-events: none; background: var(--shafi-cream);
+  /* Reserved row of the app shell; it does not overlay the viewport's scrollable products. */
+}
+.rail[data-compact="true"] { height: 56px; }
+.rail[data-closed="false"] { height: 0; }
+.stage {
+  position: absolute; bottom: 0; right: var(--shafi-right);
+  width: min(216px, calc(100% - var(--shafi-left) - var(--shafi-right)));
+  height: 102px; pointer-events: none;
+  transform-origin: right bottom; transition: transform 180ms ease; overflow: hidden;
+}
+.stage canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
+.rail[data-scrolling="true"] .stage { transform: translateY(6px) scale(.84); }
+.rail[data-compact="true"] .stage { visibility: hidden; }
+.hitbox, .avatar, .bubble, .minimize { pointer-events: auto; touch-action: manipulation; font: inherit; }
+.hitbox {
+  position: absolute; right: calc(var(--shafi-right) + 19px); bottom: 4px;
+  width: 48px; height: 88px; border: 0; border-radius: 20px; background: transparent; cursor: pointer;
+}
+.rail[data-scrolling="true"] .hitbox { height: 70px; }
+.avatar {
+  position: absolute; right: var(--shafi-right); bottom: 6px; width: 44px; height: 44px;
+  border: 1px solid #a57e2b; border-radius: 50%; font-weight: 750;
+  background: #f0d58d; color: var(--shafi-green); cursor: pointer;
+}
+.bubble {
+  position: absolute; right: var(--shafi-right); bottom: 101px;
+  box-sizing: border-box; width: max-content;
+  max-width: min(210px, calc(100% - var(--shafi-left) - var(--shafi-right)));
+  min-height: 44px; padding: 7px 10px; line-height: 1.32; font-size: 13px;
+  overflow-wrap: anywhere; text-align: start; color: var(--shafi-green);
+  background: #fffaf0; border: 1px solid var(--shafi-gold);
+  border-radius: 12px; box-shadow: 0 3px 9px #14291e20;
+  cursor: pointer;
+}
+.minimize {
+  position: absolute; right: calc(var(--shafi-right) + 81px); bottom: 4px;
+  width: 44px; height: 44px; padding: 0; line-height: 1; border: 0;
+  border-radius: 50%; background: transparent; color: var(--shafi-green); cursor: pointer;
+}
+.minimize:hover, .minimize:focus-visible { background: #e6dac3; }
+@media (hover: hover) and (pointer: fine) {
+  .minimize { opacity: 0; pointer-events: none; }
+  .rail:hover .minimize, .rail:focus-within .minimize, .rail:has(.bubble) .minimize {
+    opacity: 1; pointer-events: auto;
+  }
+}
+.hitbox:focus-visible, .avatar:focus-visible, .bubble:focus-visible, .minimize:focus-visible {
+  outline: 2px solid var(--shafi-green); outline-offset: 2px;
+}
+.contact {
+  position: absolute; right: calc(var(--shafi-right) + 11px); bottom: 2px;
+  width: 40px; height: 8px; border-radius: 50%;
+  background: radial-gradient(ellipse, rgb(20 41 30 / 18%), transparent 70%);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) { .stage { transition: none; } }
+
+/* Shafi visual polish */
+.rail {
+  --shafi-canvas-h: 165px;
+  --shafi-pill-space: 24px;
+  --shafi-dock-h: calc(var(--shafi-canvas-h) + var(--shafi-pill-space));
+  --shafi-bubble-y: calc(var(--shafi-dock-h) + 9px);
+  height: calc(var(--shafi-bubble-y) + 52px);
+}
+.dock {
+  position: absolute;
+  right: var(--shafi-right);
+  bottom: 6px;
+  width: 120px;
+  height: var(--shafi-dock-h);
+  pointer-events: none;
+}
+.dock[data-wide="true"] {
+  width: min(216px, calc(100% - var(--shafi-left) - var(--shafi-right)));
+}
+.stage {
+  right: 0;
+  bottom: var(--shafi-pill-space);
+  width: 100%;
+  height: var(--shafi-canvas-h);
+  overflow: visible;
+}
+.stage canvas {
+  filter: drop-shadow(0 6px 14px rgba(20, 41, 30, 0.16));
+}
+.rail[data-scrolling="true"] .stage {
+  transform-origin: calc(100% - 60px) bottom;
+  transform: scale(.84);
+}
+.rail[data-compact="true"] .dock { visibility: hidden; }
+.bubble { bottom: var(--shafi-bubble-y); }
+
+.hitbox, .rail[data-scrolling="true"] .hitbox {
+  right: 22px;
+  bottom: 0;
+  width: 76px;
+  height: calc(var(--shafi-dock-h) - 16px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+}
+.rail[data-scrolling="true"] .hitbox {
+  height: calc(var(--shafi-dock-h) - 40px);
+}
+.askPill {
+  background: #14291E;
+  color: #F7F1E5;
+  box-shadow: inset 0 0 0 1px #C8A24A;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.minimize {
+  top: 2px;
+  right: 2px;
+  bottom: auto;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  background: rgba(20, 41, 30, .08);
+  color: #14291E;
+  font-size: 15px;
+}
+.minimize::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+}
+@media (max-height: 640px) {
+  .rail { --shafi-canvas-h: 138px; }
+}

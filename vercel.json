@@ -1,0 +1,5 @@
+{
+  "buildCommand": "npm ci --prefix shafi-preview --no-audit --no-fund && npm run build --prefix shafi-preview",
+  "outputDirectory": "shafi-preview/dist",
+  "rewrites": [{"source": "/", "destination": "/example/demo.html"}]
+}
