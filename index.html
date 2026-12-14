@@ -1095,6 +1095,7 @@ html:not(.sl-app-boot) #app .sl-home-rail>.sl-home-rail-end{
  align-self:stretch;border:1px solid var(--line);border-radius:12px;background:var(--bg2);color:var(--text);
  text-decoration:none;font-size:12px;padding:8px;
 }
+html:not(.sl-app-boot) #app #slHomeGrid.sl-home-product-rows{display:flex;flex-direction:column;gap:10px;min-width:0;width:100%}
 .sl-home-rail-end span{font-size:20px}
 .sl-home-rail-end small{font-size:10px;color:var(--text2)}
 .sl-cat-combo{object-fit:cover}
@@ -1558,7 +1559,7 @@ function slHeart(p){return '<button type="button" class="sl-fav" data-sl-fav="'+
 function slDiscount(p){return p.mrp>p.price&&p.price>0?Math.round(100*(1-p.price/p.mrp)):0}
 function slHomeTiles(ps){
  var rows=ps.slice();if(slSort!=="featured")rows.sort(function(a,b){return Number(!a.stock)-Number(!b.stock)||(slSort==="price_asc"?a.price-b.price:slSort==="price_desc"?b.price-a.price:slDiscount(b)-slDiscount(a))});
- return catalogHomeSlice(rows,6).map(function(p,i){return tile(p,i,true)}).join("");
+ return catalogHomeSlice(rows,18).map(function(p,i){return tile(p,i,true)});
 }
 function slSavedPage(){
  var rows=state.products.filter(function(p){return p.status==="active"&&slFav.has(p.id)});
@@ -1669,7 +1670,12 @@ function slHomeResults(sel){
  var ps=sel.rows;
  if(!ps.length)return sel.cat?'<div class="note"><b>No products in this category right now</b><button class="link" type="button" data-sl-clear-home>Show all products</button></div>':emptyBox("New products are on the way","We’re adding new stock. Check back soon or ask us on WhatsApp.");
  var href='#/shop'+(sel.cat?'/'+encodeURIComponent(sel.cat.slug||sel.cat.id):'');
- return '<div class="grid sl-home-rail" id="slHomeGrid" role="region" aria-label="Swipe through products" tabindex="0" data-lenis-prevent>'+slHomeTiles(ps)+slHomeRailEnd(href,"View all",ps.length+" products")+'</div>';
+ var cards=slHomeTiles(ps),perRow=Math.max(3,Math.ceil(cards.length/3)),rows=[];
+ for(var i=0;i<cards.length;i+=perRow)rows.push(cards.slice(i,i+perRow));
+ return '<div class="sl-home-product-rows" id="slHomeGrid">'+rows.map(function(row,i){
+  var more=i===rows.length-1?slHomeRailEnd(href,"View all",ps.length+" products"):"";
+  return '<div class="grid sl-home-rail" role="region" aria-label="Swipe through products, row '+(i+1)+' of '+rows.length+'" tabindex="0" data-lenis-prevent>'+row.join("")+more+'</div>';
+ }).join("")+'</div>';
 }
 function slCats(cats,ps){
  var copy={shirt:"Solids, textures & checks",pant:"Formal, casual & denim",belt:"Straps & buckles",watch:"Wristwear",wallet:"Everyday essentials",perfume:"Fragrance"};
