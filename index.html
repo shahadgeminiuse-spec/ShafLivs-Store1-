@@ -1307,8 +1307,8 @@ function api(path,opt){
 function rpc(name,args){return api("rpc/"+name,{method:"POST",body:JSON.stringify(args||{})})}
 function optional(p,fb){return p.catch(function(){return fb})}
 
-function loadStudioCoverManifest(){
-  var path="/media/full-studio-covers/manifest.json",opts={cache:"no-cache"};
+function loadStudioCoverManifest(path){
+  path=path||"/media/full-studio-covers/manifest.json";var opts={cache:"no-cache"};
   if(typeof AbortSignal!=="undefined"&&AbortSignal.timeout)opts.signal=AbortSignal.timeout(3500);
   return optional(fetch(path,opts).then(function(res){if(!res.ok)throw Error("Cover list unavailable");return res.json()}),{});
 }
@@ -1328,9 +1328,11 @@ function load(){
     optional(rpc("storefront_whatsapp_contact",{}),null),
     optional(api("app_settings?select=value&key=eq.storefront_theme"),[]),
     optional(rpc("storefront_catalog_lifecycle",{}),null),
-    loadStudioCoverManifest()
+    loadStudioCoverManifest(),
+    loadStudioCoverManifest("/media/featured-combos/manifest.json")
   ]).then(function(r){
-    var manifest=r[13];
+    var manifest=r[13], comboManifest=r[14];
+    state.comboStudioCovers=comboManifest?.version===1&&comboManifest.covers&&typeof comboManifest.covers==="object"?comboManifest.covers:{};
     state.studioCovers=manifest?.version===1&&manifest.clothing&&typeof manifest.clothing==="object"?manifest.clothing:{};
     var th=r[11]&&r[11][0]&&r[11][0].value;startThemes(th);state.heroVideos=((th&&th.hero_videos)||[]).map(safeUrl).filter(function(u){return u&&/\.(mp4|webm)(\?|$)/i.test(u)});if(!state.heroVideos.length){var hv=window.matchMedia&&matchMedia("(min-width:900px) and (orientation:landscape)").matches?"d":"m";state.heroVideos=["hero-unboxing","hero-unboxing2"].map(function(n){return safeUrl("/media/"+n+"-"+hv+".mp4")})}
     var cats=r[0]||[],products=r[1]||[],variants=r[2]||[],images=r[3]||[],stock=r[4]||[],details=r[5]||[],combos=r[6]||[],citems=r[7]||[],cmedia=r[8]||[],videos=r[9]||[],wa=r[10];
@@ -1489,6 +1491,11 @@ var slFeaturedComboClips=[{"id":"99e0aa0c-e5ad-4630-b612-1b8c1a7a5b2b","mobile":
 function slComboSceneAsset(c){
   var a=slComboSceneAssets[c.id], items=c.items||[];
   return a&&items.map(function(x){return String(x.variant.sku||"")+":"+x.quantity;}).sort().join("|")===a.signature?a:null;
+}
+function slComboStudioAsset(c){
+  var asset=state.comboStudioCovers?.[c.id],items=c.items||[];
+  if(!asset||!/^\/media\/featured-combos\/[a-z0-9-]+\.webp$/.test(asset.cover||""))return null;
+  return items.map(function(x){return String(x.variant.sku||"")+":"+x.quantity;}).sort().join("|")===asset.signature?asset:null;
 }
 function heroSlides(){
  var motion=!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)&&!navigator.connection?.saveData;
@@ -1697,8 +1704,8 @@ function comboTile(c,i,compact){
     var u=photo?.url||(sfColors(p).length<=1?p.cover||p.images[0]:"");
     return u?{url:u,name:p.name}:null;
   }).filter(Boolean).slice(0,3);
-  var scene=slComboSceneAsset(c),lead=scene?.cover||c.cover;
-  var visual=lead?slDisplayImg(lead,c.name,"",compact===true,scene&&c.cover):pics.length?'<div class="sl-component-photos">'+pics.map(function(x){return slDisplayImg(x.url,x.name,"",compact===true)}).join("")+'</div>':'<div class="ph">See included products</div>';
+  var ai=slComboStudioAsset(c),scene=ai||slComboSceneAsset(c),lead=scene?.cover||c.cover;
+  var visual=lead?slDisplayImg(lead,(ai?"AI studio preview: ":"")+c.name,"",compact===true,scene&&c.cover):pics.length?'<div class="sl-component-photos">'+pics.map(function(x){return slDisplayImg(x.url,x.name,"",compact===true)}).join("")+'</div>':'<div class="ph">See included products</div>';
   if(compact===true){
    var discount=c.selling_price>0&&c.mrp>c.selling_price?Math.round((1-c.selling_price/c.mrp)*100):0;
    var summary=ordered.slice(0,2).map(function(x){return x.product.category?.name||x.product.name}).join(" · ");
@@ -2179,9 +2186,10 @@ function wireCombo(){
 }
 function comboPage(id){
   var c=comboById(id);if(!c)return notFound();
-  var conf=slComboConfig(c,slComboEdits[id]),scene=slComboSceneAsset(c),originals=c.uploadedImages||[],imgs=scene?.cover?[scene.cover].concat(originals):originals;
+  var conf=slComboConfig(c,slComboEdits[id]),ai=slComboStudioAsset(c),scene=ai||slComboSceneAsset(c),originals=c.uploadedImages||[],imgs=scene?.cover?[scene.cover].concat(originals):originals;
   return '<section class="page combo-detail-page store-detail-flow"><div class="wrap"><div class="pd"><div class="catalog-detail-media combo-detail-media">'+
     (imgs.length||c.videos.length?gallery(imgs,c.videos,c.name):'<div class="empty"><p>No photos uploaded for this combo yet.</p></div>')+
+    (ai?'<p class="hint" style="margin:6px 0 0">AI studio cover. See the original photos in this gallery for exact details.</p>':'')+
     '</div><div class="pd-copy" id="slCombo" data-combo="'+esc(id)+'"><p class="eyebrow">Combo · '+c.items.reduce(function(n,it){return n+it.quantity},0)+' pieces</p><h1>'+esc(c.name)+'</h1>'+
     '<div id="slComboPrice" class="price" aria-live="polite">'+priceHtml(conf.price,conf.changed?0:c.mrp)+'</div><p id="slComboStock" class="stock" role="status">'+(conf.stock?conf.stock+' available':'Choose in-stock items to continue.')+'</p>'+
     '<p class="eyebrow" style="margin:16px 0 8px">Included in this combo</p><div id="slComboChips" class="sl-combo-chips">'+slComboContents(c,conf)+'</div>'+
