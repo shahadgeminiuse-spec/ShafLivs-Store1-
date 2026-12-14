@@ -1112,7 +1112,19 @@ html:not(.sl-app-boot) #app #slHomeGrid.sl-home-product-rows{display:flex;flex-d
 .sl-rail-buttons button[aria-disabled="true"]{opacity:.42;cursor:default}
 .sl-rail-buttons button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .sl-hero-swipe-hint{font-size:9px;font-weight:700;white-space:nowrap;color:#4f594f;align-self:center;margin-right:2px}
-</style><style id="sl-related-kit-covers">.store-detail-flow .inside img.sl-related-kit-cover{aspect-ratio:4/5;object-fit:cover}</style></head>
+</style><style id="sl-related-kit-covers">.store-detail-flow .inside img.sl-related-kit-cover{aspect-ratio:4/5;object-fit:cover}</style><style id="sl-combo-look-layout">
+#galMain .sl-combo-look-frame{display:grid!important;grid-template-columns:minmax(0,1.86fr) minmax(0,1fr);gap:6px;align-items:center;padding:5px;background:#f4ecdf;border-radius:12px;box-sizing:border-box}
+#galMain .sl-combo-look-main{aspect-ratio:4/5;width:100%;max-height:none;min-width:0;background:#eee2d1;border-radius:7px;overflow:hidden}
+#galMain .sl-combo-look-main>img{width:100%!important;height:100%!important;object-fit:contain!important;object-position:center;display:block}
+.sl-combo-look-parts{display:grid;gap:4px;min-width:0}
+.sl-part-zoom{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:4px;align-items:center;color:#14291e;background:#fff9ed;border:1px solid #dfd1b9;border-radius:6px;padding:2px 3px;min-width:0;cursor:zoom-in}
+.sl-part-zoom span{aspect-ratio:1;height:auto;min-width:0;overflow:hidden;border-radius:3px;position:relative;display:block;background:#eee2d1}
+#galMain .sl-part-zoom img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 43%;pointer-events:none}
+#galMain .sl-part-shirt img{transform:scale(2);transform-origin:50% 33%}
+#galMain .sl-part-pants img{transform:scale(2);transform-origin:50% 76%}
+.sl-part-zoom strong{font-size:clamp(8px,2vw,13px);line-height:1.05;text-align:left}
+@media(min-width:700px){.sl-part-zoom span{max-width:70px}.sl-combo-look-parts{gap:7px}}
+</style></head>
 <body>
 <header class="nav" id="nav"><div class="sl-promise"><span><b>●</b> Rayakottai pickup</span><b>·</b><span>Cash on delivery</span></div><div class="wrap">
   <div class="store-brand-group"><button type="button" class="store-nav-back" data-back id="storeNavBack" aria-label="Back to previous page" hidden><span aria-hidden="true">←</span><span>Back</span></button><a class="brand" href="#/" aria-label="ShafLivs home">SHAFLIVS</a></div>
@@ -1858,13 +1870,14 @@ function shopPage(catSlug,q){
 function combosPage(){
   return '<section class="page"><div class="wrap"><p class="eyebrow">Best value</p><h1 class="page-title">Combos</h1>'+(state.combos.length?'<div class="sl-combo-grid">'+state.combos.map(comboTile).join("")+'</div>':emptyBox("Our first combos are on the way","Complete looks will appear here soon. Meanwhile, shop single products.")) +'</div></section>'+footer();
 }
-function gallery(imgs,videos,name,linkedPhotos=[],colourRows=[],showAll=false){
-  var media=imgs.map(function(u){return {t:"i",u:u,colours:colourRows.filter(function(r){return r.url===u}).flatMap(function(r){return r.colours||[]}).map(function(c){return sfOpt(c).toLowerCase()})}}).concat(videos.map(function(u){return {t:"v",u:u}}));
+function gallery(imgs,videos,name,linkedPhotos=[],colourRows=[],showAll=false,look=null){
+  var media=imgs.map(function(u){return {t:"i",u:u,look:look?.url===u?look:null,colours:colourRows.filter(function(r){return r.url===u}).flatMap(function(r){return r.colours||[]}).map(function(c){return sfOpt(c).toLowerCase()})}}).concat(videos.map(function(u){return {t:"v",u:u}}));
   if(!media.length)return '<div class="gal-main"><div class="ph">Photo coming soon</div></div>';
   return '<div class="gal-main" id="galMain">'+mediaEl(media[0],name,1)+'</div>'+(media.length>1&&media.some(function(m){return showAll||m.t==="v"||!linkedPhotos.includes(m.u)})?'<div class="thumbs" role="tablist">'+media.map(function(m,i){if(!showAll&&m.t==="i"&&linkedPhotos.includes(m.u))return "";return '<button role="tab" aria-selected="'+(i===0)+'" class="'+(i===0?'on':'')+'" data-m="'+i+'" aria-label="'+(m.t==="v"?"Video":"Photo "+(i+1))+'">'+(m.t==="i"?'<img src="'+esc(m.u)+'" alt="" loading="lazy">':'<span style="display:grid;place-items:center;height:100%;font-size:11px;font-weight:600">▶ Video</span>')+'</button>'}).join("")+'</div>':'')+'<script type="application/json" id="galData">'+JSON.stringify(media).replace(/</g,"\\u003c")+'<\/script>';
 }
 function mediaEl(m,name,i){
  if(m.t==="v")return '<video src="'+esc(m.u)+'" controls playsinline muted loop autoplay preload="metadata"></video>';
+ if(m.look)return slComboLookMedia(m.look,name);
  var ratio=slGalleryFrame(m.u),alt=esc(name)+' — photo '+i;
  var img='<img src="'+esc(m.u)+'" alt="'+alt+'" fetchpriority="high"'+(ratio?' style="width:'+ratio.bitmapWidth+'%;height:'+ratio.bitmapHeight+'%;transform:translate(-50%,-50%) rotate('+ratio.turn+'deg)"':'')+'>';
  return '<div class="sl-gallery-photo"><div class="sl-gallery-window" role="button" tabindex="0" aria-label="Zoom '+alt+'"'+(ratio?' data-sl-cropped style="--sl-frame-ratio:'+ratio.ratio+'"':'')+'>'+
@@ -1996,7 +2009,7 @@ app.addEventListener("click",function(e){
   const button=e.target.closest("[data-sl-model-photo]");
   if(!button)return;
   const img=button.querySelector("img");
-  if(img)openZoom(img.currentSrc||img.src,img.alt);
+  if(img)openZoom(button.dataset.slModelPhoto||img.currentSrc||img.src,img.alt);
 });
 function productPage(slug){
   var p=productBySlug(slug);
@@ -2267,12 +2280,31 @@ function wireCombo(){
     refresh();sheet.close();
   };
 }
+function slComboLook(c,asset){
+ if(!asset?.style||!/^\/media\/featured-combos\/[a-z0-9-]+\.(png|webp)$/.test(asset.style))return null;
+ var rank={shirt:0,pants:1,belt:2,watch:3,wallet:4}, labels={shirt:"Shirt",pants:"Pant",belt:"Belt",watch:"Watch",wallet:"Wallet"};
+ var items=c.items.map(function(it){
+  var k=slPdpCategory(it.product),original=slComboActualPhoto(it.product,it.variant);
+  var info=asset.details?.[k], preview=(typeof info==="string"&&/^\/media\/featured-combos\/detail-[a-z0-9-]+\.webp$/.test(info))?info:"";
+  return {key:k,label:labels[k]||"Item",detail:preview,original:original};
+ }).filter(function(e){return e.key in rank}).sort(function(a,b){return rank[a.key]-rank[b.key]});
+ return {url:asset.style,items:items};
+}
+function slComboLookMedia(look,name){
+ return '<div class="sl-gallery-photo sl-combo-look-frame"><div class="sl-gallery-window sl-combo-look-main" role="button" tabindex="0" aria-label="'+esc("Zoom full outfit: "+name)+'"><img src="'+esc(look.url)+'" alt="'+esc(name+" — AI styling preview")+'" fetchpriority="high"></div>'+
+ '<aside class="sl-combo-look-parts" aria-label="Zoom each combo item">'+look.items.map(function(x){
+   var thumb=x.detail||((x.key==="shirt"||x.key==="pants")?look.url:x.original),src=x.original||thumb;
+   if(!thumb||!src)return "";
+   return '<button type="button" class="sl-part-zoom sl-part-'+x.key+'" data-sl-model-photo="'+esc(src)+'" aria-label="'+esc("Zoom "+x.label)+'"><span><img src="'+esc(thumb)+'" alt="'+esc(x.label)+'" loading="lazy" decoding="async"></span><strong>'+esc(x.label)+'</strong></button>';
+ }).join("")+'</aside></div>';
+}
 function comboPage(id){
   var c=comboById(id);if(!c)return notFound();
-  var conf=slComboConfig(c,slComboEdits[id]),ai=slComboStudioAsset(c),scene=ai||slComboSceneAsset(c),originals=c.uploadedImages||[],imgs=scene?.cover?[scene.cover].concat(originals):originals;
+  var conf=slComboConfig(c,slComboEdits[id]),ai=slComboStudioAsset(c),scene=ai||slComboSceneAsset(c),originals=c.uploadedImages||[],look=slComboLook(c,ai);
+  var imgs=look?[look.url].concat(originals.length?originals:uniq(look.items.map(function(x){return x.original}).filter(Boolean))):scene?.cover?[scene.cover].concat(originals):originals;
   return '<section class="page combo-detail-page store-detail-flow"><div class="wrap"><div class="pd"><div class="catalog-detail-media combo-detail-media">'+
-    (imgs.length||c.videos.length?gallery(imgs,c.videos,c.name):'<div class="empty"><p>No photos uploaded for this combo yet.</p></div>')+
-    (ai?'<p class="hint" style="margin:6px 0 0">AI studio cover. See the original photos in this gallery for exact details.</p>':'')+
+    (imgs.length||c.videos.length?gallery(imgs,c.videos,c.name,[],[],true,look):'<div class="empty"><p>No photos uploaded for this combo yet.</p></div>')+
+    (look?'<p class="hint" style="margin:6px 0 0">AI styling preview · Tap an item to zoom. '+(originals.length?"Swipe for the original box photos.":"Swipe for original photos of the individual items.")+'</p>':ai?'<p class="hint" style="margin:6px 0 0">AI studio cover. See the original photos in this gallery for exact details.</p>':'')+
     '</div><div class="pd-copy" id="slCombo" data-combo="'+esc(id)+'"><p class="eyebrow">Combo · '+c.items.reduce(function(n,it){return n+it.quantity},0)+' pieces</p><h1>'+esc(c.name)+'</h1>'+
     '<div id="slComboPrice" class="price" aria-live="polite">'+priceHtml(conf.price,conf.changed?0:c.mrp)+'</div><p id="slComboStock" class="stock" role="status">'+(conf.stock?conf.stock+' available':'Choose in-stock items to continue.')+'</p>'+
     '<p class="eyebrow" style="margin:16px 0 8px">Included in this combo</p><div id="slComboChips" class="sl-combo-chips">'+slComboContents(c,conf)+'</div>'+
