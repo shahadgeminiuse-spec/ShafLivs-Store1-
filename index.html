@@ -2400,7 +2400,7 @@ function route(){
 }
 var stopDetailPhotoMotion=null;
 function wireDetailPhotoMotion(main,media,name,thumbs){
-  var TURN=3500,cur=0,manual=false,hover=false,oneShot=false,visible=!("IntersectionObserver" in window),timer=0,anim=null,dead=false,colour="",swipeStart=null,swipeClickUntil=0;
+  var TURN=3500,cur=0,manual=!!media[0]?.look,hover=false,oneShot=false,visible=!("IntersectionObserver" in window),timer=0,anim=null,dead=false,colour="",swipeStart=null,swipeClickUntil=0;
   var pref=window.matchMedia("(prefers-reduced-motion: reduce)"),abort=new AbortController(),opts={signal:abort.signal},observer;
   var pending=new Map(),failed=new Set();
   var play=document.createElement("button");play.type="button";play.className="sl-photo-play";main.append(play);
