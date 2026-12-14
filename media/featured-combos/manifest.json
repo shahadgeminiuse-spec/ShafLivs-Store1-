@@ -16,6 +16,26 @@
     "9bdc0944-19dc-471f-8429-662daf8084c5": {
       "signature": "BLT-02-DBR:1|PT05-BGE-32:1|SH04-WIN-L:1|WCH-01-TAN:1|WLT-01-MBR:1",
       "cover": "/media/featured-combos/cb-000020-ai-v1.webp"
+    },
+    "319f19a2-a7e6-45c5-bc6f-21ef40085823": {
+      "signature": "BLT-01-BLK:1|JN01-CHG-32:1|SH07-NVY-L:1|WCH-08-RNV:1|WLT-02-BLK:1",
+      "cover": "/media/featured-combos/cb-000024-ai-v1.webp"
+    },
+    "c9908592-f2a3-4a7d-b225-479428a019ac": {
+      "signature": "BLT-01-BLK:1|JN01-CHG-30:1|SH03-SND-M:1|WCH-02-EMR:1|WLT-04-DGN:1",
+      "cover": "/media/featured-combos/cb-000025-ai-v1.webp"
+    },
+    "9d5765d3-6de4-4cad-b1cf-300cff06fc10": {
+      "signature": "BLT-01-BLK:1|JN01-CHG-34:1|SH02-CHC-XL:1|WCH-04-BLK:1|WLT-03-CHB:1",
+      "cover": "/media/featured-combos/cb-000026-ai-v1.webp"
+    },
+    "d11a0c28-118e-495c-a224-515528a86d75": {
+      "signature": "BLT-01-BLK:1|PT01-NVY-34:1|SH13-IVO-L:1|WCH-03-TEL:1|WLT-01-MBR:1",
+      "cover": "/media/featured-combos/cb-000027-ai-v1.webp"
+    },
+    "45172e91-dbb3-4f5d-aa33-1f0b427aa865": {
+      "signature": "BLT-01-BLK:1|PT04-LGY-32:1|SH01-TEL-L:1|WCH-05-ICE:1|WLT-01-BLK:1",
+      "cover": "/media/featured-combos/cb-000028-ai-v2.webp"
     }
   }
 }

@@ -1075,7 +1075,14 @@ html:not(.sl-app-boot) #app .sl-pdp-more-grid{display:grid;grid-template-columns
 #slComboPreviewGrid img,#slComboPreviewGrid .sl-combo-blank{width:100%;height:112px;object-fit:contain}
 @media(min-width:700px){.sl-combo-sheet{inset:0;margin:auto;border-radius:20px}}
 </style>
-</head>
+<style id="sl-combo-portrait">
+html:not(.sl-app-boot) #app .ctile figure.combo-collage:has(>img.sl-combo-ai-visual){
+ aspect-ratio:4/5!important;height:auto!important;width:100%;min-height:0;
+}
+html:not(.sl-app-boot) #app .ctile figure.combo-collage>img.sl-combo-ai-visual{
+ width:100%;height:100%;display:block;object-fit:cover!important;object-position:center;
+}
+</style></head>
 <body>
 <header class="nav" id="nav"><div class="sl-promise"><span><b>●</b> Rayakottai pickup</span><b>·</b><span>Cash on delivery</span></div><div class="wrap">
   <div class="store-brand-group"><button type="button" class="store-nav-back" data-back id="storeNavBack" aria-label="Back to previous page" hidden><span aria-hidden="true">←</span><span>Back</span></button><a class="brand" href="#/" aria-label="ShafLivs home">SHAFLIVS</a></div>
@@ -1705,7 +1712,7 @@ function comboTile(c,i,compact){
     return u?{url:u,name:p.name}:null;
   }).filter(Boolean).slice(0,3);
   var ai=slComboStudioAsset(c),scene=ai||slComboSceneAsset(c),lead=scene?.cover||c.cover;
-  var visual=lead?slDisplayImg(lead,(ai?"AI studio preview: ":"")+c.name,"",compact===true,scene&&c.cover):pics.length?'<div class="sl-component-photos">'+pics.map(function(x){return slDisplayImg(x.url,x.name,"",compact===true)}).join("")+'</div>':'<div class="ph">See included products</div>';
+  var visual=lead?slDisplayImg(lead,(ai?"AI studio preview: ":"")+c.name,ai?"sl-combo-ai-visual":"",compact===true,scene&&c.cover):pics.length?'<div class="sl-component-photos">'+pics.map(function(x){return slDisplayImg(x.url,x.name,"",compact===true)}).join("")+'</div>':'<div class="ph">See included products</div>';
   if(compact===true){
    var discount=c.selling_price>0&&c.mrp>c.selling_price?Math.round((1-c.selling_price/c.mrp)*100):0;
    var summary=ordered.slice(0,2).map(function(x){return x.product.category?.name||x.product.name}).join(" · ");
