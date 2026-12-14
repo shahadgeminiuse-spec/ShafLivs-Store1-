@@ -8222,10 +8222,12 @@ window.fetchNormalizedProducts = async function (activeOnly) {
 
   // Keep the existing authenticated Admin data path unchanged.
   if (!activeOnly) {
-    const result = await db.from('products')
-      .select('*,categories(name),product_variants(id,sku,barcode,size,color,selling_price,mrp,gst_rate,hsn_code,is_active,variant_costs(purchase_cost,minimum_selling_price),stock_levels(quantity)),product_images(image_url,is_primary,position),product_details(highlights,fabric,wash_care,description_ta,description_ta_source),product_showcase_videos(id,video_url,poster_url,duration_seconds,position)')
+    const readProducts = images => db.from('products')
+      .select('*,categories(name),product_variants(id,sku,barcode,size,color,selling_price,mrp,gst_rate,hsn_code,is_active,variant_costs(purchase_cost,minimum_selling_price),stock_levels(quantity)),product_images(' + images + '),product_details(highlights,fabric,wash_care,description_ta,description_ta_source),product_showcase_videos(id,video_url,poster_url,duration_seconds,position)')
       .order('created_at', { ascending: false });
-
+    const fields = 'image_url,is_primary,position';
+    let result = await readProducts(fields + ',product_image_colors(color)');
+    if (result.error) result = await readProducts(fields);
     if (result.error) throw result.error;
     return (result.data || []).map(normalizeProduct);
   }
@@ -9300,15 +9302,24 @@ body:has(.shaf-ref-app) #sl-dashboard-mascot{display:none}
 #adminContent .sl-bank-catalog-ref-public-prices del { opacity:.75;font-size:.82rem }
 #adminContent .sl-bank-catalog-ref-public-prices span { background:#fff0cc;color:#573b05;padding:2px 7px;border-radius:10px;font-weight:750;font-size:.7rem }
 #adminContent .sl-bank-catalog-ref-public-prices span:empty { display:none }
-#adminContent .sl-bank-catalog-ref-choices { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:310px;overflow:auto;overscroll-behavior:contain;padding:0 4px 4px 0 }
-#adminContent .sl-bank-catalog-ref-choice { display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0;padding:8px;background:#f8faff;border:1px solid #e0e8f3;border-radius:9px }
+#adminContent .sl-bank-catalog-ref-choices { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:min(54dvh,540px);overflow:auto;overscroll-behavior:contain;padding:0 4px 4px 0 }
+#adminContent .sl-bank-catalog-ref-choice { display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:8px;min-width:0;padding:8px;background:#f8faff;border:1px solid #e0e8f3;border-radius:9px }
 #adminContent .sl-bank-catalog-ref-choice[hidden] { display:none }
 #adminContent .sl-bank-catalog-ref-pick { display:flex;align-items:center;gap:7px;flex:1 1 auto;min-width:0;cursor:pointer }
 #adminContent .sl-bank-catalog-ref-pick input[type=checkbox] { width:auto;flex-shrink:0;accent-color:#2362d6 }
 #adminContent .sl-bank-catalog-ref-pick strong,#adminContent .sl-bank-catalog-ref-pick small { display:block;overflow-wrap:anywhere }
 #adminContent .sl-bank-catalog-ref-pick small { color:#516175;font-size:.7rem }
-#adminContent .sl-bank-catalog-ref-qty { display:grid;gap:2px;justify-items:center;color:#516175;font-size:.7rem }
-#adminContent .sl-bank-catalog-ref-qty input { max-width:63px;text-align:center }
+#adminContent .sl-bank-catalog-ref-choice:has(input:checked) { box-shadow:inset 0 0 0 2px var(--bt-accent,#2362d6) }
+#adminContent .sl-bank-catalog-ref-choice .sl-bank-catalog-ref-pick { margin:0;position:relative;display:grid;grid-template-columns:clamp(74px,22vw,96px) minmax(0,1fr);gap:10px }
+#adminContent .sl-bank-catalog-ref-pick input[type=checkbox] { position:absolute;top:3px;left:3px;margin:0;width:20px;height:20px;z-index:1 }
+#adminContent .sl-combo-photo { display:grid;place-items:center;position:relative;aspect-ratio:1;background:#eef2f6;color:#455469;font-size:12px;border-radius:8px;overflow:hidden }
+#adminContent .sl-combo-photo img { position:absolute;inset:0;width:100%;height:100%;object-fit:contain }
+#adminContent .sl-combo-photo span { position:absolute;bottom:0;right:0;padding:2px 5px;background:#172334dc;color:white;border-radius:4px;font-size:11px }
+#adminContent .sl-bank-catalog-ref-qty { display:flex;align-items:center;justify-content:flex-end;gap:4px;font-size:14px;font-variant-numeric:tabular-nums }
+#adminContent .sl-bank-catalog-ref-qty strong { margin-right:auto }
+#adminContent .sl-bank-catalog-ref-qty button { width:44px;min-width:44px;height:44px;padding:0;border-radius:10px;font-size:22px;touch-action:manipulation;cursor:pointer;background:var(--bt-button,#235aac);color:var(--bt-button-fg,white);border:0 }
+#adminContent .sl-bank-catalog-ref-qty button:disabled { opacity:.4;cursor:default }
+#adminContent .sl-bank-catalog-ref-qty [aria-live] { min-width:30px;text-align:center;font-weight:700 }
 #adminContent .sl-bank-catalog-ref-actions { display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;grid-column:1/-1 }
 #adminContent .sl-bank-catalog-ref-actions #productSaveMsg { flex:1 1 100%;text-align:right;margin:0 }
 @media(max-width:600px) {
@@ -10028,20 +10039,58 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
         search.setAttribute('aria-label','Find a combo component variant');
         search.addEventListener('keydown',e => {if(e.key==='Enter') e.preventDefault();});
         const pills = [];
+        const catalog = new Map(adminProducts.flatMap(p => p.variants.map(v => [String(v.id),{p,v}])));
         for (const row of table.querySelectorAll('tbody tr')) {
           const cells = row.cells;
           const pick = row.querySelector('[data-combo-variant]');
           const quantity = row.querySelector('input[type="number"]');
           if (!pick || !quantity || cells.length < 5) continue;
           const name = Array.from(cells[1].childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent).join(' ').trim();
-          const detail = [cells[1].querySelector('small')?.textContent,cells[2].textContent,'Stock '+cells[3].textContent].filter(Boolean).join(' · ');
+          const detail = [cells[1].querySelector('small')?.textContent.replace(' · No barcode',''),cells[2].textContent].filter(Boolean).join(' · ');
           const card = el('div','sl-bank-catalog-ref-choice');
           const item = el('label','sl-bank-catalog-ref-pick');
           const text = el('span');
           text.append(el('strong','',name || 'Product variant'),el('small','',detail));
-          item.append(pick,text);
-          const qty = el('label','sl-bank-catalog-ref-qty','Qty');
-          qty.append(quantity);
+          const {p,v} = catalog.get(pick.dataset.comboVariant) || {};
+          const key = sfColourKey(v?.color);
+          const photos = (p?.product_images || []).filter(x => x.image_url).sort((a,b) =>
+            Number(!!b.is_primary)-Number(!!a.is_primary) || (a.position||0)-(b.position||0));
+          const match = key && photos.find(x => x.product_image_colors?.some(t => sfColourKey(t.color)===key));
+          const photo = el('span','sl-combo-photo');
+          const src = match?.image_url || p?.image_url;
+          if (src && /^https:\/\//i.test(src)) {
+            const img = el('img');
+            img.loading='lazy';
+            img.decoding='async';
+            img.alt='';
+            img.onerror=()=>{photo.textContent='No photo';};
+            photo.append(img);
+            if (!match && new Set(p.variants.map(x=>sfColourKey(x.color))).size>1) photo.append(el('span','','Cover'));
+            img.src=src;
+          } else photo.textContent='No photo';
+          item.append(pick,photo,text);
+          const qty = el('div','sl-bank-catalog-ref-qty');
+          quantity.type='hidden';
+          const count = el('span');
+          count.setAttribute('aria-live','polite');
+          const sync = () => {
+            count.textContent = quantity.value;
+            minus.disabled = !pick.checked || Number(quantity.value)<=1;
+          };
+          const step = delta => {
+            if (!pick.checked) { pick.click(); return; }
+            quantity.value = String(Math.max(1,Number(quantity.value)+delta));
+            toggleComboVariant(pick.dataset.comboVariant,true);
+            sync();
+            quantity.dispatchEvent(new Event('input',{bubbles:true}));
+          };
+          const minus = button('','−',()=>step(-1));
+          const plus = button('','+',()=>step(1));
+          minus.setAttribute('aria-label','Decrease quantity for '+detail);
+          plus.setAttribute('aria-label','Add '+detail);
+          pick.addEventListener('change',sync);
+          sync();
+          qty.append(el('strong','','Stock '+cells[3].textContent),quantity,'Qty',minus,count,plus);
           card.append(item,qty);
           list.append(card);
           pills.push({card,text:(name+' '+detail).toLowerCase()});
