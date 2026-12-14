@@ -1684,10 +1684,10 @@ function slHomeRailFrame(id,label,classes,html){
  '<div class="'+classes+' sl-home-rail" id="'+id+'" role="region" aria-label="'+esc(label)+'" tabindex="0" data-lenis-prevent>'+html+'</div></div>';
 }
 function slWireHomeRails(root){
- $(".sl-rail-wrap",root).forEach(function(wrap){
+ root.querySelectorAll(".sl-rail-wrap").forEach(function(wrap){
   if(wrap.dataset.arrowsBound)return;
   wrap.dataset.arrowsBound="1";
-  var rail=$(".sl-home-rail",wrap),bar=$(".sl-rail-tools",wrap),buttons=$("[data-sl-rail-dir]",wrap);
+  var rail=$(".sl-home-rail",wrap),bar=$(".sl-rail-tools",wrap),buttons=wrap.querySelectorAll("[data-sl-rail-dir]");
   function sync(){
    var end=rail.scrollWidth-rail.clientWidth;
    bar.hidden=end<3;
@@ -1706,7 +1706,7 @@ function slWireHomeRails(root){
   requestAnimationFrame(sync);
  });
 }
-window.addEventListener("resize",function(){$(".sl-rail-wrap",app).forEach(function(w){w.slRailSync?.()})},{passive:true});
+window.addEventListener("resize",function(){app.querySelectorAll(".sl-rail-wrap").forEach(function(w){w.slRailSync?.()})},{passive:true});
 function slHomeResults(sel){
  var ps=sel.rows;
  if(!ps.length)return sel.cat?'<div class="note"><b>No products in this category right now</b><button class="link" type="button" data-sl-clear-home>Show all products</button></div>':emptyBox("New products are on the way","We’re adding new stock. Check back soon or ask us on WhatsApp.");
