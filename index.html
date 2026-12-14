@@ -7023,9 +7023,9 @@ async function renderComboBuilder(root,editId=null){
  let comboMedia=[];
  if(editing?.id){const {data:mediaRows,error:mediaErr}=await db.from('combo_kit_media').select('id,media_type,media_url,storage_path,position,alt_text,is_cover').eq('combo_kit_id',editing.id).order('position',{ascending:true});if(mediaErr){root.innerHTML=adminHead('Combo Products')+panel(`<p class="danger">${safeErr(mediaErr)}</p>`);return;}comboMedia=mediaRows||[];}
  comboSelectedVariants=new Map((editing?.combo_kit_items||[]).map(i=>[i.variant_id,Number(i.quantity)]));
- const productRows=adminProducts.flatMap(p=>p.variants.map(v=>({p,v}))).map(({p,v})=>{const selected=comboSelectedVariants.has(v.id);const qty=selected?comboSelectedVariants.get(v.id):1;return `<tr><td><input type="checkbox" data-kit-slot="${slKitSlot(p)||''}" data-combo-variant="${v.id}" ${selected?'checked':''} onchange="toggleComboVariant('${v.id}',this.checked)"></td><td>${esc(p.name)}<br><small>${esc(v.sku||'No SKU')} · ${esc(v.barcode||'No barcode')}</small></td><td>${esc([v.size,v.color].filter(Boolean).join(' / ')||'Default')}</td><td>${Number(v.stock_quantity||0)}</td><td><input type="number" id="comboQty-${v.id}" min="1" value="${qty}" style="width:76px" ${selected?'':'disabled'}></td></tr>`;}).join('');
+ const productRows=adminProducts.flatMap(p=>p.variants.map(v=>({p,v}))).filter(({p,v})=>comboSelectedVariants.has(v.id)||(p.status==='active' && v.is_active!==false)).map(({p,v})=>{const selected=comboSelectedVariants.has(v.id);const qty=selected?comboSelectedVariants.get(v.id):1;return `<tr><td><input type="checkbox" data-kit-slot="${slKitSlot(p)||''}" data-combo-variant="${v.id}" ${selected?'checked':''} onchange="toggleComboVariant('${v.id}',this.checked)"></td><td>${esc(p.name)}<br><small>${esc(v.sku||'No SKU')} · ${esc(v.barcode||'No barcode')}</small></td><td>${esc([v.size,v.color].filter(Boolean).join(' / ')||'Default')}</td><td>${Number(v.stock_quantity||0)}</td><td><input type="number" id="comboQty-${v.id}" min="1" value="${qty}" style="width:76px" ${selected?'':'disabled'}></td></tr>`;}).join('');
  root.innerHTML=adminHead('Combo Products',`<button class="btn outline" onclick="adminPage('combo')">↻ Refresh</button>`)+
- panel(`<form id="sfComboCoverForm" class="form-grid" onsubmit="saveComboKit(event)"><input type="hidden" name="combo_id" value="${editing?.id||''}"><div class="field"><label>Combo name *</label><input name="name" required value="${esc(editing?.name||'')}" placeholder="Example: Family Fashion Combo"></div><div class="field"><label>Combo selling price (₹) *</label><input name="selling_price" type="number" min="0.01" step="0.01" required value="${editing?.selling_price??''}"></div><div class="field"><label>Combo MRP (₹)</label><input name="mrp" type="number" min="0" step="0.01" value="${editing?.mrp??''}" placeholder="Optional, must be ≥ selling price"></div><div class="field"><label>Black gift box purchase cost (₹)</label><input name="box_cost" type="number" min="0" step="0.01" required value="${esc(boxMeta.box_cost)}" ${boxMetaFailed?'disabled':''}></div><div class="field"><label>Empty gift box weight (grams)</label><input name="box_weight_g" type="number" min="0" step="1" value="${esc(boxMeta.box_weight_g??'')}" placeholder="e.g. 450" ${boxMetaFailed?'disabled':''}></div><div class="field full"><small class="muted">Box cost is included in estimated combo profit; weight is the empty box only, not the packed parcel weight. Stored privately for Admin.</small></div><div class="field full"><label>Description</label><textarea name="description">${esc(editing?.description||'')}</textarea></div><div class="field full"><label>Combo-only photos & videos</label><input id="comboMediaFiles" name="combo_media_files" type="file" accept="image/*,video/*" multiple><div id="comboMediaPreview" class="media-preview-grid" style="margin-top:8px"></div><small class="muted">Pick “Use as cover” for the storefront. Remaining photos and videos stay in the gallery. Images up to 5 MB; videos up to 100 MB.</small></div><div class="field full"><label>Select / update product variants and quantities</label><p class="muted">You can replace, add or remove product variants and change quantities. Changes apply to future combo bills only; previous bills keep their original item snapshots. Current stock is shown, and a combo is sellable only when all component quantities are available.</p><div class="table-wrap"><table class="data-table"><thead><tr><th>Include</th><th>Product / SKU / Barcode</th><th>Variant</th><th>Available</th><th>Qty in combo</th></tr></thead><tbody>${productRows||tableEmpty(5)}</tbody></table></div></div><div class="field full"><button class="btn">${editing?'Save combo changes':'Save & publish combo'}</button> ${editing?`<button type="button" class="btn outline" onclick="adminPage('combo')">Cancel edit</button>`:''}</div></form>`)+
+ panel(`<form id="sfComboCoverForm" novalidate class="form-grid" onsubmit="saveComboKit(event)"><input type="hidden" name="combo_id" value="${editing?.id||''}"><div class="field"><label>Combo name *</label><input name="name" required value="${esc(editing?.name||'')}" placeholder="Example: Family Fashion Combo"></div><div class="field"><label>Combo selling price (₹) *</label><input name="selling_price" type="number" min="0.01" step="0.01" required value="${editing?.selling_price??''}"></div><div class="field"><label>Combo MRP (₹)</label><input name="mrp" type="number" min="0" step="0.01" value="${editing?.mrp??''}" placeholder="Optional, must be ≥ selling price"></div><div class="field"><label>Black gift box purchase cost (₹)</label><input name="box_cost" type="number" min="0" step="0.01" required value="${esc(boxMeta.box_cost)}" ${boxMetaFailed?'disabled':''}></div><div class="field"><label>Empty gift box weight (grams)</label><input name="box_weight_g" type="number" min="0" step="1" value="${esc(boxMeta.box_weight_g??'')}" placeholder="e.g. 450" ${boxMetaFailed?'disabled':''}></div><div class="field full"><small class="muted">Box cost is included in estimated combo profit; weight is the empty box only, not the packed parcel weight. Stored privately for Admin.</small></div><div class="field full"><label>Description</label><textarea name="description">${esc(editing?.description||'')}</textarea></div><div class="field full"><label>Combo-only photos & videos</label><input id="comboMediaFiles" name="combo_media_files" type="file" accept="image/*,video/*" multiple><div id="comboMediaPreview" class="media-preview-grid" style="margin-top:8px"></div><small class="muted">Pick “Use as cover” for the storefront. Remaining photos and videos stay in the gallery. Images up to 5 MB; videos up to 100 MB.</small></div><div class="field full"><label>Select / update product variants and quantities</label><p class="muted">You can replace, add or remove product variants and change quantities. Changes apply to future combo bills only; previous bills keep their original item snapshots. Current stock is shown, and a combo is sellable only when all component quantities are available.</p><div class="table-wrap"><table class="data-table"><thead><tr><th>Include</th><th>Product / SKU / Barcode</th><th>Variant</th><th>Available</th><th>Qty in combo</th></tr></thead><tbody>${productRows||tableEmpty(5)}</tbody></table></div></div><div class="field full"><div role="status" aria-live="polite" id="slKitFeedback" style="flex:1 0 100%;width:100%;font-weight:600;overflow-wrap:anywhere"></div><button type="submit" id="slKitSubmit" class="btn">${editing?'Save combo changes':'Save & publish combo'}</button> ${editing?`<button type="button" class="btn outline" onclick="adminPage('combo')">Cancel edit</button>`:''}</div></form>`)+
  refComboCards(existing||[]);
  sfCoverMount(root.querySelector("#sfComboCoverForm"),"combo",editing?.id||null,comboMedia);
 }
@@ -7282,10 +7282,77 @@ async function renderProfit(root){root.innerHTML=adminHead('Profit & Loss','<but
  }catch(e){root.innerHTML=adminHead('Profit & Loss')+panel(`<p class="danger">${safeErr(e)}</p>`);}}
 
 // Combo MRP: write the new column separately while keeping the original atomic combo RPC.
-async function saveComboKit(ev){ev.preventDefault();const form=ev.target;if(form.dataset.saving==='1')return;const fd=new FormData(form),comboId=String(fd.get('combo_id')||'').trim()||null,name=String(fd.get('name')||'').trim(),selling=Number(fd.get('selling_price')),mrp=fd.get('mrp')===''?null:Number(fd.get('mrp')),description=String(fd.get('description')||'').trim(),mediaFiles=[...(fd.getAll('combo_media_files')||[])].filter(x=>x instanceof File&&x.size);const {picks,missing,valid}=slKitSelection(form);
-if(!valid)return toast(missing.length?'Select: '+missing.join(', '):'Select one variant per category, five in total.');
-const ids=picks.map(input=>input.dataset.comboVariant);
-if(!name)return toast('Enter a combo name.');if(!Number.isFinite(selling)||selling<=0||(mrp!==null&&(!Number.isFinite(mrp)||mrp<selling)))return toast('Enter a valid MRP equal to or higher than the combo selling price.');const items=ids.map(id=>({variant_id:id,quantity:Math.max(1,Number(document.getElementById('comboQty-'+id)?.value||comboSelectedVariants.get(id)||1))}));try{form.dataset.saving='1';const cover=sfCoverRead(form);const {data,error}=await db.rpc('admin_save_combo_kit',{p_combo_id:comboId,p_name:name,p_description:description||null,p_selling_price:selling,p_items:items});if(error)throw error;const savedId=data?.combo_id||data?.id||comboId;if(!savedId)throw new Error('Combo saved but ID was not returned; reopen it to add MRP/media.');const {error:mrpErr}=await db.from('combo_kits').update({mrp}).eq('id',savedId);if(mrpErr)throw mrpErr;let boxSaveError=null;if(fd.has('box_cost')){const cost=Number(fd.get('box_cost')),weight=fd.get('box_weight_g')===''?null:Number(fd.get('box_weight_g'));if(!Number.isFinite(cost)||cost<0||(weight!==null&&(!Number.isFinite(weight)||weight<0)))boxSaveError='Invalid box cost or weight';else{const br=await db.from('app_settings').upsert({key:'combo_packaging_'+savedId,value:{box_cost:cost,box_weight_g:weight},updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:'key'});if(br.error)boxSaveError=br.error.message;}}const added=mediaFiles.length?await uploadComboMedia(savedId,mediaFiles,name):{};await sfCoverSave('combo',savedId,cover,added);comboSelectedVariants.clear();toast(boxSaveError?'Combo saved; box details not saved: '+boxSaveError:(comboId?'Combo updated successfully':'Combo created and published'));if(form.isConnected)await renderComboBuilder(document.getElementById('adminContent'),savedId);}catch(e){toast(e.message||String(e));}finally{delete form.dataset.saving;}}
+async function saveComboKit(ev){
+  ev.preventDefault();
+  const form=ev.target;
+  if(form.dataset.saving==='1')return;
+  const submit=form.querySelector('#slKitSubmit'), feedback=form.querySelector('#slKitFeedback');
+  const tell=message=>{
+    feedback.textContent=message;
+    feedback.scrollIntoView({block:'nearest'});
+  };
+  let savedId=null;
+  const original=submit.textContent;
+  try{
+    const {picks,missing,valid}=slKitSelection(form);
+    if(!valid)return tell(missing.length?(5-missing.length)+'/5 · இன்னும் தேர்வு செய்யவும் — '+missing.join(', '):'Choose one item per category. Remove extra items.');
+    const fd=new FormData(form), comboId=String(fd.get('combo_id')||'').trim()||null;
+    const name=String(fd.get('name')||'').trim(),description=String(fd.get('description')||'').trim();
+    const selling=Number(fd.get('selling_price')),mrp=fd.get('mrp')===''?null:Number(fd.get('mrp'));
+    if(!name)return tell('Combo name நிரப்பவும்.');
+    if(!Number.isFinite(selling)||selling<=0)return tell('Selling price ₹0-க்கு மேல் இருக்க வேண்டும்.');
+    if(mrp!==null&&(!Number.isFinite(mrp)||mrp<selling))return tell('MRP must be at least ₹'+selling+'.');
+    const invalid=[...form.elements].find(x=>x.willValidate&&!x.validity.valid);
+    if(invalid)return tell((invalid.closest('.field')?.querySelector('label')?.textContent||invalid.name)+' — '+invalid.validationMessage);
+    const mediaFiles=fd.getAll('combo_media_files').filter(x=>x instanceof File&&x.size);
+    for(const file of mediaFiles){
+      if(!/^(image|video)\//.test(file.type))return tell('Choose only images or videos.');
+      const limit=file.type.startsWith('image/')?5:100;
+      if(file.size>limit*1024*1024)return tell(file.name+' exceeds the '+limit+' MB limit.');
+    }
+    const cover=sfCoverRead(form);
+    const items=picks.map(input=>{
+      const id=input.dataset.comboVariant;
+      return {variant_id:id,quantity:Number(form.querySelector('#comboQty-'+id)?.value||1)};
+    });
+    if(items.some(x=>!Number.isSafeInteger(x.quantity)||x.quantity<1))return tell('Check product quantities.');
+    form.dataset.saving='1';
+    submit.disabled=true;
+    submit.textContent='Saving…';
+    tell('5/5 · Saving combo…');
+    const {data,error}=await db.rpc('admin_save_combo_kit',{p_combo_id:comboId,p_name:name,p_description:description||null,p_selling_price:selling,p_items:items});
+    if(error)throw error;
+    savedId=data?.combo_id||data?.id||comboId;
+    if(!savedId)throw new Error('Combo saved. Reopen it from the list to add MRP and media.');
+    form.elements.namedItem('combo_id').value=savedId;
+    const {error:mrpErr}=await db.from('combo_kits').update({mrp}).eq('id',savedId);
+    if(mrpErr)throw mrpErr;
+    if(fd.has('box_cost')){
+      const cost=Number(fd.get('box_cost')),weight=fd.get('box_weight_g')===''?null:Number(fd.get('box_weight_g'));
+      const br=await db.from('app_settings').upsert({key:'combo_packaging_'+savedId,value:{box_cost:cost,box_weight_g:weight},updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:'key'});
+      if(br.error)throw br.error;
+    }
+    if(mediaFiles.length)tell('Combo saved · Uploading media…');
+    const added=mediaFiles.length?await uploadComboMedia(savedId,mediaFiles,name):{};
+    await sfCoverSave('combo',savedId,cover,added);
+    comboSelectedVariants.clear();
+    const message=comboId?'Combo updated successfully':'Combo saved and published';
+    tell(message);
+    if(form.isConnected){
+      form.closest('dialog')?.close();
+      toast(message);
+      await renderComboBuilder(document.getElementById('adminContent'));
+    }
+  }catch(e){
+    const message=(savedId?'Combo saved. Check details in Edit combo. ':'Save failed · ')+(e.message||String(e));
+    if(form.isConnected&&(!form.closest('dialog')||form.closest('dialog').open))tell(message);
+    else toast(message);
+  }finally{
+    delete form.dataset.saving;
+    submit.disabled=false;
+    submit.textContent=savedId?'Save combo changes':original;
+  }
+}
 
 // Storefront theme preferences live in app_settings. Only the single theme row is public-readable.
 const SHOP_THEMES={"navy":{"label":"Midnight Navy","brand":"#0a1120","brand2":"#101d31","soft":"#20334e","gold":"#d2ab6b"},"obsidian":{"label":"Obsidian","brand":"#060709","brand2":"#15171a","soft":"#292e38","gold":"#d2ab6b"},"ocean":{"label":"Deep Ocean Navy","brand":"#071322","brand2":"#102c45","soft":"#254361","gold":"#d2ab6b"},"plum":{"label":"Deep Black","brand":"#08090c","brand2":"#101115","soft":"#252a33","gold":"#d2ab6b"},"cobalt":{"label":"Midnight Cobalt","brand":"#091028","brand2":"#192848","soft":"#293b64","gold":"#d2ab6b"},"storm":{"label":"Storm Grey","brand":"#16191f","brand2":"#272e39","soft":"#364253","gold":"#d2ab6b"},"emerald":{"label":"Black Steel","brand":"#0b0f14","brand2":"#131a23","soft":"#273545","gold":"#d2ab6b"},"espresso":{"label":"Black Espresso","brand":"#171210","brand2":"#30221a","soft":"#403029","gold":"#d2ab6b"},"ruby":{"label":"Blue Black","brand":"#080e1b","brand2":"#111a2c","soft":"#253451","gold":"#d2ab6b"},"gunmetal":{"label":"Gunmetal","brand":"#111a21","brand2":"#1e303c","soft":"#344650","gold":"#d2ab6b"},"lavender":{"label":"Deep Slate","brand":"#0d1118","brand2":"#161d27","soft":"#293848","gold":"#d2ab6b"},"indigo":{"label":"Ink Indigo","brand":"#0f1025","brand2":"#232241","soft":"#383759","gold":"#d2ab6b"},"gold":{"label":"Graphite Black","brand":"#0d0e10","brand2":"#15181d","soft":"#2b313b","gold":"#d2ab6b"}};
@@ -10127,7 +10194,7 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
           const progress = el('strong','full');
           progress.setAttribute('role','status');
           const summary = el('div','full sl-kit-summary');
-          const save = form.querySelector('button.btn:not([type]),button[type=submit]');
+          const feedback = form.querySelector('#slKitFeedback');
           let filter = '';
           function refreshList(){
             const q=search.value.toLowerCase().trim();
@@ -10145,7 +10212,7 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
           function renderSummary(){
             const {missing,valid}=slKitSelection(form);
             progress.textContent=(5-missing.length)+'/5 selected · '+(valid?'Ready to save':missing.length?'Add '+missing.join(', '):'Remove extra items');
-            if(save) save.disabled=!valid;
+            if(feedback && form.dataset.saving!=='1') feedback.textContent=progress.textContent;
             summary.replaceChildren();
             for(const slot of ['',...slKitSlots]){
               const selected=pills.filter(x=>x.pick.checked && x.slot===slot);
