@@ -1082,6 +1082,24 @@ html:not(.sl-app-boot) #app .ctile figure.combo-collage:has(>img.sl-combo-ai-vis
 html:not(.sl-app-boot) #app .ctile figure.combo-collage>img.sl-combo-ai-visual{
  width:100%;height:100%;display:block;object-fit:cover!important;object-position:center;
 }
+</style><style id="sl-home-native-rails">
+html:not(.sl-app-boot) #app .sl-home-rail{
+ --sl-rail-gap:8px;display:grid!important;grid-template-columns:none!important;grid-template-rows:auto!important;
+ grid-auto-flow:column;grid-auto-columns:calc((100% - var(--sl-rail-gap) - var(--sl-rail-gap))/3);
+ gap:var(--sl-rail-gap);overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;
+ scrollbar-width:thin;padding:2px 0 8px;min-width:0;max-width:100%;align-items:stretch;
+}
+html:not(.sl-app-boot) #app .sl-home-rail>*{grid-column:auto!important;grid-row:auto!important;min-width:0;scroll-snap-align:start}
+html:not(.sl-app-boot) #app .sl-home-rail>.sl-home-rail-end{
+ display:flex;flex-direction:column;min-height:104px;justify-content:center;align-items:center;text-align:center;gap:5px;
+ align-self:stretch;border:1px solid var(--line);border-radius:12px;background:var(--bg2);color:var(--text);
+ text-decoration:none;font-size:12px;padding:8px;
+}
+.sl-home-rail-end span{font-size:20px}
+.sl-home-rail-end small{font-size:10px;color:var(--text2)}
+.sl-cat-combo{object-fit:cover}
+#galMain .sl-gallery-window{touch-action:pan-y pinch-zoom}
+@media(min-width:900px){html:not(.sl-app-boot) #app .sl-home-rail{--sl-rail-gap:12px;grid-auto-columns:calc((100% - 4 * var(--sl-rail-gap))/5)}}
 </style></head>
 <body>
 <header class="nav" id="nav"><div class="sl-promise"><span><b>●</b> Rayakottai pickup</span><b>·</b><span>Cash on delivery</span></div><div class="wrap">
@@ -1540,7 +1558,7 @@ function slHeart(p){return '<button type="button" class="sl-fav" data-sl-fav="'+
 function slDiscount(p){return p.mrp>p.price&&p.price>0?Math.round(100*(1-p.price/p.mrp)):0}
 function slHomeTiles(ps){
  var rows=ps.slice();if(slSort!=="featured")rows.sort(function(a,b){return Number(!a.stock)-Number(!b.stock)||(slSort==="price_asc"?a.price-b.price:slSort==="price_desc"?b.price-a.price:slDiscount(b)-slDiscount(a))});
- return catalogHomeSlice(rows,15).map(function(p,i){return tile(p,i,true)}).join("");
+ return catalogHomeSlice(rows,6).map(function(p,i){return tile(p,i,true)}).join("");
 }
 function slSavedPage(){
  var rows=state.products.filter(function(p){return p.status==="active"&&slFav.has(p.id)});
@@ -1644,19 +1662,25 @@ function slHomeSelection(){
  return {cat:cat,rows:cat?rows.filter(function(p){return p.category_id===cat.id}):rows};
 }
 function slHomeTitle(sel){return esc(sel.cat?sel.cat.name:"Products")+' <span class="sl-total">('+sel.rows.length+')</span>'}
+function slHomeRailEnd(href,label,count){
+ return '<a class="sl-home-rail-end" href="'+esc(href)+'"><span aria-hidden="true">→</span><strong>'+esc(label)+'</strong><small>'+esc(count)+'</small></a>';
+}
 function slHomeResults(sel){
  var ps=sel.rows;
  if(!ps.length)return sel.cat?'<div class="note"><b>No products in this category right now</b><button class="link" type="button" data-sl-clear-home>Show all products</button></div>':emptyBox("New products are on the way","We’re adding new stock. Check back soon or ask us on WhatsApp.");
- return '<div class="grid" id="slHomeGrid">'+slHomeTiles(ps)+'</div>'+
-  (ps.length>15?'<p style="text-align:center;margin:12px 0 0"><a class="btn outline sm" href="#/shop'+(sel.cat?'/'+encodeURIComponent(sel.cat.slug||sel.cat.id):'')+'">See all '+ps.length+' products</a></p>':'');
+ var href='#/shop'+(sel.cat?'/'+encodeURIComponent(sel.cat.slug||sel.cat.id):'');
+ return '<div class="grid sl-home-rail" id="slHomeGrid" role="region" aria-label="Swipe through products" tabindex="0" data-lenis-prevent>'+slHomeTiles(ps)+slHomeRailEnd(href,"View all",ps.length+" products")+'</div>';
 }
 function slCats(cats,ps){
  var copy={shirt:"Solids, textures & checks",pant:"Formal, casual & denim",belt:"Straps & buckles",watch:"Wristwear",wallet:"Everyday essentials",perfume:"Fragrance"};
  var all='<button type="button" class="cat" data-sl-home-cat="" aria-controls="slHomeResults" aria-pressed="'+!slHomeCurrentCategory()+'"><span class="ic"><img src="'+esc(slGeminiEssentials)+'" alt=""></span><span class="sl-cat-meta"><small>All Items</small><em>Full catalog</em></span><span class="sl-cat-count">'+ps.length+'</span></button>';
- return all+cats.map(function(c,i){
+ var kit=state.combos.find(function(c){return slComboStudioAsset(c)||c.cover;});
+ var comboPic=kit?(slComboStudioAsset(kit)?.cover||kit.cover):slGeminiCombo;
+ var combo='<a class="cat" href="#/combos"><span class="ic">'+slDisplayImg(comboPic,"","sl-cat-combo",true)+'</span><span class="sl-cat-meta"><small>Combos</small><em>5-in-1 gift boxes</em></span><span class="sl-cat-count">'+state.combos.length+'</span></a>';
+ return all+combo+cats.map(function(c,i){
   var n=String(c.name||c.slug||"").toLowerCase(),k=Object.keys(copy).find(function(t){return n.includes(t)});
   var choices=ps.filter(function(p){return p.category_id===c.id&&slDisplayPhoto(p)}),sample=choices.find(function(p){return slFullStudioCover(p)})||choices.find(function(p){return sfStudioCoverFor(p)})||choices[0],img=sample?slDisplayPhoto(sample):fixedCatIcon(c);
-  return '<button type="button" class="cat" '+(i>=5?(slHomeExpanded?'data-sl-extra':'hidden data-sl-extra'):'')+' data-sl-home-cat="'+esc(c.id)+'" aria-controls="slHomeResults" aria-pressed="'+(slHomeCategory===String(c.id))+'"><span class="ic">'+slDisplayImg(img,"",sample?"":"sl-cat-art",true,sample&&sample.cover)+'</span><span class="sl-cat-meta"><small>'+esc(c.name)+'</small><em>'+esc(copy[k]||"Explore collection")+'</em></span><span class="sl-cat-count">'+ps.filter(function(p){return p.category_id===c.id}).length+'</span></button>';
+  return '<button type="button" class="cat" '+(i>=4?(slHomeExpanded?'data-sl-extra':'hidden data-sl-extra'):'')+' data-sl-home-cat="'+esc(c.id)+'" aria-controls="slHomeResults" aria-pressed="'+(slHomeCategory===String(c.id))+'"><span class="ic">'+slDisplayImg(img,"",sample?"":"sl-cat-art",true,sample&&sample.cover)+'</span><span class="sl-cat-meta"><small>'+esc(c.name)+'</small><em>'+esc(copy[k]||"Explore collection")+'</em></span><span class="sl-cat-count">'+ps.filter(function(p){return p.category_id===c.id}).length+'</span></button>';
  }).join("");
 }
 function home(){
@@ -1676,9 +1700,9 @@ function home(){
     (slides.length>1?'<div class="dots" role="group" aria-label="Featured collections">'+slides.map(function(sl,i){return '<button type="button" class="'+(i===0?'on':'')+'" aria-label="'+esc(sl.title)+'" aria-pressed="'+(i===0)+'"><span></span></button>'}).join("")+'</div>':'')+
   '</section>';
   // 1) Fixed crisp category icons (3x2 grid)
-  var catsSec='<section class="sec home-categories"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Browse</p><h2>Categories</h2></div>'+(cats.length>5?'<button type="button" class="link" id="slCatMore" aria-expanded="'+slHomeExpanded+'" aria-controls="slCats">'+(slHomeExpanded?'View Less ↑':'View More ›')+'</button>':'')+'</div><div class="cats" id="slCats">'+slCats(cats,ps)+'</div></div></section>';
+  var catsSec='<section class="sec home-categories"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Browse</p><h2>Categories</h2></div>'+(cats.length>4?'<button type="button" class="link" id="slCatMore" aria-expanded="'+slHomeExpanded+'" aria-controls="slCats">'+(slHomeExpanded?'View Less ↑':'View More ›')+'</button>':'')+'</div><div class="cats" id="slCats">'+slCats(cats,ps)+'</div></div></section>';
   // 2) Best-value combos — multi-image collage cards
-  var combos='<section class="sec home-combos"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Best value</p><h2>Combos</h2></div><a class="link" href="#/combos">View all →</a></div>'+
+  var combos='<section class="sec home-combos"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Best value</p><h2>Combos</h2></div></div>'+
     slHomeComboCards(cs,cats,ps)+
     '</div></section>';
   // 3) Mixed single products — up to five rows on mobile
@@ -1690,7 +1714,7 @@ function home(){
   return hero+catsSec+combos+products+trust+help+footer();
 }
 function slHomeComboCards(combos,cats,ps){
- var html=combos.slice(0,3).map(function(c,i){return comboTile(c,i,true)});
+ var html=combos.slice(0,6).map(function(c,i){return comboTile(c,i,true)});
  [{re:/shirt/i,label:"Shop Shirts",sub:"Explore the collection"},{re:/pant|trouser/i,label:"Shop Trousers",sub:"Find your match"},{re:/belt/i,label:"Shop Belts",sub:"Complete your look"}].forEach(function(t){
   if(html.length>=3)return;
   var cat=cats.find(function(c){return t.re.test(c.name||c.slug||"")});
@@ -1698,7 +1722,8 @@ function slHomeComboCards(combos,cats,ps){
   var eligible=ps.filter(function(p){return p.category_id===cat.id&&slDisplayPhoto(p)}),p=(t.label==="Shop Trousers"?eligible.find(function(x){return !/jeans|denim/i.test(x.name)}):null)||eligible[0];
   html.push('<article class="ctile sl-collection-link"><a class="combo-card-link" href="#/shop/'+encodeURIComponent(cat.slug||cat.id)+'"><figure class="combo-collage">'+slDisplayImg(p?slDisplayPhoto(p):fixedCatIcon(cat),"","sl-shortcut-cover",true,p&&p.cover)+'<span class="tag">Browse</span></figure><div class="info"><h3>'+esc(t.label)+'</h3><span class="sl-combo-note">'+esc(t.sub)+'</span><span class="sl-shortcut-action">View collection →</span></div></a></article>');
  });
- return html.length?'<div class="sl-combo-grid sl-home-three">'+html.join("")+'</div>':'<div class="note"><b>Our first combos are on the way</b>Meanwhile, shop single products below.</div>';
+ if(combos.length)html.push(slHomeRailEnd("#/combos","View all",combos.length+" combos"));
+ return html.length?'<div class="sl-combo-grid sl-home-three sl-home-rail" role="region" aria-label="Swipe through combos" tabindex="0" data-lenis-prevent>'+html.join("")+'</div>':'<div class="note"><b>Our first combos are on the way</b>Meanwhile, shop single products below.</div>';
 }
 function comboTile(c,i,compact){
   var ordered=c.items.slice();
@@ -2292,7 +2317,7 @@ function route(){
 }
 var stopDetailPhotoMotion=null;
 function wireDetailPhotoMotion(main,media,name,thumbs){
-  var TURN=3500,cur=0,manual=false,hover=false,oneShot=false,visible=!("IntersectionObserver" in window),timer=0,anim=null,dead=false,colour="",touchX=null;
+  var TURN=3500,cur=0,manual=false,hover=false,oneShot=false,visible=!("IntersectionObserver" in window),timer=0,anim=null,dead=false,colour="",swipeStart=null,swipeClickUntil=0;
   var pref=window.matchMedia("(prefers-reduced-motion: reduce)"),abort=new AbortController(),opts={signal:abort.signal},observer;
   var pending=new Map(),failed=new Set();
   var play=document.createElement("button");play.type="button";play.className="sl-photo-play";main.append(play);
@@ -2369,9 +2394,30 @@ function wireDetailPhotoMotion(main,media,name,thumbs){
   },opts);
   main.addEventListener("pointerenter",function(e){if(e.pointerType==="mouse"){hover=true;refresh()}},opts);
   main.addEventListener("pointerleave",function(e){if(e.pointerType==="mouse"){hover=false;refresh()}},opts);
-  main.addEventListener("touchstart",function(e){touchX=null;if(e.touches.length!==1||e.target.closest("button,video"))return;touchX=e.touches[0].clientX;pause()},{...opts,passive:true});
-  main.addEventListener("touchend",function(e){if(touchX===null)return;var dx=e.changedTouches[0].clientX-touchX;touchX=null;var xs=seq(true);if(Math.abs(dx)>45&&xs.length>1){oneShot=true;show(next(xs,dx<0?1:-1))}},{...opts,passive:true});
-  main.addEventListener("touchcancel",function(){touchX=null},{...opts,passive:true});
+  function movePhoto(dir){
+    var xs=seq(false);
+    if(xs.length<2)return false;
+    pause();oneShot=true;show(next(xs,dir));return true;
+  }
+  main.addEventListener("pointerdown",function(e){
+    if(e.pointerType!=="touch"&&e.pointerType!=="pen")return;
+    swipeClickUntil=0;
+    if(!e.isPrimary){swipeStart=null;return}
+    if(e.target.closest(".sl-gallery-window"))swipeStart={id:e.pointerId,x:e.clientX,y:e.clientY};
+  },opts);
+  main.addEventListener("pointerup",function(e){
+    var g=swipeStart;if(!g||g.id!==e.pointerId)return;swipeStart=null;
+    var dx=e.clientX-g.x,dy=e.clientY-g.y;
+    if(Math.abs(dx)>=32&&Math.abs(dx)>Math.abs(dy)*1.25&&movePhoto(dx<0?1:-1)){swipeClickUntil=Date.now()+450;}
+  },opts);
+  main.addEventListener("pointercancel",function(){swipeStart=null},opts);
+  main.addEventListener("click",function(e){
+    if(Date.now()<swipeClickUntil&&e.target.closest(".sl-gallery-window")){e.preventDefault();e.stopImmediatePropagation()}
+  },{...opts,capture:true});
+  main.addEventListener("keydown",function(e){
+    if(!e.target.closest(".sl-gallery-window")||!["ArrowLeft","ArrowRight"].includes(e.key))return;
+    if(movePhoto(e.key==="ArrowRight"?1:-1)){e.preventDefault();current()?.querySelector(".sl-gallery-window")?.focus({preventScroll:true})}
+  },opts);
   document.addEventListener("visibilitychange",refresh,opts);
   pref.addEventListener?.("change",refresh,opts);
   bind(current());
