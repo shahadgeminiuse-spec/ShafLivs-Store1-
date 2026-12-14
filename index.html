@@ -8225,7 +8225,7 @@ window.fetchNormalizedProducts = async function (activeOnly) {
     const readProducts = images => db.from('products')
       .select('*,categories(name),product_variants(id,sku,barcode,size,color,selling_price,mrp,gst_rate,hsn_code,is_active,variant_costs(purchase_cost,minimum_selling_price),stock_levels(quantity)),product_images(' + images + '),product_details(highlights,fabric,wash_care,description_ta,description_ta_source),product_showcase_videos(id,video_url,poster_url,duration_seconds,position)')
       .order('created_at', { ascending: false });
-    const fields = 'image_url,is_primary,position';
+    const fields = 'image_url,is_primary,position,created_at';
     let result = await readProducts(fields + ',product_image_colors(color)');
     if (result.error) result = await readProducts(fields);
     if (result.error) throw result.error;
@@ -10053,21 +10053,30 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
           text.append(el('strong','',name || 'Product variant'),el('small','',detail));
           const {p,v} = catalog.get(pick.dataset.comboVariant) || {};
           const key = sfColourKey(v?.color);
-          const photos = (p?.product_images || []).filter(x => x.image_url).sort((a,b) =>
-            Number(!!b.is_primary)-Number(!!a.is_primary) || (a.position||0)-(b.position||0));
-          const match = key && photos.find(x => x.product_image_colors?.some(t => sfColourKey(t.color)===key));
           const photo = el('span','sl-combo-photo');
-          const src = match?.image_url || p?.image_url;
-          if (src && /^https:\/\//i.test(src)) {
-            const img = el('img');
-            img.loading='lazy';
-            img.decoding='async';
-            img.alt='';
-            img.onerror=()=>{photo.textContent='No photo';};
-            photo.append(img);
-            if (!match && new Set(p.variants.map(x=>sfColourKey(x.color))).size>1) photo.append(el('span','','Cover'));
+          const multiple = new Set((p?.variants || []).map(x=>sfColourKey(x.color))).size>1;
+          const photos = (p?.product_images || []).filter(x=>x.image_url);
+          const tagged = x => key && x.product_image_colors?.some(t=>sfColourKey(t.color)===key);
+          const originals = photos.filter(x=>slBillOriginalUrl(x.image_url) &&
+            (tagged(x) || (!multiple && !x.product_image_colors?.length)))
+            .sort((a,b)=>(Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0) ||
+              Number(!!tagged(b))-Number(!!tagged(a)) || (a.position||0)-(b.position||0));
+          const cover = photos.find(tagged)?.image_url || p?.image_url;
+          const urls = [...new Set([...originals.map(x=>x.image_url),cover])]
+            .filter(url=>url && /^(https:\/\/|data:image\/webp;base64,)/i.test(url));
+          const img = el('img');
+          img.loading='lazy';
+          img.decoding='async';
+          img.alt='';
+          const showNext = () => {
+            const src = urls.shift();
+            if (!src) { photo.textContent='No photo'; return; }
+            if (!originals.some(x=>x.image_url===src)) photo.append(el('span','','Cover'));
             img.src=src;
-          } else photo.textContent='No photo';
+          };
+          img.onerror=showNext;
+          photo.append(img);
+          showNext();
           item.append(pick,photo,text);
           const qty = el('div','sl-bank-catalog-ref-qty');
           quantity.type='hidden';
