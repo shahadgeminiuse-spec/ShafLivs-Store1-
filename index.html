@@ -1125,16 +1125,13 @@ html:not(.sl-app-boot) #app #slHomeGrid.sl-home-product-rows{display:flex;flex-d
 .sl-part-zoom strong{font-size:clamp(8px,2vw,13px);line-height:1.05;text-align:left}
 @media(min-width:700px){.sl-part-zoom span{max-width:70px}.sl-combo-look-parts{gap:7px}}
 </style><style id="sl-customize-discovery">
-html:not(.sl-app-boot) #app .ctile>a.sl-customize-bar{margin:5px 7px 7px;padding:4px 6px;min-height:34px;box-sizing:border-box;display:flex;align-items:center;justify-content:flex-start;gap:5px;border:1px solid #bb9e58;border-radius:8px;background:#fff8e5;color:#14291e;font-size:clamp(10px,2.45vw,13px);font-weight:800;text-decoration:none;line-height:1.1;white-space:nowrap}
-#app .sl-customize-bar b{margin-left:auto;font-size:15px;font-weight:700}
-html:not(.sl-app-boot) #app>.home-combos .sl-home-three>.ctile:has(.sl-customize-bar)>.combo-card-link{flex:1;height:auto}
 .sl-customize-icon{display:inline-grid;place-items:center;flex:0 0 auto;width:20px;height:20px;border-radius:5px;background:#dbc479;color:#14291e}
-.sl-customize-bar:focus-visible,#slComboCustomize:focus-visible{outline:2px solid #936e29;outline-offset:2px}
-#slComboCustomize{display:flex;align-items:center;gap:7px;scroll-margin-top:calc(var(--navH,64px) + 18px)}
+#slComboCustomize:focus-visible{outline:2px solid #936e29;outline-offset:2px}
+#slComboCustomize{display:flex;align-items:center;gap:7px;scroll-margin-top:calc(var(--navH,64px) + 18px);border-radius:inherit}
 #slComboCustomize>span{margin-left:auto;font-size:11px}
-.sl-customize-cue{animation:slCustomizeColours 5s steps(1,end) 1}
-@keyframes slCustomizeColours{0%{background:#dbc479;color:#14291e}20%{background:#285449;color:#fff}40%{background:#82393e;color:#fff}60%{background:#34557b;color:#fff}80%{background:#684d83;color:#fff}}
-@media(prefers-reduced-motion:reduce){.sl-customize-cue{animation:none}}
+#slComboCustomize.sl-customize-cue{animation:slCustomizeBarColours 5s steps(1,end) 1}
+@keyframes slCustomizeBarColours{0%{background-color:#f4e1a8}20%{background-color:#d6ecdf}40%{background-color:#f1d7dd}60%{background-color:#d7e6fb}80%{background-color:#e8dff7}}
+@media(prefers-reduced-motion:reduce){#slComboCustomize.sl-customize-cue{animation:none}}
 </style></head>
 <body>
 <header class="nav" id="nav"><div class="sl-promise"><span><b>●</b> Rayakottai pickup</span><b>·</b><span>Cash on delivery</span></div><div class="wrap">
@@ -1798,13 +1795,10 @@ function slHomeComboCards(combos,cats,ps){
 function slCustomizeIcon(){
  return '<i class="sl-customize-icon" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h4m4 0h8M4 12h9m4 0h3M4 18h2m4 0h10"/><circle cx="10" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></i>';
 }
-function slCustomizeBar(c){
- return (c.stock||c.customizable)?'<a class="sl-customize-bar" href="#/combo/'+encodeURIComponent(c.id)+'?customize=1" aria-label="'+esc("Customize "+c.name)+'">'+slCustomizeIcon()+'<span>Customize</span><b aria-hidden="true">›</b></a>':"";
-}
 var slCustomizeObserver=null;
 function slWireCustomizeCues(){
  slCustomizeObserver?.disconnect();
- var icons=app.querySelectorAll(".sl-customize-icon");
+ var icons=app.querySelectorAll(".combo-detail-page #slComboCustomize");
  if(!icons.length||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
  if(!("IntersectionObserver" in window)){icons.forEach(function(i){i.classList.add("sl-customize-cue")});return}
  slCustomizeObserver=new IntersectionObserver(function(entries){
@@ -1828,9 +1822,9 @@ function comboTile(c,i,compact){
   if(compact===true){
    var discount=c.selling_price>0&&c.mrp>c.selling_price?Math.round((1-c.selling_price/c.mrp)*100):0;
    var summary=ordered.slice(0,2).map(function(x){return x.product.category?.name||x.product.name}).join(" · ");
-   return '<article class="ctile sl-real-combo"><a class="combo-card-link" href="#/combo/'+encodeURIComponent(c.id)+'"><figure class="combo-collage">'+visual+(c.stock?'<span class="tag">'+(discount?discount+'% OFF':c.items.length+' in 1')+'</span>':c.customizable?'<span class="tag">Customize</span>':catalogSoldBadge(c))+'</figure><div class="info"><h3>'+esc(c.name)+'</h3><span class="sl-combo-note">'+esc(summary)+'</span><div class="price">'+money(c.selling_price)+(c.mrp>c.selling_price?'<del>'+money(c.mrp)+'</del>':'')+'</div></div></a>'+slCustomizeBar(c)+'</article>';
+   return '<article class="ctile sl-real-combo"><a class="combo-card-link" href="#/combo/'+encodeURIComponent(c.id)+'"><figure class="combo-collage">'+visual+(c.stock?'<span class="tag">'+(discount?discount+'% OFF':c.items.length+' in 1')+'</span>':c.customizable?'<span class="tag">Options available</span>':catalogSoldBadge(c))+'</figure><div class="info"><h3>'+esc(c.name)+'</h3><span class="sl-combo-note">'+esc(summary)+'</span><div class="price">'+money(c.selling_price)+(c.mrp>c.selling_price?'<del>'+money(c.mrp)+'</del>':'')+'</div></div></a></article>';
   }
-  return '<article class="ctile" data-reveal style="--d:'+((i%3)*70)+'ms"><a class="combo-card-link" href="#/combo/'+encodeURIComponent(c.id)+'"><figure class="combo-collage">'+visual+(c.stock?'<span class="tag">'+c.items.length+' in 1</span>':c.customizable?'<span class="tag">Customize</span>':catalogSoldBadge(c))+'</figure><div class="info"><h3>'+esc(c.name)+'</h3><div class="price">'+money(c.selling_price)+(c.mrp>c.selling_price?'<del>'+money(c.mrp)+'</del>':'')+'</div>'+(c.customizable?'':catalogNoStock(c))+'</div></a>'+slCustomizeBar(c)+(c.customizable?'':'<div class="combo-actions"><button type="button" class="btn buy-now" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Buy Now</button><button type="button" class="btn add-secondary" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add to bag</button></div>')+'</article>';
+  return '<article class="ctile" data-reveal style="--d:'+((i%3)*70)+'ms"><a class="combo-card-link" href="#/combo/'+encodeURIComponent(c.id)+'"><figure class="combo-collage">'+visual+(c.stock?'<span class="tag">'+c.items.length+' in 1</span>':c.customizable?'<span class="tag">Options available</span>':catalogSoldBadge(c))+'</figure><div class="info"><h3>'+esc(c.name)+'</h3><div class="price">'+money(c.selling_price)+(c.mrp>c.selling_price?'<del>'+money(c.mrp)+'</del>':'')+'</div>'+(c.customizable?'':catalogNoStock(c))+'</div></a>'+(c.customizable?'':'<div class="combo-actions"><button type="button" class="btn buy-now" data-buyc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Buy Now</button><button type="button" class="btn add-secondary" data-addc="'+esc(c.id)+'" '+(c.stock?'':'disabled')+'>Add to bag</button></div>')+'</article>';
 }
 // Presentation-only covers. The original image gallery remains the source of truth.
 const sfStudioCoverByProduct=Object.freeze({
@@ -1877,7 +1871,7 @@ function sfStudioCoverFor(p){
 function tile(p,i,onHome){
   var full=slFullStudioCover(p),portrait=slStockPortrait(p),studio=sfStudioCoverFor(p),clothing=slIsClothing(p),ai=full||(slStudioRasterUrl(p.cover)?p.cover:"")||(!clothing&&portrait?portrait.replace("/portrait-covers/","/ai-portrait-covers/"):""),img=ai||(clothing?slOriginalGallery(p)[0]:slDisplayPhoto(p)),one=p.variants.length===1;
   var add=p.stock?(one?'<button class="qadd" data-quick="'+esc(p.variants[0].id)+'" data-name="'+esc(p.name)+'" aria-label="Add '+esc(p.name)+' to bag">+ Add</button>':'<a href="#/product/'+encodeURIComponent(p.slug||p.id)+'" class="qadd" aria-label="Select options for '+esc(p.name)+'">Sizes</a>'):'<button class="qadd" disabled>Sold out</button>';
-  return '<div class="tile" data-reveal style="--d:'+((i%4)*60)+'ms"><a href="#/product/'+encodeURIComponent(p.slug||p.id)+'"><figure>'+slDisplayImg(img,ai?"AI studio preview: "+p.name:p.name,ai?"sl-ai-generated-cover sl-stock-portrait sl-tile-cover":studio?"studio-cover sl-tile-cover":"sl-tile-cover",i<6,full?slOriginalGallery(p)[0]:ai?portrait:studio?(p.cover||p.images[0]):null)+(ai?'<span class="sl-ai-cover-label">AI studio preview</span>':'')+(p.stock&&p.stock<=3?'<span class="tag">Only '+p.stock+' left</span>':p.stock&&slDiscount(p)?'<span class="tag">'+slDiscount(p)+'% OFF</span>':catalogSoldBadge(p))+'</figure></a>'+slHeart(p)+'<div class="info">'+(p.category?'<span class="cat-n">'+esc(p.category.name)+'</span>':'')+'<a href="#/product/'+encodeURIComponent(p.slug||p.id)+'"><h3>'+esc(p.name)+'</h3></a><div class="row"><span class="price">'+(onHome===true?money(p.price)+(p.mrp>0?'<del>'+money(p.mrp)+'</del>':''):priceHtml(p.price,p.mrp))+'</span>'+add+'</div>'+catalogNoStock(p)+'</div></div>';
+  return '<div class="tile" data-reveal style="--d:'+((i%4)*60)+'ms"><a href="#/product/'+encodeURIComponent(p.slug||p.id)+'"><figure>'+slDisplayImg(img,ai?"AI studio preview: "+p.name:p.name,ai?"sl-ai-generated-cover sl-stock-portrait sl-tile-cover":studio?"studio-cover sl-tile-cover":"sl-tile-cover",i<6,full?slOriginalGallery(p)[0]:ai?portrait:studio?(p.cover||p.images[0]):null)+(p.stock&&p.stock<=3?'<span class="tag">Only '+p.stock+' left</span>':p.stock&&slDiscount(p)?'<span class="tag">'+slDiscount(p)+'% OFF</span>':catalogSoldBadge(p))+'</figure></a>'+slHeart(p)+'<div class="info">'+(p.category?'<span class="cat-n">'+esc(p.category.name)+'</span>':'')+'<a href="#/product/'+encodeURIComponent(p.slug||p.id)+'"><h3>'+esc(p.name)+'</h3></a><div class="row"><span class="price">'+(onHome===true?money(p.price)+(p.mrp>0?'<del>'+money(p.mrp)+'</del>':''):priceHtml(p.price,p.mrp))+'</span>'+add+'</div>'+catalogNoStock(p)+'</div></div>';
 }
 function emptyBox(h,p){return '<div class="empty"><p class="eyebrow">Coming soon</p><h2>'+esc(h)+'</h2><p>'+esc(p)+'</p><a class="btn wa" href="'+esc(waLink("Hello ShafLivs!"))+'" target="_blank" rel="noopener">Message on WhatsApp</a></div>'}
 function footer(){
@@ -2028,7 +2022,7 @@ const slModelPreviewAssets=Object.freeze({"40ff016e-e5fe-446c-8ed6-10cab11c7b0e"
 function slModelPreviewRail(p){
   const here=slModelPreviewAssets[p.id];
   if(!slIsClothing(p)||!here||here.length<2)return "";
-  return '<section aria-label="AI model previews" style="margin:14px 0 6px"><p class="eyebrow" style="margin:0 0 3px">AI model previews</p><p style="font-size:12px;margin:0 0 8px;opacity:.78">For styling only. See the original photos for exact product details.</p><div style="display:grid;grid-template-columns:repeat('+here.length+',minmax(0,120px));gap:8px">'+here.map(function(file,i){
+  return '<section aria-label="Model styling photos" style="margin:8px 0 6px"><div style="display:grid;grid-template-columns:repeat('+here.length+',minmax(0,120px));gap:8px">'+here.map(function(file,i){
     const url="/media/model-previews/"+file, label=p.name+" · AI model preview "+(i+1);
     return '<button type="button" data-sl-model-photo="'+esc(url)+'" aria-label="'+esc("Zoom "+label)+'" style="width:100%;padding:0;display:block;border:1px solid rgba(100,90,70,.25);border-radius:10px;overflow:hidden;background:#f5efe5;cursor:zoom-in"><img src="'+esc(url)+'" alt="'+esc(label)+'" width="640" height="800" loading="lazy" decoding="async" style="width:100%;height:auto;display:block;aspect-ratio:4/5;object-fit:cover"></button>';
   }).join("")+'</div></section>';
@@ -2326,17 +2320,16 @@ function slComboLookMedia(look,name){
    return '<button type="button" class="sl-part-zoom sl-part-'+x.key+'" data-sl-model-photo="'+esc(src)+'" aria-label="'+esc("Zoom "+x.label)+'"><span><img src="'+esc(thumb)+'" alt="'+esc(x.label)+'" loading="lazy" decoding="async"></span><strong>'+esc(x.label)+'</strong></button>';
  }).join("")+'</aside></div>';
 }
-function comboPage(id,customize){
+function comboPage(id){
   var c=comboById(id);if(!c)return notFound();
   var conf=slComboConfig(c,slComboEdits[id]),ai=slComboStudioAsset(c),scene=ai||slComboSceneAsset(c),originals=c.uploadedImages||[],look=slComboLook(c,ai);
   var imgs=look?[look.url].concat(originals.length?originals:uniq(look.items.map(function(x){return x.original}).filter(Boolean))):scene?.cover?[scene.cover].concat(originals):originals;
   return '<section class="page combo-detail-page store-detail-flow"><div class="wrap"><div class="pd"><div class="catalog-detail-media combo-detail-media">'+
     (imgs.length||c.videos.length?gallery(imgs,c.videos,c.name,[],[],true,look):'<div class="empty"><p>No photos uploaded for this combo yet.</p></div>')+
-    (look?'<p class="hint" style="margin:6px 0 0">AI styling preview · Tap an item to zoom. '+(originals.length?"Swipe for the original box photos.":"Swipe for original photos of the individual items.")+'</p>':ai?'<p class="hint" style="margin:6px 0 0">AI studio cover. See the original photos in this gallery for exact details.</p>':'')+
     '</div><div class="pd-copy" id="slCombo" data-combo="'+esc(id)+'"><p class="eyebrow">Combo · '+c.items.reduce(function(n,it){return n+it.quantity},0)+' pieces</p><h1>'+esc(c.name)+'</h1>'+
     '<div id="slComboPrice" class="price" aria-live="polite">'+priceHtml(conf.price,conf.changed?0:c.mrp)+'</div><p id="slComboStock" class="stock" role="status">'+(conf.stock?conf.stock+' available':'Choose in-stock items to continue.')+'</p>'+
     '<p class="eyebrow" style="margin:16px 0 8px">Included in this combo</p><div id="slComboChips" class="sl-combo-chips">'+slComboContents(c,conf)+'</div>'+
-    '<details class="sl-combo-custom"'+(customize?' open':'')+'><summary id="slComboCustomize">'+slCustomizeIcon()+'<strong>Customize combo</strong><span>Colour · Size · Replace</span></summary><ol id="slComboRows">'+slComboRows(c,conf)+'</ol><button type="button" id="slComboReset" class="sl-combo-action" '+(conf.changed?'':'hidden')+'>Reset to suggested combo</button></details>'+
+    '<details class="sl-combo-custom"><summary id="slComboCustomize">'+slCustomizeIcon()+'<strong>Customize combo</strong><span>Colour · Size · Replace</span></summary><ol id="slComboRows">'+slComboRows(c,conf)+'</ol><button type="button" id="slComboReset" class="sl-combo-action" '+(conf.changed?'':'hidden')+'>Reset to suggested combo</button></details>'+
     '<p id="slComboSelectionNotice" class="hint" '+(conf.changed?'':'hidden')+'>The gallery above shows the original combo. Open Preview to see your selections.</p>'+
     '<div class="buy-row"><button type="button" class="btn buy-now" id="slComboBuy" '+(conf.stock?'':'disabled')+'>Buy Now</button><button type="button" class="btn add-secondary" id="slComboAdd" '+(conf.stock?'':'disabled')+'>Add combo to bag</button><button type="button" class="btn add-secondary" id="slComboPreview">Preview</button><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I’m interested in the combo: "+c.name))+'" target="_blank" rel="noopener">Ask on WhatsApp</a></div>'+
     '</div></div>'+productDescription(c,true)+'</div></section>'+
@@ -2398,7 +2391,7 @@ function storeRestoreScroll(y){
   else window.scrollTo({top:y,left:0,behavior:"instant"});
 }
 function route(){
-  var h=(location.hash||"#/").replace(/^#/,""),parts=h.split("?")[0].split("/").filter(Boolean),params=new URLSearchParams(h.split("?")[1]||""),q=params.get("q")||"",customize=parts[0]==="combo"&&params.get("customize")==="1";
+  var h=(location.hash||"#/").replace(/^#/,""),parts=h.split("?")[0].split("/").filter(Boolean),params=new URLSearchParams(h.split("?")[1]||""),q=params.get("q")||"";
   if(/^(admin|\/admin|\/staff|\/insights|insights)/i.test(h)){location.reload();return}
   if(parts[0]==="cart"){location.replace("#/");openBag();return}
   if(!state.loaded){if(state.error){app.innerHTML=errorPage();$("#retry").onclick=boot}return}
@@ -2412,7 +2405,7 @@ function route(){
     case "saved":html=slSavedPage();break;
     case "product":html=productPage(decodeURIComponent(parts[1]||""));break;
     case "combos":html=combosPage();break;
-    case "combo":html=comboPage(decodeURIComponent(parts[1]||""),customize);break;
+    case "combo":html=comboPage(decodeURIComponent(parts[1]||""));break;
     case "checkout":html=checkoutPage();break;
     case "about":html=aboutPage();break;
     case "contact":html=contactPage();break;
@@ -2424,7 +2417,6 @@ function route(){
   $$("[data-tab]").forEach(function(a){a.classList.toggle("on",a.dataset.tab===(parts[0]||"home")||(a.dataset.tab==="shop"&&parts[0]==="product")||(a.dataset.tab==="combos"&&parts[0]==="combo"))});
   wire();
   storeRestoreScroll(savedScroll);
-  if(customize&&!savedScroll){var trigger=$("#slComboCustomize");if(trigger){trigger.scrollIntoView({block:"start",behavior:"instant"});trigger.focus({preventScroll:true})}}
   heroI=0;initHero();
 }
 var stopDetailPhotoMotion=null;
