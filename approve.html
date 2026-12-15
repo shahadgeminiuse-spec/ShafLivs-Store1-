@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head>
+<head><script id="shaf-inhibit-storage">(()=>{const f=window.fetch.bind(window);window.fetch=(input,init)=>{let u;try{u=new URL(typeof input==="string"||input instanceof URL?input:input.url,location.href)}catch{return f(input,init)}if((u.hostname==="epzxhhoqplxdkpgtdsjt.supabase.co"||u.hostname==="epzxhhoqplxdkpgtdsjt.storage.supabase.co")&&u.pathname.startsWith("/storage/v1/"))return Promise.resolve(new Response(JSON.stringify({error:"Admin media uploads are temporarily paused until the Cloudinary uploader is connected"}),{status:409,headers:{"Content-Type":"application/json"}}));return f(input,init)}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -34,8 +34,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const db = supabase.createClient(
-  "https://acxhrvrnemkpgzrozlqd.supabase.co",
-  "sb_publishable_PMrmFM8XhEJ8qx0CcmpfWA_U2V3RdFq"
+  "https://epzxhhoqplxdkpgtdsjt.supabase.co",
+  "sb_publishable_d9HdIMcXLTX9bUJNkEfUmQ_8SokaDDg"
 );
 const $ = (id) => document.getElementById(id);
 const say = (t) => { $("msg").textContent = t; };

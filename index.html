@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en" class="sl-booting">
-<head>
+<head><script id="shaf-inhibit-storage">(()=>{const f=window.fetch.bind(window);window.fetch=(input,init)=>{let u;try{u=new URL(typeof input==="string"||input instanceof URL?input:input.url,location.href)}catch{return f(input,init)}if((u.hostname==="epzxhhoqplxdkpgtdsjt.supabase.co"||u.hostname==="epzxhhoqplxdkpgtdsjt.storage.supabase.co")&&u.pathname.startsWith("/storage/v1/"))return Promise.resolve(new Response(JSON.stringify({error:"Admin media uploads are temporarily paused until the Cloudinary uploader is connected"}),{status:409,headers:{"Content-Type":"application/json"}}));return f(input,init)}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FAF8F5">
@@ -24,7 +24,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://acxhrvrnemkpgzrozlqd.supabase.co" crossorigin>
+<link rel="preconnect" href="https://epzxhhoqplxdkpgtdsjt.supabase.co" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/lenis@1.3.11/dist/lenis.min.js" defer></script>
 <style>
@@ -1186,8 +1186,8 @@ html:not(.sl-app-boot) #app .store-detail-flow .inside>a.sl-related-combo-promo{
 if(window.__SL_MODE!=="store") return; // admin / insights boot instead (see bottom of file)
 
 /* ===== Config ===== */
-var SUPABASE_URL="https://acxhrvrnemkpgzrozlqd.supabase.co";
-var SUPABASE_KEY="sb_publishable_PMrmFM8XhEJ8qx0CcmpfWA_U2V3RdFq"; // publishable key only — RLS protects the data
+var SUPABASE_URL="https://epzxhhoqplxdkpgtdsjt.supabase.co";
+var SUPABASE_KEY="sb_publishable_d9HdIMcXLTX9bUJNkEfUmQ_8SokaDDg"; // publishable key only — RLS protects the data
 window.__SL_SB={url:SUPABASE_URL,key:SUPABASE_KEY}; // shared with the storefront AI chat widget (publishable key only)
 var BAG_KEY="shaflivs_bag_v2";
 var HERO_MS=6500; // Gemini reference pacing
@@ -1844,38 +1844,38 @@ function comboTile(c,i,compact){
 // Presentation-only covers. The original image gallery remains the source of truth.
 const sfStudioCoverByProduct=Object.freeze({
   "a85f46f6-d498-4261-823e-7a36338fd6e3": {
-    "primary": "https://acxhrvrnemkpgzrozlqd.supabase.co/storage/v1/object/public/product-images/products/a85f46f6-d498-4261-823e-7a36338fd6e3/f07e6069-420a-4718-87d6-d0f6b3ce09b0.jpg",
-    "source": "https://acxhrvrnemkpgzrozlqd.supabase.co/storage/v1/object/public/product-images/products/a85f46f6-d498-4261-823e-7a36338fd6e3/f07e6069-420a-4718-87d6-d0f6b3ce09b0.jpg",
+    "primary": "https://res.cloudinary.com/y7synddw/image/upload/v1797302012/shaflivs-store/product-images/products/a85f46f6-d498-4261-823e-7a36338fd6e3/f07e6069-420a-4718-87d6-d0f6b3ce09b0-e2e1d9c8.webp",
+    "source": "https://res.cloudinary.com/y7synddw/image/upload/v1797302012/shaflivs-store/product-images/products/a85f46f6-d498-4261-823e-7a36338fd6e3/f07e6069-420a-4718-87d6-d0f6b3ce09b0-e2e1d9c8.webp",
     "cover": "/media/studio-covers/men-s-belt-strap-buckle-not-included.webp"
   },
   "89c2751c-26dc-4883-9381-274be34ea681": {
-    "primary": "https://acxhrvrnemkpgzrozlqd.supabase.co/storage/v1/object/public/product-images/products/89c2751c-26dc-4883-9381-274be34ea681/3ad8858c-c9e3-49b2-972e-813fc12b4c63.jpg",
-    "source": "https://acxhrvrnemkpgzrozlqd.supabase.co/storage/v1/object/public/product-images/products/89c2751c-26dc-4883-9381-274be34ea681/3ad8858c-c9e3-49b2-972e-813fc12b4c63.jpg",
+    "primary": "https://res.cloudinary.com/y7synddw/image/upload/v1797302020/shaflivs-store/product-images/products/89c2751c-26dc-4883-9381-274be34ea681/3ad8858c-c9e3-49b2-972e-813fc12b4c63-32b2e6ab.webp",
+    "source": "https://res.cloudinary.com/y7synddw/image/upload/v1797302020/shaflivs-store/product-images/products/89c2751c-26dc-4883-9381-274be34ea681/3ad8858c-c9e3-49b2-972e-813fc12b4c63-32b2e6ab.webp",
     "cover": "/media/studio-covers/men-s-black-belt-with-buckle.webp"
   },
   "7d480a92-d255-46bb-9b16-7127dd582601": {
-    "primary": "https://acxhrvrnemkpgzrozlqd.supabase.co/storage/v1/object/public/product-images/products/7d480a92-d255-46bb-9b16-7127dd582601/0db2f15b-c916-4586-8b08-4c3012daa7a2.jpg",
-    "source": "https://acxhrvrnemkpgzrozlqd.supabase.co/storage/v1/object/public/product-images/products/7d480a92-d255-46bb-9b16-7127dd582601/0db2f15b-c916-4586-8b08-4c3012daa7a2.jpg",
+    "primary": "https://res.cloudinary.com/y7synddw/image/upload/v1797301928/shaflivs-store/product-images/products/7d480a92-d255-46bb-9b16-7127dd582601/0db2f15b-c916-4586-8b08-4c3012daa7a2-1d6853f0.webp",
+    "source": "https://res.cloudinary.com/y7synddw/image/upload/v1797301928/shaflivs-store/product-images/products/7d480a92-d255-46bb-9b16-7127dd582601/0db2f15b-c916-4586-8b08-4c3012daa7a2-1d6853f0.webp",
     "cover": "/media/studio-covers/men-s-classic-textured-wallet.webp"
   },
   "126482f8-85db-4fe0-94a2-7f738a0a9010": {
-    "primary": "https://acxhrvrnemkpgzrozlqd.supabase.co/storage/v1/object/public/product-images/products/126482f8-85db-4fe0-94a2-7f738a0a9010/a6ef5740-76c0-4b6b-8171-db63e80dacc6.jpg",
-    "source": "https://acxhrvrnemkpgzrozlqd.supabase.co/storage/v1/object/public/product-images/products/126482f8-85db-4fe0-94a2-7f738a0a9010/a6ef5740-76c0-4b6b-8171-db63e80dacc6.jpg",
+    "primary": "https://res.cloudinary.com/y7synddw/image/upload/v1797301946/shaflivs-store/product-images/products/126482f8-85db-4fe0-94a2-7f738a0a9010/a6ef5740-76c0-4b6b-8171-db63e80dacc6-9a78734d.webp",
+    "source": "https://res.cloudinary.com/y7synddw/image/upload/v1797301946/shaflivs-store/product-images/products/126482f8-85db-4fe0-94a2-7f738a0a9010/a6ef5740-76c0-4b6b-8171-db63e80dacc6-9a78734d.webp",
     "cover": "/media/studio-covers/men-s-dark-green-textured-wallet.webp"
   },
   "e5547ab7-f946-4eff-9fcf-b3af906abe5f": {
-    "primary": "https://acxhrvrnemkpgzrozlqd.supabase.co/storage/v1/object/public/product-images/products/e5547ab7-f946-4eff-9fcf-b3af906abe5f/0fb63e02-3e61-46d7-8a63-34d15fdaad57.jpg",
-    "source": "https://acxhrvrnemkpgzrozlqd.supabase.co/storage/v1/object/public/product-images/products/e5547ab7-f946-4eff-9fcf-b3af906abe5f/0fb63e02-3e61-46d7-8a63-34d15fdaad57.jpg",
+    "primary": "https://res.cloudinary.com/y7synddw/image/upload/v1797301950/shaflivs-store/product-images/products/e5547ab7-f946-4eff-9fcf-b3af906abe5f/0fb63e02-3e61-46d7-8a63-34d15fdaad57-1eaca8dd.webp",
+    "source": "https://res.cloudinary.com/y7synddw/image/upload/v1797301950/shaflivs-store/product-images/products/e5547ab7-f946-4eff-9fcf-b3af906abe5f/0fb63e02-3e61-46d7-8a63-34d15fdaad57-1eaca8dd.webp",
     "cover": "/media/studio-covers/men-s-fine-grain-wallet.webp"
   },
   "44315a2d-8616-487a-a6d6-d0a2913f3afa": {
-    "primary": "https://acxhrvrnemkpgzrozlqd.supabase.co/storage/v1/object/public/product-images/products/44315a2d-8616-487a-a6d6-d0a2913f3afa/62925dff-0800-4a91-8ebd-08c233e4fcb5.jpg",
-    "source": "https://acxhrvrnemkpgzrozlqd.supabase.co/storage/v1/object/public/product-images/products/44315a2d-8616-487a-a6d6-d0a2913f3afa/62925dff-0800-4a91-8ebd-08c233e4fcb5.jpg",
+    "primary": "https://res.cloudinary.com/y7synddw/image/upload/v1797301932/shaflivs-store/product-images/products/44315a2d-8616-487a-a6d6-d0a2913f3afa/62925dff-0800-4a91-8ebd-08c233e4fcb5-a909a800.webp",
+    "source": "https://res.cloudinary.com/y7synddw/image/upload/v1797301932/shaflivs-store/product-images/products/44315a2d-8616-487a-a6d6-d0a2913f3afa/62925dff-0800-4a91-8ebd-08c233e4fcb5-a909a800.webp",
     "cover": "/media/studio-covers/men-s-stitched-edge-textured-wallet.webp"
   },
   "40ff016e-e5fe-446c-8ed6-10cab11c7b0e": {
-    "primary": "https://acxhrvrnemkpgzrozlqd.supabase.co/storage/v1/object/public/product-images/products/40ff016e-e5fe-446c-8ed6-10cab11c7b0e/4472a845-2071-4a71-858a-b024c5455aa8.jpg",
-    "source": "https://acxhrvrnemkpgzrozlqd.supabase.co/storage/v1/object/public/product-images/products/40ff016e-e5fe-446c-8ed6-10cab11c7b0e/bf8bf6ff-a9a6-4382-8411-df9e170258da.jpg",
+    "primary": "https://res.cloudinary.com/y7synddw/image/upload/v1797301730/shaflivs-store/product-images/products/40ff016e-e5fe-446c-8ed6-10cab11c7b0e/4472a845-2071-4a71-858a-b024c5455aa8-ce913cc7.webp",
+    "source": "https://res.cloudinary.com/y7synddw/image/upload/v1797301792/shaflivs-store/product-images/products/40ff016e-e5fe-446c-8ed6-10cab11c7b0e/bf8bf6ff-a9a6-4382-8411-df9e170258da-0da0f69d.webp",
     "cover": "/media/studio-covers/m-i-7-men-s-washed-charcoal-grey-jeans.webp"
   }
 });
@@ -3801,10 +3801,10 @@ body,.admin-shell{background:radial-gradient(ellipse at 12% 12%,#fff,transparent
 
 <script>
 /* =====================================================================
-   CONFIGURATION  — credentials wired to project acxhrvrnemkpgzrozlqd
+   CONFIGURATION  — credentials wired to project epzxhhoqplxdkpgtdsjt
 ===================================================================== */
-const SUPABASE_ANON_KEY = "sb_publishable_PMrmFM8XhEJ8qx0CcmpfWA_U2V3RdFq";
-const SUPABASE_URL = "https://acxhrvrnemkpgzrozlqd.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_d9HdIMcXLTX9bUJNkEfUmQ_8SokaDDg";
+const SUPABASE_URL = "https://epzxhhoqplxdkpgtdsjt.supabase.co";
 const STORE_WHATSAPP = "916383815277";
 const STORAGE_BUCKET = "product-images";
 const TABLE          = "products";
@@ -6767,7 +6767,7 @@ async function sfUploadProductMedia(bucket,path,file,msg){
  const {data:{session}}=await db.auth.getSession();
  if(!session?.access_token)throw new Error('Your admin session expired. Sign in again to upload.');
  const {Upload}=await import('https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/+esm');
- const endpoint='https://acxhrvrnemkpgzrozlqd.storage.supabase.co/storage/v1/upload/resumable';
+ const endpoint='https://epzxhhoqplxdkpgtdsjt.storage.supabase.co/storage/v1/upload/resumable';
  await new Promise((resolve,reject)=>{
   const upload=new Upload(file,{endpoint,chunkSize:SF_MEDIA_CHUNK,retryDelays:[0,1000,3000,7000,15000],
    headers:{authorization:'Bearer '+session.access_token},storeFingerprintForResuming:false,
@@ -6824,7 +6824,7 @@ async function shafDraftDescription(btn){
    const files=[...(f.elements.namedItem('product_image_files')?.files||[])].filter(x=>x.type.startsWith('image/')).slice(0,2);
    const sourceImages=files.slice();
    if(!sourceImages.length&&stored?.image_url){
-     try{const url=new URL(stored.image_url,location.origin);if(url.hostname==='acxhrvrnemkpgzrozlqd.supabase.co'&&url.pathname.startsWith('/storage/v1/object/public/product-images/')){const res=await fetch(url,{signal:AbortSignal.timeout(5000)});if(res.ok)sourceImages.push(await res.blob());}}catch{}
+     try{const url=new URL(stored.image_url,location.origin);if(url.hostname==='epzxhhoqplxdkpgtdsjt.supabase.co'&&url.pathname.startsWith('/storage/v1/object/public/product-images/')){const res=await fetch(url,{signal:AbortSignal.timeout(5000)});if(res.ok)sourceImages.push(await res.blob());}}catch{}
    }
    const photos=await Promise.allSettled(sourceImages.map(shafAIPhoto));
    const images=photos.filter(x=>x.status==='fulfilled').map(x=>x.value);
@@ -10953,8 +10953,8 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
 </div>
 <script>
 (() => {
- const SUPABASE_URL = "https://acxhrvrnemkpgzrozlqd.supabase.co";
- const SUPABASE_KEY = "sb_publishable_PMrmFM8XhEJ8qx0CcmpfWA_U2V3RdFq";
+ const SUPABASE_URL = "https://epzxhhoqplxdkpgtdsjt.supabase.co";
+ const SUPABASE_KEY = "sb_publishable_d9HdIMcXLTX9bUJNkEfUmQ_8SokaDDg";
  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
  let user=null, profile=null, charts={};
  let data={orders:[],items:[],products:[],purchases:[],purchaseItems:[],visitors:[],posts:[],insights:[],attribution:[],priceHistory:[],staffStock:[]};
