@@ -64,5 +64,36 @@
    if(asset.public_id!==data.public_id||asset.resource_type!==role||!isCloudinaryCatalogueUrl(asset.secure_url))throw new Error("Cloudinary did not return the expected file.");
    return asset.secure_url;
  }
- window.ShafCloudinaryCatalogue=Object.freeze({upload:directUpload,isUrl:isCloudinaryCatalogueUrl});
+
+ async function uploadPrivateReel(db,file,onProgress){
+   if(!(file instanceof File)||file.type!=="video/mp4"||file.size<1||file.size>20*1024*1024)throw Error("Choose an MP4 under 20 MB.");
+   const endpoint="https://api.cloudinary.com/v1_1/"+CLOUD+"/video/upload";
+   const sign=await db.functions.invoke("social-reel-upload",{body:{action:"sign",bytes:file.size,mime:file.type}});
+   if(sign.error||!sign.data) {
+     let why;try{why=(await sign.error?.context?.clone().json())?.error}catch{}
+     throw Error(why||"Private Reel upload is not available yet.");
+   }
+   const h=sign.data;
+   if(h.upload_url!==endpoint||typeof h.public_id!=="string"||!h.public_id.startsWith("shaflivs-store/private-reels/reels/")||
+      h.fields?.type!=="authenticated"||h.fields?.overwrite!=="false"||h.fields.public_id!==h.public_id||file.size>h.max_bytes)throw Error("Invalid Reel authorization.");
+   const form=new FormData();
+   for(const k of ["api_key","timestamp","signature","public_id","type","overwrite","allowed_formats"]){
+     if(typeof h.fields[k]!=="string")throw Error("Incomplete Reel authorization.");
+     form.append(k,h.fields[k]);
+   }
+   form.append("file",file,file.name);
+   const result=await new Promise((resolve,reject)=>{
+     const req=new XMLHttpRequest();req.open("POST",endpoint);req.timeout=180000;
+     req.upload.onprogress=e=>{if(e.lengthComputable&&onProgress)onProgress(Math.round(e.loaded*100/e.total));};
+     req.onload=()=>{let d;try{d=JSON.parse(req.responseText)}catch{};if(req.status>=200&&req.status<300&&d)resolve(d);else reject(Error("Cloudinary rejected this Reel."));};
+     req.onerror=()=>reject(Error("Private Reel upload was interrupted."));
+     req.ontimeout=()=>reject(Error("Private Reel upload timed out."));
+     req.send(form);
+   });
+   if(result.public_id!==h.public_id||result.type!=="authenticated")throw Error("Unexpected private Reel receipt.");
+   const done=await db.functions.invoke("social-reel-upload",{body:{action:"complete",public_id:h.public_id,title:file.name.replace(/\.mp4$/i,"")}});
+   if(done.error||!done.data?.success)throw Error("Cloudinary received the Reel, but the draft record could not be confirmed.");
+   return done.data;
+ }
+ window.ShafCloudinaryCatalogue=Object.freeze({upload:directUpload,isUrl:isCloudinaryCatalogueUrl,uploadPrivateReel});
 })();

@@ -6523,7 +6523,7 @@ async function loadReelDrafts(){
   const {data,error}=await db.from('ai_tasks').select('id,title,status,created_at,output_data,input_data').eq('task_type','social_reel_product_draft').order('created_at',{ascending:false}).limit(100);if(error)throw error;
   const drafts=(data||[]).filter(t=>t.output_data?.content_status==='draft_ready');
   if(!drafts.length){host.innerHTML='<p class="muted">No automatic Reel yet. When a new product is active and has a valid photo, active variant, price and stock, it will enter the pipeline automatically.</p>';return;}
-  host.innerHTML=`<h3>Product Reel Pipeline</h3><div style="display:grid;gap:12px">${drafts.map(t=>{
+  host.innerHTML=`<h3>Product Reel Pipeline</h3><div class="admin-actions" style="margin-bottom:12px"><label>Private MP4 draft <input id="shafPrivateReelFile" type="file" accept="video/mp4"></label><button type="button" class="btn outline" onclick="shafUploadPrivateReelDraft(this)">Upload to Cloudinary</button><small id="shafPrivateReelMsg" role="status"></small></div><div style="display:grid;gap:12px">${drafts.map(t=>{
    const o=t.output_data||{},p=t.input_data?.product_snapshot||{},st=o.render_status||'waiting',img=p.images?.find(x=>x.is_primary)?.image_url||p.images?.[0]?.image_url||'';
    const approved=st==='approved'||st==='stored';
    const statusText=approved?'QC passed · Preview ready':(['rendering','queued','fetching','saving'].includes(st)?'AI render in progress · QC will run automatically':st==='failed'?'Needs attention · '+(o.render_error||o.render_audit?.error||'Automatic render failed'):'Waiting for automatic processing');
@@ -6531,6 +6531,22 @@ async function loadReelDrafts(){
   }).join('')}</div>`;
  }catch(e){host.innerHTML=`<p class="danger">Could not load automatic Reels: ${safeErr(e)}</p>`;}
 }
+window.shafUploadPrivateReelDraft=async function(button){
+ const pick=document.getElementById('shafPrivateReelFile'), label=document.getElementById('shafPrivateReelMsg');
+ const file=pick?.files?.[0];if(!file)return toast('Choose an MP4 first.');
+ button.disabled=true; label.textContent='Preparing private upload…';
+ try{
+  const result=await window.ShafCloudinaryCatalogue.uploadPrivateReel(db,file,p=>{label.textContent='Uploading privately to Cloudinary ('+p+'%)';});
+  label.textContent='Private draft saved. Nothing was published.';
+  if(result.preview_url){
+   const u=new URL(result.preview_url);
+   if(u.protocol==='https:'&&u.hostname==='res.cloudinary.com'&&u.pathname.startsWith('/y7synddw/video/authenticated/')){
+    const a=document.createElement('a');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=' Open private preview';label.appendChild(a);
+   }
+  }
+  pick.value='';
+ }catch(e){label.textContent=e.message||'Reel could not be saved.';}finally{button.disabled=false;}
+};
 async function previewStoredReel(taskId){
  try{
   const {data,error}=await db.from('ai_tasks').select('output_data').eq('id',taskId).single();if(error)throw error;
