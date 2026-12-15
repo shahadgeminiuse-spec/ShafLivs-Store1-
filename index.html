@@ -1762,7 +1762,7 @@ function slCats(cats,ps){
  return all+combo+cats.map(function(c,i){
   var n=String(c.name||c.slug||"").toLowerCase(),k=Object.keys(copy).find(function(t){return n.includes(t)});
   var choices=ps.filter(function(p){return p.category_id===c.id&&slDisplayPhoto(p)}),sample=choices.find(function(p){return slFullStudioCover(p)})||choices.find(function(p){return sfStudioCoverFor(p)})||choices[0],img=sample?slDisplayPhoto(sample):fixedCatIcon(c);
-  return '<button type="button" class="cat" '+(i>=4?(slHomeExpanded?'data-sl-extra':'hidden data-sl-extra'):'')+' data-sl-home-cat="'+esc(c.id)+'" aria-controls="slHomeResults" aria-pressed="'+(slHomeCategory===String(c.id))+'"><span class="ic">'+slDisplayImg(img,"",sample?"":"sl-cat-art",true,sample&&sample.cover)+'</span><span class="sl-cat-meta"><small>'+esc(c.name)+'</small><em>'+esc(copy[k]||"Explore collection")+'</em></span><span class="sl-cat-count">'+ps.filter(function(p){return p.category_id===c.id}).length+'</span></button>';
+  return '<button type="button" class="cat" '+(i>=4?(slHomeExpanded?'data-sl-extra':'hidden data-sl-extra'):'')+(k==="watch"?' data-sl-ai-watches':'')+' data-sl-home-cat="'+esc(c.id)+'" aria-controls="slHomeResults" aria-pressed="'+(slHomeCategory===String(c.id))+'"><span class="ic">'+slDisplayImg(img,"",sample?"":"sl-cat-art",true,sample&&sample.cover)+'</span><span class="sl-cat-meta"><small>'+esc(c.name)+'</small><em>'+esc(copy[k]||"Explore collection")+'</em></span><span class="sl-cat-count">'+ps.filter(function(p){return p.category_id===c.id}).length+'</span></button>';
  }).join("");
 }
 function home(){
@@ -1782,7 +1782,7 @@ function home(){
     (slides.length>1?'<div class="dots" role="group" aria-label="Featured collections"><span class="sl-hero-swipe-hint" aria-hidden="true">↔ Swipe</span>'+slides.map(function(sl,i){return '<button type="button" class="'+(i===0?'on':'')+'" aria-label="'+esc(sl.title)+'" aria-pressed="'+(i===0)+'"><span></span></button>'}).join("")+'</div>':'')+
   '</section>';
   // 1) Fixed crisp category icons (3x2 grid)
-  var catsSec='<section class="sec home-categories"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Browse</p><h2>Categories</h2></div>'+(cats.length>4?'<button type="button" class="link" id="slCatMore" aria-expanded="'+slHomeExpanded+'" aria-controls="slCats">'+(slHomeExpanded?'View Less ↑':'View More ›')+'</button>':'')+'</div><div class="cats" id="slCats">'+slCats(cats,ps)+'</div></div></section>';
+  var catsSec='<section class="sec home-categories"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Browse</p><h2>Categories</h2></div>'+(cats.length>4?'<button type="button" class="link" id="slCatMore" aria-expanded="'+slHomeExpanded+'" aria-controls="slCats">'+(slHomeExpanded?'View Less ↑':'View More ›')+'</button>':'')+'</div><div class="cats" id="slCats">'+slCats(cats,ps)+'</div>'+(cats.some(function(c){return /watch/i.test(c.name||c.slug||"")})?'<div id="sl-ai-watches-dock"></div>':'')+'</div></section>';
   // 2) Best-value combos — multi-image collage cards
   var combos='<section class="sec home-combos"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Best value</p><h2>Combos</h2></div></div>'+
     slHomeComboCards(cs,cats,ps)+
@@ -11141,6 +11141,30 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
     const launch=root.querySelector(".sl-ai-launch");
     let busy=false, listenTimer=0, idleTimer=0;
     let hasOpened=false, replyPending=false;
+    let dockFrame=0, observedDock=null;
+    const dockResize=typeof ResizeObserver==="function"?new ResizeObserver(queueDock):null;
+    function syncDock(){
+      const dock=document.getElementById("sl-ai-watches-dock");
+      const watches=document.querySelector("#slCats [data-sl-ai-watches]:not([hidden])");
+      if(dock!==observedDock){
+        dockResize?.disconnect();observedDock=dock;
+        if(dock&&watches){dockResize?.observe(dock);dockResize?.observe(watches);}
+      }
+      if(!hasOpened&&dock&&watches&&watches.getClientRects().length){
+        const bounds=watches.getBoundingClientRect(),slot=dock.getBoundingClientRect();
+        dock.style.setProperty("--sl-ai-dock-x",(bounds.left+bounds.width/2-slot.left)+"px");
+        root.setAttribute("data-docked","");
+        if(root.parentNode!==dock)dock.appendChild(root);
+      }else{
+        root.removeAttribute("data-docked");
+        if(root.parentNode!==document.body)document.body.appendChild(root);
+      }
+    }
+    function queueDock(){if(!dockFrame)dockFrame=requestAnimationFrame(()=>{dockFrame=0;syncDock();});}
+    const storeApp=document.getElementById("app");
+    if(storeApp)new MutationObserver(queueDock).observe(storeApp,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});
+    window.addEventListener("resize",queueDock,{passive:true});
+    syncDock();
     function pose(state){root.dataset.pet=state;}
     function restLater(){
       clearTimeout(idleTimer);
@@ -11298,6 +11322,7 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
       if(open){hasOpened=true;replyPending=false;}
       else {collapsedScroll=log.scrollTop;if(input===document.activeElement)input.blur();}
       root.classList.toggle("open",open);
+      syncDock();
       syncOpen();
       if(open){
         pose(busy?"working":unread?"result":"ready");

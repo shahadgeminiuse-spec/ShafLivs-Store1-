@@ -84,3 +84,11 @@
 #sl-customer-ai .sl-ai-products-more { margin-top:8px }
 #sl-customer-ai .sl-ai-product a:focus-visible,#sl-customer-ai .sl-ai-products-more:focus-visible { outline:2px solid #b48631;outline-offset:2px }
 @media(max-width:350px){#sl-customer-ai .sl-ai-product{grid-template-columns:67px minmax(0,1fr);gap:7px}}
+
+/* Home entry point: Box Buddy sits under the Watches tile, not over products. */
+#sl-ai-watches-dock { position:relative;min-height:98px; }
+#sl-customer-ai[data-docked] {
+  position:absolute;top:4px;right:auto;bottom:auto;left:var(--sl-ai-dock-x,83.333%);transform:translateX(-50%);z-index:2;
+}
+@media(max-width:899px){#sl-ai-watches-dock{min-height:83px}}
+@media(max-height:570px){#sl-ai-watches-dock{min-height:66px}}
