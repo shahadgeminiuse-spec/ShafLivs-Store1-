@@ -11113,12 +11113,14 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
     const root=document.createElement("div");
     root.id="sl-customer-ai";
     root.dataset.pet="idle";
-    root.innerHTML='<section id="sl-ai-chat-panel" class="sl-ai-panel" role="dialog" aria-label="ShafLivs AI shopping assistant"><header class="sl-ai-head"><div><b>ShafLivs AI Assistant ✨</b><small>Products · Price · Size · Stock · Orders</small></div><button class="sl-ai-close" type="button" aria-label="Close">×</button></header><div class="sl-ai-log" aria-live="polite"></div><form class="sl-ai-compose"><textarea rows="1" maxlength="800" placeholder="என்ன தேவைன்னு கேளுங்க…"></textarea><button class="sl-ai-send" type="submit">Send</button></form></section><button class="sl-ai-launch" type="button" aria-label="Ask Shafi AI" aria-controls="sl-ai-chat-panel" aria-expanded="false"><span class="sl-ai-pet" aria-hidden="true"></span></button>';
+    root.dataset.launcher="mascot";
+    root.innerHTML='<section id="sl-ai-chat-panel" class="sl-ai-panel" role="dialog" aria-label="ShafLivs AI shopping assistant"><header class="sl-ai-head"><div><b>ShafLivs AI Assistant ✨</b><small>Products · Price · Size · Stock · Orders</small></div><button class="sl-ai-close" type="button" aria-label="Minimize chat" title="Minimize chat">−</button></header><div class="sl-ai-log" aria-live="polite"></div><form class="sl-ai-compose"><textarea rows="1" maxlength="800" placeholder="என்ன தேவைன்னு கேளுங்க…"></textarea><button class="sl-ai-send" type="submit">Send</button></form></section><button class="sl-ai-launch" type="button" aria-label="Ask Shafi AI" aria-controls="sl-ai-chat-panel" aria-expanded="false"><span class="sl-ai-pet" aria-hidden="true"></span><span class="sl-ai-bubble-icon" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.1 11.1c0 4.1-3.6 7-8.1 7-1 0-2-.15-2.9-.45L4 20l1.27-4.44A6.36 6.36 0 0 1 3.9 11.1c0-4 3.6-7.1 8.1-7.1s8.1 3.1 8.1 7.1Z"/><path d="M8 11h.1m3.9 0h.1m3.9 0h.1"/></svg></span></button>';
     document.body.appendChild(root);
     const log=root.querySelector(".sl-ai-log"), form=root.querySelector("form"), input=root.querySelector("textarea"), send=root.querySelector(".sl-ai-send");
     const messages=[];
     const launch=root.querySelector(".sl-ai-launch");
     let busy=false, listenTimer=0, idleTimer=0;
+    let hasOpened=false, replyPending=false;
     function pose(state){root.dataset.pet=state;}
     function restLater(){
       clearTimeout(idleTimer);
@@ -11128,7 +11130,24 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
     function syncOpen(){
       const open=root.classList.contains("open");
       launch.setAttribute("aria-expanded",String(open));
+      root.dataset.launcher=!open&&hasOpened?"bubble":"mascot";
+      const unread=!open&&replyPending;
+      root.toggleAttribute("data-unread",unread);
+      launch.setAttribute("aria-label",open||!hasOpened?"Ask Shafi AI":unread?"Reopen Shafi AI chat, new reply":"Reopen Shafi AI chat");
       if(!open){clearTimeout(idleTimer);pose("idle");}
+    }
+    // Keep the small panel above the phone keyboard without moving the rest of the store.
+    const viewport=window.visualViewport;
+    function syncViewport(){
+      const keyboard=viewport&&viewport.scale===1&&root.classList.contains("open")
+        ?Math.max(0,Math.round(window.innerHeight-viewport.height-viewport.offsetTop)):0;
+      root.style.setProperty("--sl-ai-keyboard",keyboard>110?keyboard+"px":"0px");
+      root.toggleAttribute("data-keyboard",keyboard>110);
+    }
+    if(viewport){
+      viewport.addEventListener("resize",syncViewport,{passive:true});
+      viewport.addEventListener("scroll",syncViewport,{passive:true});
+      new MutationObserver(syncViewport).observe(root,{attributeFilter:["class"]});
     }
     new MutationObserver(syncOpen).observe(root,{attributeFilter:["class"]});
     function message(role,text,images,order){
@@ -11142,15 +11161,25 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
       }
       log.appendChild(el);log.scrollTop=log.scrollHeight;
     }
-    function toggle(open){
+    function toggle(open, returnFocus=true){
+      const reopening=hasOpened;
+      const unread=replyPending;
+      if(open){hasOpened=true;replyPending=false;}
+      else if(input===document.activeElement){input.blur();}
       root.classList.toggle("open",open);
       syncOpen();
       if(open){
-        pose(busy?"working":"ready");
+        pose(busy?"working":unread?"result":"ready");
         if(!busy)restLater();
-        input.focus({preventScroll:true});
-      }else launch.focus({preventScroll:true});
+        log.scrollTop=log.scrollHeight;
+        // On a return tap, show the conversation without forcing up the phone keyboard.
+        if(!reopening&&!matchMedia("(pointer:coarse)").matches)input.focus({preventScroll:true});
+        else root.querySelector(".sl-ai-close").focus({preventScroll:true});
+      }else if(returnFocus)launch.focus({preventScroll:true});
     }
+    document.addEventListener("click",ev=>{
+      if(root.classList.contains("open")&&!root.contains(ev.target))toggle(false,false);
+    },true);
     launch.addEventListener("click",()=>toggle(!root.classList.contains("open")));
     document.addEventListener("keydown",ev=>{
       if(ev.key==="Escape"&&!ev.defaultPrevented&&root.classList.contains("open")&&
@@ -11196,7 +11225,7 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
       }finally{
         clearTimeout(listenTimer);busy=false;send.disabled=false;send.textContent="Send";
         if(root.classList.contains("open")){pose("result");restLater();}
-        else pose("idle");
+        else {replyPending=true;syncOpen();}
       }
     });
   }

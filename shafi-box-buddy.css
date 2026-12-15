@@ -1,33 +1,61 @@
-/* Compact, transparent Box Buddy. The chat panel and API remain unchanged. */
-#sl-customer-ai .sl-ai-launch {
-  display:block;width:84px;height:91.21875px;padding:0;border:0;
-  background:transparent;color:inherit;box-shadow:none;border-radius:12px;
+/* Box Buddy storefront skin. Chat messages stay in the existing widget. */
+#sl-customer-ai {
+  --sl-ai-keyboard:0px;--sl-ai-lift:129px;--sl-ai-launch-h:91.21875px;
+  --sl-ai-base:max(calc(var(--sl-ai-lift) + env(safe-area-inset-bottom)),calc(var(--sl-ai-keyboard) + 8px));
+  z-index:50;right:14px;bottom:var(--sl-ai-base);
 }
-#sl-customer-ai .sl-ai-launch:focus-visible { outline:2px solid #c8a24a;outline-offset:2px }
+#sl-customer-ai[data-keyboard] { --sl-ai-lift:0px;--sl-ai-launch-h:44px; }
+#sl-customer-ai .sl-ai-launch {
+  display:grid;place-items:center;width:calc(var(--sl-ai-launch-h) * .9208633);height:var(--sl-ai-launch-h);margin-left:auto;padding:0;border:0;
+  background:transparent;box-shadow:none;border-radius:12px;
+}
+#sl-customer-ai :is(.sl-ai-launch,.sl-ai-close,.sl-ai-send):focus-visible { outline:2px solid #b48631;outline-offset:2px }
 #sl-customer-ai .sl-ai-pet {
   display:block;width:100%;height:100%;pointer-events:none;
   background:url("/shafi-box-buddy.webp") no-repeat 0 0 / 600% 400%;
+}
+#sl-customer-ai .sl-ai-bubble-icon { display:none;pointer-events:none }
+#sl-customer-ai[data-launcher="bubble"] .sl-ai-launch {
+  width:44px;height:44px;border-radius:50%;border:1px solid #c8a24a;
+  color:#f1d997;background:#14291e;box-shadow:0 5px 16px #14291e3d;
+}
+#sl-customer-ai[data-launcher="bubble"] .sl-ai-pet { display:none }
+#sl-customer-ai[data-launcher="bubble"] .sl-ai-bubble-icon { display:grid;place-items:center }
+#sl-customer-ai[data-unread] .sl-ai-launch::after {
+  content:"";position:absolute;top:1px;right:1px;width:9px;height:9px;border:2px solid #14291e;border-radius:50%;background:#efc568;
 }
 #sl-customer-ai[data-pet="ready"] .sl-ai-pet { background-position:100% 33.333333% }
 #sl-customer-ai[data-pet="listening"] .sl-ai-pet { background-position:100% 100% }
 #sl-customer-ai[data-pet="working"] .sl-ai-pet { background-position:0 66.666667% }
 #sl-customer-ai[data-pet="result"] .sl-ai-pet { background-position:100% 100% }
-#sl-customer-ai .sl-ai-panel { bottom:calc(100% + 8px);height:min(525px,calc(100dvh - 202px - env(safe-area-inset-bottom))) }
+#sl-customer-ai .sl-ai-panel {
+  right:0;bottom:calc(100% + 8px);width:min(320px,calc(100vw - 28px));
+  height:min(385px,calc(100dvh - var(--sl-ai-base) - var(--sl-ai-launch-h) - 28px));
+  border:1px solid #c5ae77;border-radius:16px;color:#202c24;background:#fbf7ef;box-shadow:0 12px 34px #121d1540;
+}
+#sl-customer-ai .sl-ai-head { padding:8px 12px 8px 14px;background:#14291e;color:#fff9ed;border-bottom:1px solid #c8a24a; }
+#sl-customer-ai .sl-ai-head small { color:#edd9a6;opacity:1 }
+#sl-customer-ai .sl-ai-close { min-width:40px;min-height:40px;border-radius:9px;cursor:pointer;color:#f1d997 }
+#sl-customer-ai .sl-ai-close:hover { background:#233c2c }
+#sl-customer-ai .sl-ai-log { padding:10px;background:#fbf7ef;overscroll-behavior:contain }
+#sl-customer-ai .sl-ai-msg { background:#efe8d7;color:#202c24 }
+#sl-customer-ai .sl-ai-msg.user,#sl-customer-ai .sl-ai-send { background:#1b3828;color:#fff9ed }
+#sl-customer-ai .sl-ai-compose { padding:8px;background:#fffaf1;border-color:#e2d5bb }
+#sl-customer-ai textarea { border-color:#b6a98b;background:#fffdf7;font-size:16px; }
 @keyframes sl-box-frames { from { background-position-x:0% } to { background-position-x:100% } }
+@keyframes sl-box-tuck { from { transform:scale(.8);opacity:.65 } to { transform:none;opacity:1 } }
 @media(prefers-reduced-motion:no-preference) {
+  #sl-customer-ai[data-launcher="bubble"] .sl-ai-bubble-icon { animation:sl-box-tuck .18s ease-out both }
   #sl-customer-ai[data-pet="idle"] .sl-ai-pet { animation:sl-box-frames 3.2s steps(6,jump-none) infinite }
   #sl-customer-ai[data-pet="ready"] .sl-ai-pet { animation:sl-box-frames .85s steps(6,jump-none) both }
   #sl-customer-ai[data-pet="working"] .sl-ai-pet { animation:sl-box-frames .95s steps(6,jump-none) infinite }
   #sl-customer-ai[data-pet="result"] .sl-ai-pet { animation:sl-box-frames .9s steps(6,jump-none) both }
 }
-@media(max-width:699px) {
-  #sl-customer-ai .sl-ai-launch { width:72px;height:78.1875px }
-  #sl-customer-ai .sl-ai-panel { height:min(525px,calc(100dvh - 183px - env(safe-area-inset-bottom))) }
+@media(max-width:899px) {
+  #sl-customer-ai:not([data-keyboard]) { --sl-ai-lift:121px;--sl-ai-launch-h:78.1875px; }
 }
-@media(max-height:520px) {
-  #sl-customer-ai .sl-ai-launch { width:53px;height:57.5547px }
-  #sl-customer-ai .sl-ai-head { padding:6px 10px }
+@media(max-height:570px) {
+  #sl-customer-ai:not([data-keyboard]) { --sl-ai-lift:87px;--sl-ai-launch-h:61px; }
+  #sl-customer-ai .sl-ai-head { padding-block:3px }
   #sl-customer-ai .sl-ai-head small { display:none }
-  #sl-customer-ai .sl-ai-compose { padding:6px }
-  #sl-customer-ai .sl-ai-panel { height:min(410px,calc(100dvh - 156px - env(safe-area-inset-bottom))) }
 }
