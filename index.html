@@ -11150,28 +11150,141 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
       new MutationObserver(syncViewport).observe(root,{attributeFilter:["class"]});
     }
     new MutationObserver(syncOpen).observe(root,{attributeFilter:["class"]});
-    function message(role,text,images,order){
-      const el=document.createElement("div");el.className="sl-ai-msg "+role;el.textContent=String(text||"");
-      (images||[]).forEach(function(item){
-        try{const u=new URL(item.url);if(u.protocol!=="https:")return;const im=document.createElement("img");im.src=u.href;im.alt=item.name||"ShafLivs product";im.loading="lazy";el.appendChild(im);}catch(_){}
+    const catalogueWords={
+      shirt:/^(?:shirts?|ஷர்ட்(?:ஸ்|டுகள்)?|சட்டை(?:கள்)?)$/u,
+      pants:/^(?:pants?|trousers?|chinos?|jeans?|denim|பேண்ட்(?:ஸ்|ட்ஸ்|டுகள்)?|பாண்ட்(?:ஸ்)?|பாண்டு|ஜீன்ஸ்)$/u,
+      watch:/^(?:watch(?:es)?|வாட்ச்|வாட்சஸ்|வாட்ச்கள்)$/u,
+      belt:/^(?:belts?|பெல்ட்(?:ஸ்|டுகள்)?)$/u,
+      wallet:/^(?:wallets?|வாலட்(?:ஸ்|டுகள்)?|வாலட்ஸ்|பர்ஸ்)$/u,
+      combo:/^(?:combos?|gift ?box(?:es)?|காம்போ(?:ஸ்|கள்)?|காம்போஸ்)$/u
+    };
+    const cleanWords=value=>String(value??"").normalize("NFKC").toLowerCase().replace(/[’']/g,"").replace(/[^\p{L}\p{N}\p{M}]+/gu," ").trim();
+    function catalogue(){return typeof state!=="undefined"&&state.loaded&&!state.error?state:null;}
+    function catName(kind){return {pants:"பேண்ட்ஸ்",shirt:"ஷர்ட்ஸ்",watch:"வாட்சஸ்",belt:"பெல்ட்ஸ்",wallet:"வாலட்ஸ்",combo:"5‑in‑1 combos"}[kind];}
+    function hasStockPrice(v){return Number(v?.stock)>0&&Number(v.selling_price)>0;}
+    function browseCards(query){
+      const cat=catalogue();if(!cat)return null;
+      let phrase=cleanWords(query);
+      const jeans=/^(?:jeans?|denim|ஜீன்ஸ்)$/u;
+      // Only route simple category / size questions locally; preserve the AI for style, colour, delivery and follow-ups.
+      const sizePart=phrase.match(/(?:^| )(?:size|waist|சைஸ்|அளவு) (xxl|xl|2xl|3xl|xs|s|m|l|\d{2})(?= |$)/u);
+      const requested=sizePart?sizePart[1].toUpperCase():"";
+      if(sizePart)phrase=phrase.replace(sizePart[0]," ").trim();
+      phrase=phrase.replace(/^(?:(?:please|show me|show|list|view|browse|what|which|do you have|i want|i need|mens|men s|men|available|in stock) )+/u,"")
+        .replace(/(?:(?: are available| do you have| in stock| available| please| irukka| iruku| irukku| kaatu| kattu| kaaminga| காட்டுங்க| காட்டு| காமிங்க| இருக்கா| இருக்கிறதா| இருக்கு| வேணும்| என்ன இருக்கு))+$/u,"").trim();
+      const kind=Object.keys(catalogueWords).find(k=>catalogueWords[k].test(phrase));
+      if(!kind||requested&&!["shirt","pants"].includes(kind))return null;
+      const combos=kind==="combo";
+      const denim=jeans.test(phrase);
+      const rows=combos?cat.combos.filter(c=>c.stock>0&&c.selling_price>0):cat.products.filter(p=>
+        slPdpCategory(p)===kind&&(!denim||/\b(?:jeans?|denim)\b/i.test(p.name))&&
+        (!/^chinos?$/i.test(phrase)||/\bchinos?\b/i.test(p.name))&&
+        p.variants.some(v=>hasStockPrice(v)&&(!requested||String(v.size??"").trim().toUpperCase()===requested)));
+      const cards=rows.slice(0,8).map(item=>({item,combo:combos,requested}));
+      const prefix=requested?requested+" சைஸில் ":"";
+      const reply=cards.length?prefix+"இப்போ stock-ல இருக்கிற "+(denim?"ஜீன்ஸ்":catName(kind))+" கீழே இருக்கு.":prefix+"இப்போ stock-ல "+(denim?"ஜீன்ஸ்":catName(kind))+" கிடைக்கலை.";
+      const categorySlugs=new Set(rows.map(item=>item.category?.slug).filter(Boolean));
+      const more=combos?"#/combos":categorySlugs.size===1?"#/shop/"+encodeURIComponent([...categorySlugs][0]):"#/shop";
+      return {reply,cards,more:rows.length>cards.length?more:""};
+    }
+    function mentionedCards(data,reply){
+      const cat=catalogue();if(!cat)return [];
+      const named=new Set((Array.isArray(data.images)?data.images:[]).map(x=>cleanWords(x?.name)).filter(Boolean));
+      const ids=new Set((Array.isArray(data.show_product_ids)?data.show_product_ids:[]).map(String));
+      const answer=" "+cleanWords(reply)+" ";
+      return [...cat.products.map(item=>({item,combo:false})),...cat.combos.map(item=>({item,combo:true}))]
+        .map(row=>{
+          const title=cleanWords(row.item.name);
+          if(!title)return null;
+          const shortTitle=title.replace(/^(?:mens|men s|men) /u,"");
+          const pos=shortTitle.split(" ").length>=2?answer.indexOf(" "+shortTitle+" "):-1;
+          return {...row,pos,picked:ids.has(String(row.item.id))||named.has(title)};
+        }).filter(row=>row&&(row.picked||row.pos>=0))
+        .sort((a,b)=>(a.pos<0?1e9:a.pos)-(b.pos<0?1e9:b.pos)).slice(0,8);
+    }
+    function availableSizes(product){
+      return [...new Set(product.variants.filter(hasStockPrice).map(v=>String(v.size??"").trim())
+        .filter(s=>s&&s!=="00").map(s=>/^(one|free)(?:[\s-]*size)?$/i.test(s)?"One size":s))].sort((a,b)=>sizeRank(a)-sizeRank(b));
+    }
+    function productCard({item,combo,requested}){
+      const node=document.createElement("article");node.className="sl-ai-product";
+      const photo=document.createElement("div");photo.className="sl-ai-product-photo";
+      const info=document.createElement("div");info.className="sl-ai-product-info";
+      const title=document.createElement("h3");title.textContent=String(item.name);
+      const price=document.createElement("strong");
+      const stock=document.createElement("small");
+      const link=document.createElement("a");
+      link.href=combo?"#/combo/"+encodeURIComponent(item.id):"#/product/"+encodeURIComponent(item.slug||item.id);
+      link.textContent=combo?"View Combo":"View Product";
+      link.setAttribute("aria-label",link.textContent+": "+item.name);
+      link.addEventListener("click",()=>toggle(false,false));
+      const variants=combo?[]:item.variants.filter(v=>hasStockPrice(v)&&(!requested||String(v.size??"").trim().toUpperCase()===requested));
+      const prices=[...new Set(variants.map(v=>Number(v.selling_price)))].sort((a,b)=>a-b);
+      const amount=combo?Number(item.selling_price):prices[0]||Number(item.price);
+      price.textContent=amount>0?(prices.length>1?"From ":"")+money(amount):"Check price";
+      if(combo){
+        const included=item.stock>0?(item.items||[]).map(row=>{
+          const k=slPdpCategory(row.product),size=String(row.variant?.size??"").trim();
+          return size&&size!=="00"&&(k==="shirt"||k==="pants")?(k==="shirt"?"Shirt ":"Pant ")+size:"";
+        }).filter(Boolean):[];
+        stock.textContent=included.length?included.join(" · "):(item.stock>0?"In stock":item.customizable?"Customize sizes":"Out of stock");
+      }else{
+        const sizes=availableSizes(item);
+        stock.textContent=sizes.length?"Sizes: "+sizes.join(" · "):variants.length?"In stock":"Out of stock";
+      }
+      const raw=combo?slComboStudioAsset(item)?.cover||slComboSceneAsset(item)?.cover||item.cover:slDisplayPhoto(item);
+      const fallback=combo?item.cover:slStockPortrait(item)||slOriginalGallery(item)[0];
+      const urls=[...new Set([raw,fallback])].flatMap(value=>{
+        if(!value)return [];
+        try{
+          const u=new URL(slDisplayURL(value),location.origin);
+          return u.origin===location.origin||u.protocol==="https:"?[u.href]:[];
+        }catch(_){return [];}
       });
+      if(urls.length){
+        const im=document.createElement("img");
+        im.alt=item.name;im.loading="lazy";im.decoding="async";
+        im.addEventListener("error",()=>{urls.shift();if(urls.length)im.src=urls[0];else{im.remove();photo.textContent="Photo unavailable";}});
+        photo.appendChild(im);im.src=urls[0];
+      }else photo.textContent="Photo unavailable";
+      info.append(title,price,stock,link);node.append(photo,info);
+      return node;
+    }
+    let pendingScroll=null, collapsedScroll=0;
+    function revealMessage(el,atStart){
+      if(!root.classList.contains("open")){pendingScroll={el,atStart};return;}
+      log.scrollTop=atStart?log.scrollTop+el.getBoundingClientRect().top-log.getBoundingClientRect().top-8:log.scrollHeight;
+    }
+    function message(role,text,cards,order,more){
+      const el=document.createElement("div");el.className="sl-ai-msg "+role;el.textContent=String(text||"");
+      if(cards?.length){
+        el.classList.add("sl-ai-msg-products");
+        const list=document.createElement("div");list.className="sl-ai-product-list";
+        cards.forEach(card=>list.appendChild(productCard(card)));
+        el.appendChild(list);
+        if(more){
+          const link=document.createElement("a");link.className="sl-ai-products-more";link.href=more;
+          link.textContent="See all matches";link.addEventListener("click",()=>toggle(false,false));el.appendChild(link);
+        }
+      }
       if(order&&order.ready&&order.phone){
         const phone=String(order.phone).replace(/\D/g,"");
         if(phone){const link=document.createElement("a");link.className="sl-ai-order";link.target="_blank";link.rel="noopener noreferrer";link.href="https://wa.me/"+phone+"?text="+encodeURIComponent("ShafLivs Store order enquiry:\n"+order.summary+"\nPlease review and confirm.");link.textContent="Send order details to our team on WhatsApp";el.appendChild(link);}
       }
-      log.appendChild(el);log.scrollTop=log.scrollHeight;
+      log.appendChild(el);revealMessage(el,Boolean(cards?.length));
     }
     function toggle(open, returnFocus=true){
       const reopening=hasOpened;
       const unread=replyPending;
       if(open){hasOpened=true;replyPending=false;}
-      else if(input===document.activeElement){input.blur();}
+      else {collapsedScroll=log.scrollTop;if(input===document.activeElement)input.blur();}
       root.classList.toggle("open",open);
       syncOpen();
       if(open){
         pose(busy?"working":unread?"result":"ready");
         if(!busy)restLater();
-        log.scrollTop=log.scrollHeight;
+        if(pendingScroll){revealMessage(pendingScroll.el,pendingScroll.atStart);pendingScroll=null;}
+        else if(reopening)log.scrollTop=collapsedScroll;
         // On a return tap, show the conversation without forcing up the phone keyboard.
         if(!reopening&&!matchMedia("(pointer:coarse)").matches)input.focus({preventScroll:true});
         else root.querySelector(".sl-ai-close").focus({preventScroll:true});
@@ -11196,6 +11309,12 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
       listenTimer=setTimeout(()=>{if(busy&&root.classList.contains("open"))pose("working");},340);
       const wait=document.createElement("div");wait.className="sl-ai-msg assistant";wait.textContent="பதில் தயாராகிறது…";log.appendChild(wait);
       try{
+        const local=browseCards(text);
+        if(local){
+          messages.push({role:"assistant",content:local.reply+(local.cards.length?" "+local.cards.slice(0,6).map(row=>row.item.name).join("; "):"")});
+          wait.remove();message("assistant",local.reply,local.cards,null,local.more);
+          return;
+        }
         const client=window.__SL_DB;
         let data;
         if(client&&client.functions){
@@ -11218,7 +11337,7 @@ let queued=false;const watchRoot=new MutationObserver(()=>{if(queued)return;queu
         const reply=String(data.reply||"மன்னிக்கவும், மீண்டும் கேளுங்கள்.");
         messages.push({role:"assistant",content:reply});
         wait.remove();
-        message("assistant",reply,data.images||[],{ready:data.order_ready===true,phone:data.phone,summary:data.order_summary});
+        message("assistant",reply,mentionedCards(data,reply),{ready:data.order_ready===true,phone:data.phone,summary:data.order_summary});
       }catch(err){
         wait.remove();message("assistant","மன்னிக்கவும், இப்போது பதில் பெற முடியவில்லை. கொஞ்சம் நேரம் கழித்து மீண்டும் முயற்சி செய்யுங்கள்.");
         console.warn("ShafLivs website AI:",err);

@@ -59,3 +59,28 @@
   #sl-customer-ai .sl-ai-head { padding-block:3px }
   #sl-customer-ai .sl-ai-head small { display:none }
 }
+
+/* Catalogue cards: the site cover, current variants and a direct detail link. */
+#sl-customer-ai .sl-ai-msg-products { max-width:100%;width:100%;padding:0;background:transparent; }
+#sl-customer-ai .sl-ai-product-list { display:grid;gap:8px;margin-top:8px;white-space:normal; }
+#sl-customer-ai .sl-ai-product {
+  display:grid;grid-template-columns:78px minmax(0,1fr);gap:10px;
+  padding:7px;border:1px solid #dfd1b0;border-radius:12px;background:#fffdf7;
+}
+#sl-customer-ai .sl-ai-product-photo {
+  display:grid;place-items:center;align-self:stretch;min-height:93px;overflow:hidden;
+  border-radius:8px;background:#f2e8d7;color:#4f544a;text-align:center;font-size:10px;
+}
+#sl-customer-ai .sl-ai-product-photo img { width:100%;height:100%;max-height:116px;object-fit:contain;margin:0;background:transparent;border-radius:0 }
+#sl-customer-ai .sl-ai-product-info { display:grid;align-content:center;gap:2px;min-width:0 }
+#sl-customer-ai .sl-ai-product h3 { margin:0;font:700 12px/1.3 Inter,system-ui,sans-serif;color:#14291e;overflow-wrap:anywhere }
+#sl-customer-ai .sl-ai-product strong { font-size:14px;color:#14291e }
+#sl-customer-ai .sl-ai-product small { font-size:11px;line-height:1.35;color:#48554d }
+#sl-customer-ai .sl-ai-product a,#sl-customer-ai .sl-ai-products-more {
+  display:inline-flex;align-items:center;justify-self:start;width:max-content;
+  min-height:36px;padding:4px 8px;border-radius:7px;background:#14291e;color:#fff9ed;
+  text-decoration:none;font-size:11px;font-weight:700;
+}
+#sl-customer-ai .sl-ai-products-more { margin-top:8px }
+#sl-customer-ai .sl-ai-product a:focus-visible,#sl-customer-ai .sl-ai-products-more:focus-visible { outline:2px solid #b48631;outline-offset:2px }
+@media(max-width:350px){#sl-customer-ai .sl-ai-product{grid-template-columns:67px minmax(0,1fr);gap:7px}}
