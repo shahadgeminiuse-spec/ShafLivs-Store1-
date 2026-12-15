@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en" class="sl-booting">
-<head><script id="shaf-inhibit-storage">(()=>{const f=window.fetch.bind(window);window.fetch=(input,init)=>{let u;try{u=new URL(typeof input==="string"||input instanceof URL?input:input.url,location.href)}catch{return f(input,init)}if((u.hostname==="epzxhhoqplxdkpgtdsjt.supabase.co"||u.hostname==="epzxhhoqplxdkpgtdsjt.storage.supabase.co")&&u.pathname.startsWith("/storage/v1/"))return Promise.resolve(new Response(JSON.stringify({error:"Admin media uploads are temporarily paused until the Cloudinary uploader is connected"}),{status:409,headers:{"Content-Type":"application/json"}}));return f(input,init)}})();</script>
+<head><script defer src="/cloudinary-catalogue.js"></script><script id="shaf-inhibit-storage">(()=>{const f=window.fetch.bind(window);window.fetch=(input,init)=>{let u;try{u=new URL(typeof input==="string"||input instanceof URL?input:input.url,location.href)}catch{return f(input,init)}if((u.hostname==="epzxhhoqplxdkpgtdsjt.supabase.co"||u.hostname==="epzxhhoqplxdkpgtdsjt.storage.supabase.co")&&u.pathname.startsWith("/storage/v1/"))return Promise.resolve(new Response(JSON.stringify({error:"Admin media uploads are temporarily paused until the Cloudinary uploader is connected"}),{status:409,headers:{"Content-Type":"application/json"}}));return f(input,init)}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FAF8F5">
@@ -5158,12 +5158,7 @@ async function saveProduct(ev, id) {
 
   const file = document.getElementById("imageFile").files[0];
   if (file) {
-    const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-    const path = `products/${Date.now()}_${safe}`;
-    const { error: upErr } = await db.storage.from(STORAGE_BUCKET).upload(path, file, { upsert: false, contentType: file.type });
-    if (upErr) { msg.style.color = "#bd3434"; msg.textContent = "Image upload failed: " + upErr.message; return; }
-    const { data: urlData } = db.storage.from(STORAGE_BUCKET).getPublicUrl(path);
-    payload.image_url = urlData.publicUrl;
+    payload.image_url = await window.ShafCloudinaryCatalogue.upload(db,'product-photo',id||crypto.randomUUID(),file,msg);
   }
 
   msg.textContent = "Saving...";
@@ -6555,8 +6550,13 @@ async function loadReelDrafts(){
 async function previewStoredReel(taskId){
  try{
   const {data,error}=await db.from('ai_tasks').select('output_data').eq('id',taskId).single();if(error)throw error;
-  const path=data?.output_data?.video_storage_path;if(!path)throw Error('Approved video path is missing');
-  const {data:signed,error:se}=await db.storage.from('social-reels').createSignedUrl(path,3600);if(se)throw se;
+  const videoId=data?.output_data?.video_id;
+  if(!videoId)throw Error('This older Reel has no Cloudinary video reference. Use the private backup to view it.');
+  const {data:preview,error:se}=await db.functions.invoke('social-reel-upload',{body:{action:'preview',video_id:videoId}});
+  if(se||!preview?.preview_url)throw Error('Private Cloudinary Reel preview is unavailable.');
+  const pv=new URL(preview.preview_url);
+  if(pv.protocol!=='https:'||pv.hostname!=='res.cloudinary.com'||!pv.pathname.startsWith('/y7synddw/video/authenticated/'))throw Error('Invalid private Reel preview link.');
+  const signed={signedUrl:pv.href};
   const box=document.getElementById('reel-preview-'+taskId);if(!box)throw Error('Preview panel is not available');
   box.innerHTML=`<video controls playsinline preload="metadata" style="display:block;width:min(100%,320px);border-radius:12px;background:#111" src="${esc(signed.signedUrl)}"></video><a href="${esc(signed.signedUrl)}" target="_blank" rel="noopener">Open MP4</a>`;
  }catch(e){toast('Could not preview video: '+(e.message||e));}
@@ -6757,26 +6757,9 @@ function previewAdminProductVideos(input){const host=document.getElementById('ad
 const SF_PRODUCT_PHOTO_MAX=20*1024*1024;
 const SF_PRODUCT_VIDEO_MAX=50*1024*1024;
 const SF_PRODUCT_VIDEO_SECONDS=60;
-const SF_MEDIA_CHUNK=6*1024*1024;
-async function sfUploadProductMedia(bucket,path,file,msg){
- if(file.size<=SF_MEDIA_CHUNK){
-  const {error}=await db.storage.from(bucket).upload(path,file,{upsert:false,contentType:file.type});
-  if(error)throw error;
-  return;
- }
- const {data:{session}}=await db.auth.getSession();
- if(!session?.access_token)throw new Error('Your admin session expired. Sign in again to upload.');
- const {Upload}=await import('https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/+esm');
- const endpoint='https://epzxhhoqplxdkpgtdsjt.storage.supabase.co/storage/v1/upload/resumable';
- await new Promise((resolve,reject)=>{
-  const upload=new Upload(file,{endpoint,chunkSize:SF_MEDIA_CHUNK,retryDelays:[0,1000,3000,7000,15000],
-   headers:{authorization:'Bearer '+session.access_token},storeFingerprintForResuming:false,
-   metadata:{bucketName:bucket,objectName:path,contentType:file.type,cacheControl:'3600'},
-   onProgress:(sent,total)=>{if(total>0)msg.textContent='Uploading '+file.name+' ('+Math.round(100*sent/total)+'%)…';},
-   onError:err=>reject(new Error('Upload failed for '+file.name+'. '+(err?.message||'Check your connection and try again.'))),
-   onSuccess:resolve});
-  upload.start();
- });
+const sfCloudPath=url=>'cloudinary:'+new URL(url).pathname;
+async function sfUploadProductMedia(kind,owner,file,msg){
+ return window.ShafCloudinaryCatalogue.upload(db,kind,owner,file,msg);
 }
 async function readVideoDuration(file){return await new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),v=document.createElement('video');v.preload='metadata';v.onloadedmetadata=()=>{const d=v.duration;URL.revokeObjectURL(url);resolve(Number.isFinite(d)?d:null);};v.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Could not read video duration.'));};v.src=url;});}
 async function makeUniqueProductSlug(name,excludeId=null){
@@ -6894,12 +6877,11 @@ async function saveProductV2(ev,id,variantId){
   if((existingImages||[]).length+files.length>6)throw new Error(`A product can have at most 6 photos (cover plus 5 gallery photos). It already has ${(existingImages||[]).length}; remove a saved photo before adding more.`);
   for(let i=0;i<files.length;i++){
    const file=files[i];if(!file.type.startsWith('image/'))throw new Error('Only image files are accepted in this photo field.');if(file.size>SF_PRODUCT_PHOTO_MAX)throw new Error('Each image must be 20 MB or smaller.');
-   const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';const path=`products/${productId}/${crypto.randomUUID()}.${ext}`;
-   await sfUploadProductMedia('product-images',path,file,msg);
-   const {data:pub}=db.storage.from('product-images').getPublicUrl(path);const imageUrl=pub.publicUrl;
-   const {data:row,error:imErr}=await db.from('product_images').insert({product_id:productId,image_url:imageUrl,storage_path:path,is_primary:false,position:nextPosition++,alt_text:name}).select('id').single();if(imErr){await db.storage.from('product-images').remove([path]);throw imErr;}addedMedia[pendingPhotos[i].key]=row.id;
+   const imageUrl=await sfUploadProductMedia('product-photo',productId,file,msg);
+   const {data:row,error:imErr}=await db.from('product_images').insert({product_id:productId,image_url:imageUrl,storage_path:sfCloudPath(imageUrl),is_primary:false,position:nextPosition++,alt_text:name}).select('id').single();if(imErr)throw imErr;addedMedia[pendingPhotos[i].key]=row.id;
   }
   const suppliedImageUrl=String(fd.get('image_url')||'').trim();
+  if(suppliedImageUrl&&!window.ShafCloudinaryCatalogue.isUrl(suppliedImageUrl))throw new Error('Use a ShafLivs Cloudinary link, or select a photo to upload.');
   if(suppliedImageUrl&&!(existingImages||[]).some(x=>x.image_url===suppliedImageUrl)){
    const {data:row,error:imErr}=await db.from('product_images').insert({product_id:productId,image_url:suppliedImageUrl,is_primary:false,position:nextPosition,alt_text:name}).select('id').single();if(imErr)throw imErr;addedMedia.url=row.id;
   }
@@ -6908,10 +6890,8 @@ async function saveProductV2(ev,id,variantId){
   for(const {file:productVideo,duration} of validatedVideos){
    const {data:latestVideos,error:latestVideoErr}=await db.from('product_showcase_videos').select('position').eq('product_id',productId).order('position',{ascending:false}).limit(1);if(latestVideoErr)throw latestVideoErr;
    const position=Number(latestVideos?.[0]?.position||0)+(latestVideos?.length?1:0);
-   const ext=(productVideo.name.split('.').pop()||'mp4').toLowerCase().replace(/[^a-z0-9]/g,'')||'mp4';const videoPath=`products/${productId}/${crypto.randomUUID()}.${ext}`;
-   await sfUploadProductMedia('product-showcase-videos',videoPath,productVideo,msg);
-   const {data:videoPublic}=db.storage.from('product-showcase-videos').getPublicUrl(videoPath);
-   const {error:videoSaveError}=await db.from('product_showcase_videos').insert({product_id:productId,video_url:videoPublic.publicUrl,storage_path:videoPath,duration_seconds:duration,position,created_by:currentUser?.id||null});if(videoSaveError){await db.storage.from('product-showcase-videos').remove([videoPath]);throw videoSaveError;}
+   const videoUrl=await sfUploadProductMedia('product-video',productId,productVideo,msg);
+   const {error:videoSaveError}=await db.from('product_showcase_videos').insert({product_id:productId,video_url:videoUrl,storage_path:sfCloudPath(videoUrl),duration_seconds:duration,position,created_by:currentUser?.id||null});if(videoSaveError)throw videoSaveError;
   }
   const keywords=String(fd.get('keywords')||'').split(',').map(x=>x.trim()).filter(Boolean);
   const {error:detailsError}=await db.from('product_details').upsert({product_id:productId,highlights:keywords,fabric:String(fd.get('fabric')||'').trim()||null,wash_care:String(fd.get('wash_care')||'').trim()||null,updated_at:new Date().toISOString()},{onConflict:'product_id'});if(detailsError)throw detailsError;
@@ -7238,8 +7218,23 @@ async function renderComboBuilder(root,editId=null){
 }
 function toggleComboVariant(id,on){if(on){const el=document.getElementById('comboQty-'+id);comboSelectedVariants.set(id,Math.max(1,Number(el?.value||1)));if(el)el.disabled=false;}else{comboSelectedVariants.delete(id);const el=document.getElementById('comboQty-'+id);if(el)el.disabled=true;}}
 async function editComboKit(id){await renderComboBuilder(document.getElementById('adminContent'),id);}
-function previewComboMedia(input){const host=document.getElementById('comboMediaPreview');if(!host)return;const files=[...(input.files||[])];for(const file of files){if(file.type.startsWith('image/')){if(file.size>SF_PRODUCT_PHOTO_MAX){input.value='';return toast('Each combo image must be 20 MB or smaller.');}const img=document.createElement('img');img.src=URL.createObjectURL(file);img.alt=file.name;host.appendChild(img);}else if(file.type.startsWith('video/')){if(file.size>100*1024*1024){input.value='';return toast('Each combo video must be 100 MB or smaller.');}const video=document.createElement('video');video.controls=true;video.playsInline=true;video.preload='metadata';video.src=URL.createObjectURL(file);video.style.cssText='max-width:220px;width:100%';host.appendChild(video);}else{input.value='';return toast('Choose only image or video files for combo media.');}}}
-async function uploadComboMedia(comboId,files,comboName){let position=0;const added={};const {data:existing,error:readErr}=await db.from('combo_kit_media').select('position').eq('combo_kit_id',comboId).order('position',{ascending:false}).limit(1);if(readErr)throw readErr;if(existing?.length)position=Number(existing[0].position||0)+1;for(const [index,file] of files.entries()){const isImage=file.type.startsWith('image/'),isVideo=file.type.startsWith('video/');if(!isImage&&!isVideo)throw new Error('Combo media accepts only images and videos.');if(isImage&&file.size>SF_PRODUCT_PHOTO_MAX)throw new Error('Each combo image must be 20 MB or smaller.');if(isVideo&&file.size>100*1024*1024)throw new Error('Each combo video must be 100 MB or smaller.');const bucket=isImage?'product-images':'product-showcase-videos',ext=(file.name.split('.').pop()||(isImage?'jpg':'mp4')).toLowerCase().replace(/[^a-z0-9]/g,'')||(isImage?'jpg':'mp4'),path=`combos/${comboId}/${crypto.randomUUID()}.${ext}`;const {error:upErr}=await db.storage.from(bucket).upload(path,file,{upsert:false,contentType:file.type});if(upErr)throw upErr;const {data:pub}=db.storage.from(bucket).getPublicUrl(path);const {data:row,error:rowErr}=await db.from('combo_kit_media').insert({combo_kit_id:comboId,media_type:isImage?'image':'video',media_url:pub.publicUrl,storage_path:`${bucket}/${path}`,position:position++,alt_text:comboName,created_by:currentUser?.id||null}).select('id').single();if(rowErr){await db.storage.from(bucket).remove([path]);throw rowErr;}added["new:"+index]=row.id;}return added;}
+function previewComboMedia(input){const host=document.getElementById('comboMediaPreview');if(!host)return;const files=[...(input.files||[])];for(const file of files){if(file.type.startsWith('image/')){if(file.size>SF_PRODUCT_PHOTO_MAX){input.value='';return toast('Each combo image must be 20 MB or smaller.');}const img=document.createElement('img');img.src=URL.createObjectURL(file);img.alt=file.name;host.appendChild(img);}else if(file.type.startsWith('video/')){if(file.size>100*1024*1024){input.value='';return toast('Each combo video must be 45 MB or smaller.');}const video=document.createElement('video');video.controls=true;video.playsInline=true;video.preload='metadata';video.src=URL.createObjectURL(file);video.style.cssText='max-width:220px;width:100%';host.appendChild(video);}else{input.value='';return toast('Choose only image or video files for combo media.');}}}
+async function uploadComboMedia(comboId,files,comboName){
+ let position=0;
+ const added={};
+ const {data:existing,error:readErr}=await db.from('combo_kit_media').select('position').eq('combo_kit_id',comboId).order('position',{ascending:false}).limit(1);
+ if(readErr)throw readErr;
+ if(existing?.length)position=Number(existing[0].position||0)+1;
+ for(const [index,file] of files.entries()){
+  const isImage=file.type.startsWith('image/');
+  if(!isImage&&!file.type.startsWith('video/'))throw new Error('Combo media accepts only photos and videos.');
+  const url=await sfUploadProductMedia(isImage?'combo-photo':'combo-video',comboId,file);
+  const {data:row,error:rowErr}=await db.from('combo_kit_media').insert({combo_kit_id:comboId,media_type:isImage?'image':'video',media_url:url,storage_path:sfCloudPath(url),position:position++,alt_text:comboName,created_by:currentUser?.id||null}).select('id').single();
+  if(rowErr)throw rowErr;
+  added['new:'+index]=row.id;
+ }
+ return added;
+}
 async function deleteComboMedia(mediaId,comboId){if(!confirm('Remove this combo photo/video?'))return;try{const done=await sfRemoveUploadedMedia('combo-media',mediaId,comboId);toast(done.shared?'Media removed here; another listing still uses the file.':'Combo media removed from the catalogue and storage');await renderComboBuilder(document.getElementById('adminContent'),comboId);}catch(e){toast(e.message||String(e));}}
 async function __legacy_saveComboKit_0(ev){ev.preventDefault();const fd=new FormData(ev.target),comboId=String(fd.get('combo_id')||'').trim()||null,name=String(fd.get('name')).trim(),selling_price=Number(fd.get('selling_price')),description=String(fd.get('description')||'').trim(),mediaFiles=[...(fd.getAll('combo_media_files')||[])].filter(x=>x instanceof File&&x.size);const ids=[...comboSelectedVariants.keys()];if(!ids.length)return toast('Select at least one variant.');if(!Number.isFinite(selling_price)||selling_price<=0)return toast('Enter a valid combo price.');const items=ids.map(id=>({variant_id:id,quantity:Math.max(1,Number(document.getElementById('comboQty-'+id)?.value||comboSelectedVariants.get(id)||1))}));try{const {data,error}=await db.rpc('admin_save_combo_kit',{p_combo_id:comboId,p_name:name,p_description:description||null,p_selling_price:selling_price,p_items:items});if(error)throw error;const savedComboId=data?.combo_id||data?.id||comboId;if(!savedComboId)throw new Error('Combo saved, but its ID was not returned; media was not uploaded. Reopen the combo and add media.');if(mediaFiles.length)await uploadComboMedia(savedComboId,mediaFiles,name);comboSelectedVariants.clear();toast(comboId?'Combo updated successfully':'Combo created and published');adminPage('combo');}catch(e){toast(e.message||String(e));}}
 async function toggleComboPublish(id,active){const {error}=await db.from('combo_kits').update({is_active:active,updated_at:new Date().toISOString()}).eq('id',id);if(error)toast(error.message);else{toast(active?'Combo published':'Combo unpublished');adminPage('combo');}}
@@ -9302,9 +9297,7 @@ window.slHeroUpload=async function(){
   try{
     var v=await getTheme(),cur=v.hero_videos||[];if(cur.length>=2)return toast('Two videos already — remove one first.');
     m.textContent='Uploading…';
-    var path='hero/'+Date.now()+'.'+(file.type==='video/webm'?'webm':'mp4');
-    var up=await db.storage.from(BUCKET).upload(path,file,{contentType:file.type,cacheControl:'31536000',upsert:false});if(up.error)throw up.error;
-    var url=db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+    var url=await window.ShafCloudinaryCatalogue.upload(db,'hero-video',null,file,m);
     v=await getTheme();v.hero_videos=(v.hero_videos||[]).concat(url).slice(0,2);await putTheme(v);
     m.textContent='Saved. It is live on the website now.';f.value='';toast('Hero video added.');paint();
   }catch(e){m.textContent='';toast(safeErr(e))}
@@ -9312,7 +9305,6 @@ window.slHeroUpload=async function(){
 window.slHeroRemove=async function(i){
   if(!confirm('Remove this video from the website banner?'))return;
   try{var v=await getTheme(),a=v.hero_videos||[],u=a[i];a.splice(i,1);v.hero_videos=a;await putTheme(v);
-    var key=u&&u.split('/'+BUCKET+'/')[1];if(key)await db.storage.from(BUCKET).remove([decodeURIComponent(key)]).catch(function(){});
     toast('Removed.');paint()}catch(e){toast(safeErr(e))}
 };
 })();
