@@ -4897,23 +4897,7 @@ async function saveCategory(event) {
         throw new Error('Image must be 5 MB or smaller.');
       }
 
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-');
-      uploadedPath = `categories/${Date.now()}-${safeName}`;
-
-      const { error: uploadError } = await db.storage
-        .from('product-images')
-        .upload(uploadedPath, file, {
-          contentType: file.type,
-          upsert: false
-        });
-
-      if (uploadError) throw uploadError;
-
-      const { data: publicData } = db.storage
-        .from('product-images')
-        .getPublicUrl(uploadedPath);
-
-      imageUrl = publicData.publicUrl;
+      imageUrl = await window.ShafCloudinaryCatalogue.upload(db,'category-photo',null,file);
     }
 
     
