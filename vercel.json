@@ -1,0 +1,6 @@
+{
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "node storefront-build.cjs",
+  "outputDirectory": "store-dist"
+}
