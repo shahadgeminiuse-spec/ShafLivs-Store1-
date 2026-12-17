@@ -1899,7 +1899,7 @@ function home(){
   var selection=slHomeSelection();
   var products='<section class="sec home-products" id="slHomeProducts" aria-labelledby="slHomeProductTitle"><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Shop single pieces</p><h2 id="slHomeProductTitle" tabindex="-1" aria-live="polite">'+slHomeTitle(selection)+'</h2></div><select class="sl-sort" id="slHomeSort" aria-label="Sort products"><option value="featured">Featured</option><option value="price_asc">Price: Low–High</option><option value="price_desc">Price: High–Low</option><option value="discount">Best Discount</option></select></div>'+
    '<div class="sl-home-filter-tools" id="slHomeFilterTools"'+(selection.cat?'':' hidden')+'><button class="link" type="button" id="slHomeJumpCats">‹ Categories</button><button class="link" type="button" data-sl-clear-home>Show all products</button></div><div id="slHomeResults">'+slHomeResults(selection)+'</div></div></section>';
-  var trust='<section class="sec"><div class="wrap"><div class="trust"><div><b>🚚</b>Delivery across India</div><div><b>💵</b>Cash on delivery</div><div><b>💬</b>WhatsApp support</div></div></div></section>';
+  var trust='<section class="sec"><div class="wrap"><div class="trust"><div><b>🚚</b>Nearby delivery · Tamil Nadu</div><div><b>💵</b>Cash on delivery</div><div><b>💬</b>WhatsApp support</div></div></div></section>';
   var help='<section class="sec"><div class="wrap"><div class="help"><div><h3>Need help choosing?</h3><p>Ask us about size, colour or delivery — we reply on WhatsApp.</p></div><a class="btn wa" href="'+esc(waLink("Hello ShafLivs! I need help choosing."))+'" target="_blank" rel="noopener">Chat on WhatsApp</a></div></div></section>';
   return hero+catsSec+combos+products+trust+help+footer();
 }
