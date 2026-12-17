@@ -1218,13 +1218,16 @@ html[data-sl-customer-palette] #app [data-sl-skeleton] .sl-shell-heading{margin:
 html[data-sl-customer-palette] #app .sl-shell-cats .cat{align-items:center;min-height:46px}
 html[data-sl-customer-palette] #app .sl-shell-cats .cat .sl-shell-bubble{min-width:23px;min-height:23px;aspect-ratio:1}
 html[data-sl-customer-palette] #app .sl-shell-cats .cat .sl-shell-line{width:58%;max-width:52px}
-html[data-sl-customer-palette] #app .sl-shell-combos .combo-collage{margin:0;aspect-ratio:4/5;height:auto;min-height:0}
+html[data-sl-customer-palette] #app .sl-shell-combos .combo-collage{margin:0;aspect-ratio:4/5!important;height:auto!important;min-height:0}
 html[data-sl-customer-palette] #app .sl-shell-combos .ctile{display:flex;flex-direction:column;align-self:stretch;min-height:0}
 html[data-sl-customer-palette] #app .sl-shell-combos .ctile .info{min-height:48px}
 html[data-sl-customer-palette] #app .sl-shell-other{display:none;padding-top:28px;min-height:180px}
 html[data-sl-customer-palette][data-sl-boot-route="other"] #app .sl-shell-home{display:none!important}
 html[data-sl-customer-palette][data-sl-boot-route="other"] #app .sl-shell-other{display:block}
 @media(max-width:639px){html[data-sl-customer-palette] #app .sl-shell-cats .cat{min-height:44px} html[data-sl-customer-palette] #app .sl-shell-combos .ctile .info{min-height:42px}}
+html[data-sl-customer-palette] #app .sl-shell-rail-tools{height:34px;display:flex;justify-content:space-between;align-items:center;margin:0 0 3px}
+html[data-sl-customer-palette] #app .sl-shell-rail-tools .sl-shell-bubble{width:71px;height:23px;border-radius:99px}
+html[data-sl-customer-palette] #app .sl-shell-rail-tools .sl-shell-line{width:83px}
 @keyframes slChampagneShimmer{from{background-position:100% 0}to{background-position:0 0}}
 @media(prefers-reduced-motion:no-preference){html[data-sl-customer-palette] #app [data-sl-skeleton] :is(.sl-shell-line,.sl-shell-media,.sl-shell-bubble){animation:slChampagneShimmer 1.65s linear infinite}}
 @media(prefers-reduced-motion:reduce){html[data-sl-customer-palette] #app [data-sl-skeleton] :is(.sl-shell-line,.sl-shell-media,.sl-shell-bubble){background:#EFDFC2}}
@@ -1243,8 +1246,8 @@ html[data-sl-customer-palette] .sl-fav svg,html[data-sl-customer-palette] .sl-cu
 html[data-sl-customer-palette] #sl-customer-ai{position:fixed;left:auto;top:auto;right:max(12px,env(safe-area-inset-right));transform:none;pointer-events:none}
 html[data-sl-customer-palette] #sl-customer-ai:not([data-keyboard]){--sl-ai-lift:21px}
 html[data-sl-customer-palette] #sl-customer-ai :is(.sl-ai-launch,.sl-ai-panel){pointer-events:auto}
-@media(max-width:899px){html[data-sl-customer-palette] #sl-customer-ai:not([data-keyboard]){--sl-ai-lift:79px;--sl-ai-launch-h:65px}}
-@media(max-width:360px){html[data-sl-customer-palette] #sl-customer-ai:not([data-keyboard]){--sl-ai-lift:79px;--sl-ai-launch-h:59px}}
+@media(max-width:899px){html[data-sl-customer-palette] #sl-customer-ai:not([data-keyboard]){--sl-ai-lift:85px;--sl-ai-launch-h:65px}}
+@media(max-width:360px){html[data-sl-customer-palette] #sl-customer-ai:not([data-keyboard]){--sl-ai-lift:85px;--sl-ai-launch-h:59px}}
 </style>
 
 </head>
@@ -1264,7 +1267,7 @@ html[data-sl-customer-palette] #sl-customer-ai :is(.sl-ai-launch,.sl-ai-panel){p
 
 <main id="app" aria-busy="true"><section class="hero hero-split sl-shell-home" data-sl-skeleton aria-hidden="true"><div class="hs on"><div class="hero-media-box"><i class="sl-shell-media"></i></div><div class="hero-info-box"><i class="sl-shell-line kicker"></i><i class="sl-shell-line title"></i><i class="sl-shell-line blurb"></i><div class="sl-shell-btns"><i class="sl-shell-bubble"></i><i class="sl-shell-bubble"></i></div></div></div></section>
 <section class="sec home-categories sl-shell-home sl-shell-cats" data-sl-skeleton aria-hidden="true"><div class="wrap"><i class="sl-shell-line sl-shell-heading"></i><div class="cats"><div class="cat"><span class="ic sl-shell-bubble"></span><i class="sl-shell-line"></i></div><div class="cat"><span class="ic sl-shell-bubble"></span><i class="sl-shell-line"></i></div><div class="cat"><span class="ic sl-shell-bubble"></span><i class="sl-shell-line"></i></div><div class="cat"><span class="ic sl-shell-bubble"></span><i class="sl-shell-line"></i></div><div class="cat"><span class="ic sl-shell-bubble"></span><i class="sl-shell-line"></i></div><div class="cat"><span class="ic sl-shell-bubble"></span><i class="sl-shell-line"></i></div></div></div></section>
-<section class="sec home-combos sl-shell-home sl-shell-combos" data-sl-skeleton aria-hidden="true"><div class="wrap"><i class="sl-shell-line sl-shell-heading"></i><div class="sl-home-rail sl-home-three"><article class="ctile"><figure class="combo-collage sl-shell-media"></figure><div class="info"><i class="sl-shell-line title"></i><i class="sl-shell-line kicker"></i></div></article><article class="ctile"><figure class="combo-collage sl-shell-media"></figure><div class="info"><i class="sl-shell-line title"></i><i class="sl-shell-line kicker"></i></div></article><article class="ctile"><figure class="combo-collage sl-shell-media"></figure><div class="info"><i class="sl-shell-line title"></i><i class="sl-shell-line kicker"></i></div></article></div></div></section>
+<section class="sec home-combos sl-shell-home sl-shell-combos" data-sl-skeleton aria-hidden="true"><div class="wrap"><i class="sl-shell-line sl-shell-heading"></i><div class="sl-shell-rail-tools"><i class="sl-shell-line"></i><i class="sl-shell-bubble"></i></div><div class="sl-home-rail sl-home-three"><article class="ctile"><figure class="combo-collage sl-shell-media"></figure><div class="info"><i class="sl-shell-line title"></i><i class="sl-shell-line kicker"></i></div></article><article class="ctile"><figure class="combo-collage sl-shell-media"></figure><div class="info"><i class="sl-shell-line title"></i><i class="sl-shell-line kicker"></i></div></article><article class="ctile"><figure class="combo-collage sl-shell-media"></figure><div class="info"><i class="sl-shell-line title"></i><i class="sl-shell-line kicker"></i></div></article></div></div></section>
 <div class="wrap sl-shell-other" data-sl-skeleton aria-hidden="true"><i class="sl-shell-line title"></i><i class="sl-shell-line blurb"></i><i class="sl-shell-line blurb"></i></div></main>
 
 <nav class="tabbar" aria-label="Mobile">
@@ -3712,6 +3715,7 @@ body,.admin-shell{background:radial-gradient(ellipse at 12% 12%,#fff,transparent
 #shafBillModal .sl-pos-dialog-actions{display:flex;gap:8px;flex-wrap:wrap;padding:12px;justify-content:flex-end;border-top:1px solid #dbe3ef;background:#fff}
 #shafBillModal .sl-pos-dialog-title button,#shafBillModal .sl-pos-dialog-actions button{min-height:44px}
 @media(max-width:639px){#adminView #posResults{max-height:25dvh;min-height:84px}#adminView .sl-pos-jump{display:inline-flex;min-height:44px;align-items:center}#adminView .ref-pos #posSearch{scroll-margin-top:12px}#adminView .ref-pos #sl-pos-bill-panel{scroll-margin-top:12px}#shafBillModal{width:100%;max-width:100%;margin:auto auto 0;border-radius:18px 18px 0 0;max-height:94dvh}#shafBillModal .sl-pos-dialog-actions{padding-bottom:max(12px,env(safe-area-inset-bottom))}}
+@media(max-width:899px){html[data-sl-customer-palette] body:has(#shaflivs-analytics-consent) #sl-customer-ai:not([data-keyboard]):not(.open){--sl-ai-lift:218px}}
 </style>
 </head>
 <body>
