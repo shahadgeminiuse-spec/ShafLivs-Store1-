@@ -1201,6 +1201,45 @@ html[data-sl-customer-palette] :is(.shade,.scrim,.bag-overlay,.lightbox){backgro
 html[data-sl-customer-palette] :is(.sl-combo-sheet,.lightbox)::backdrop{background:rgba(30,23,17,.68)!important}
 @keyframes slSilkCustomizePulse{0%,40%,80%{background-color:#E5C484}20%,60%,100%{background-color:#FBF4E6}}
 </style>
+<style id="sl-floating-water-icons">
+/* Float glyphs, not their clickable parents; the individual translate leaves existing transforms alone. */
+@keyframes slWaterBob {
+  0%,100% { translate: 0 0; }
+  22% { translate: .45px -1.2px; }
+  50% { translate: .7px -2.5px; }
+  75% { translate: -.45px -1.15px; }
+}
+@supports (translate: 0 0) {
+  @media (prefers-reduced-motion: no-preference) {
+    html[data-sl-customer-palette] :is(.nav .ibtn,.tabbar > a,.tabbar > button,.sl-fav,.sl-customize-icon,#sl-customer-ai .sl-ai-bubble-icon) > svg,
+    html[data-sl-customer-palette] #app :is(.btn,.link,.qadd,.sl-rail-buttons button,.sl-part-zoom) > svg,
+    html[data-sl-customer-palette] #app .cat .ic > :is(img,svg),
+    html[data-sl-customer-palette] :is(.store-nav-back,.sl-rail-hint,.sl-home-rail-end,.sl-rail-buttons button) > span[aria-hidden="true"],
+    html[data-sl-customer-palette] #app .hero .dots > button > span {
+      animation: slWaterBob var(--sl-water-period, 5.4s) ease-in-out var(--sl-water-phase, -.8s) infinite;
+    }
+    html[data-sl-customer-palette] .nav .acts > :nth-child(2),
+    html[data-sl-customer-palette] .tabbar > :nth-child(2),
+    html[data-sl-customer-palette] #app :is(.cats,.grid,.combo-strip) > :nth-child(3n + 2),
+    html[data-sl-customer-palette] #app .hero .dots > button:nth-of-type(2n) {
+      --sl-water-phase: -2s;
+      --sl-water-period: 4.9s;
+    }
+    html[data-sl-customer-palette] .nav .acts > :nth-child(3),
+    html[data-sl-customer-palette] .tabbar > :nth-child(3),
+    html[data-sl-customer-palette] #app :is(.cats,.grid,.combo-strip) > :nth-child(3n) {
+      --sl-water-phase: -3.3s;
+      --sl-water-period: 5.8s;
+    }
+    html[data-sl-customer-palette] .tabbar > :nth-child(4),
+    html[data-sl-customer-palette] #app .sl-customize-icon {
+      --sl-water-phase: -1.4s;
+      --sl-water-period: 5.2s;
+    }
+  }
+}
+</style>
+
 </head>
 <body>
 <header class="nav" id="nav"><div class="sl-promise"><span><b>●</b> Rayakottai pickup</span><b>·</b><span>Cash on delivery</span></div><div class="wrap">
