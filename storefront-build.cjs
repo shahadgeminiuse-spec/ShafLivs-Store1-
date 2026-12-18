@@ -17,8 +17,8 @@ function copy(p){
   if(p==="index.html"){
    const edits={
     "sl-champagne-silk-storefront":{
-     "#FBF4E6":"#F2FFFE","#1E1711":"#102B30","#E5C484":"#A8E6E3","#6E5840":"#345C60","#16120E":"#102A30",
-     "#FFFBF3":"#F3FEFD","#FAF4E8":"#EDF9F7","#F1E0C2":"#CCEEEB","#E8CFA3":"#A2DCDD",
+     "#FBF4E6":"#F2FFFE","#1E1711":"#102B30","#E5C484":"#A8E6E3","#6E5840":"#2C5056","#16120E":"#102A30",
+     "#FFFBF3":"#F3FEFD","#FAF4E8":"#85CED1","#F1E0C2":"#CCEEEB","#E8CFA3":"#85CED1",
      "#241C16":"#164851","#120E0B":"#102B30","#DFBE82":"#BDF1EC","#B88B44":"#78C8CC",
      "#211A13":"#15464D","#231B14":"#153A42","#E5D4BA":"#C9E6E4","#B49465":"#66A7AE","#785220":"#285E67",
      "188,148,86":"83,151,159","153,110,45":"55,126,133","68,46,18":"22,70,76","255,251,243":"246,255,254",
@@ -37,10 +37,11 @@ function copy(p){
     if(start<0||finish<0)throw Error("Missing storefront palette block: "+id);
     let css=s.slice(start,finish);
     for(const [from,to] of Object.entries(map))css=css.split(from).join(to);
+    if(id==="sl-champagne-silk-storefront")css=css.replace(/--sl-silk:[^;]+;/,"--sl-silk:#85CED1;");
     s=s.slice(0,start)+css+s.slice(finish);
    }
   }
-  if(p==="index.html")s=s.replace(/<body(\s[^>]*)?>/i,m=>m+'<div role="status" style="position:fixed;z-index:2147483647;right:8px;top:8px;padding:4px 8px;border-radius:6px;background:#163856;color:white;font:600 11px system-ui;pointer-events:none">AQUA SPLASH PREVIEW</div>');
+  if(p==="index.html")s=s.replace(/<body(\s[^>]*)?>/i,m=>m+'<div role="status" style="position:fixed;z-index:2147483647;right:8px;top:8px;padding:4px 8px;border-radius:6px;background:#163856;color:white;font:600 11px system-ui;pointer-events:none">AQUA SPLASH · #85CED1</div>');
  }
  fs.writeFileSync(dest,s);
 }
