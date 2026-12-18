@@ -14,7 +14,33 @@ function copy(p){
  if(refs.some(m=>m[1]!==project))throw Error("Unexpected Supabase target in "+p);
  if(process.env.VERCEL_ENV==="preview" && /\.html$/i.test(p)){
   s=s.replace(/<head(\s[^>]*)?>/i,m=>m+'<meta name="robots" content="noindex, nofollow">');
-  if(p==="index.html")s=s.replace(/<body(\s[^>]*)?>/i,m=>m+'<div role="status" style="position:fixed;z-index:2147483647;right:8px;top:8px;padding:4px 8px;border-radius:6px;background:#163856;color:white;font:600 11px system-ui;pointer-events:none">TEST PREVIEW</div>');
+  if(p==="index.html"){
+   const edits={
+    "sl-champagne-silk-storefront":{
+     "#FBF4E6":"#F2FFFE","#1E1711":"#102B30","#E5C484":"#A8E6E3","#6E5840":"#345C60","#16120E":"#102A30",
+     "#FFFBF3":"#F3FEFD","#FAF4E8":"#EDF9F7","#F1E0C2":"#CCEEEB","#E8CFA3":"#A2DCDD",
+     "#241C16":"#164851","#120E0B":"#102B30","#DFBE82":"#BDF1EC","#B88B44":"#78C8CC",
+     "#211A13":"#15464D","#231B14":"#153A42","#E5D4BA":"#C9E6E4","#B49465":"#66A7AE","#785220":"#285E67",
+     "188,148,86":"83,151,159","153,110,45":"55,126,133","68,46,18":"22,70,76","255,251,243":"246,255,254",
+     "255,252,245":"250,255,255","236,211,166":"160,223,222","214,177,112":"127,199,204","255,240,211":"225,255,254",
+     "255,249,230":"230,255,253","30,23,17":"15,42,48"
+    },
+    "sl-luxe-loading-icon-polish":{
+     "#EFDFC2":"#C8E9E7","#F5E6CB":"#D9F2F0","#FFFAEF":"#F5FFFD","#E5C484":"#9CDEDF",
+     "#F0D49E":"#D0F5F2","#FFFBF3":"#F3FEFD","#F3E2C4":"#CDECEA","#FFF6E3":"#EDFBF9",
+     "#624B2E":"#2D5D63","#6E4A22":"#20515A","188,148,86":"83,151,159","92,61,20":"26,83,87","79,44,12":"12,62,69","214,177,112":"127,199,204"
+    }
+   };
+   for(const [id,map] of Object.entries(edits)){
+    const start=s.indexOf('<style id="'+id+'">');
+    const finish=s.indexOf("</style>",start);
+    if(start<0||finish<0)throw Error("Missing storefront palette block: "+id);
+    let css=s.slice(start,finish);
+    for(const [from,to] of Object.entries(map))css=css.split(from).join(to);
+    s=s.slice(0,start)+css+s.slice(finish);
+   }
+  }
+  if(p==="index.html")s=s.replace(/<body(\s[^>]*)?>/i,m=>m+'<div role="status" style="position:fixed;z-index:2147483647;right:8px;top:8px;padding:4px 8px;border-radius:6px;background:#163856;color:white;font:600 11px system-ui;pointer-events:none">AQUA SPLASH PREVIEW</div>');
  }
  fs.writeFileSync(dest,s);
 }
